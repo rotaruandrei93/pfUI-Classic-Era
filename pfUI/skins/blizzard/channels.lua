@@ -31,7 +31,8 @@ pfUI:RegisterSkin("Chat Channels", function ()
     local frame = _G.ChannelFrame
     if not frame then return end
 
-    local function try(func, ...) pcall(func, ...) end
+    -- (calls go straight through: errors are reported, not swallowed)
+    local function try(func, ...) return func(...) end
     local function Kill(f)
       if type(f) ~= "table" or not f.GetRegions then return end
       for _, region in ipairs({ f:GetRegions() }) do
@@ -39,28 +40,9 @@ pfUI:RegisterSkin("Chat Channels", function ()
       end
     end
 
-    -- window
-    Kill(frame)
-    for _, key in ipairs({ "NineSlice", "Bg", "TopTileStreaks", "Icon", "portrait", "PortraitContainer" }) do
-      local child = frame[key]
-      if type(child) == "table" and child.SetAlpha then child:SetAlpha(0) end
-    end
-    try(CreateBackdrop, frame, nil, nil, .75)
-    try(CreateBackdropShadow, frame)
-    if frame.backdrop then
-      frame.backdrop:SetPoint("TOPLEFT", 0, 0)
-      frame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
-    end
-    try(EnableMovable, frame)
-
-    local close = _G.ChannelFrameCloseButton or frame.CloseButton
-    if close then try(SkinCloseButton, close, frame.backdrop or frame, -6, -6) end
-
-    -- ButtonFrameTemplate's own inset (the strip between the Add and Settings buttons)
-    if _G.ChannelFrameInset then
-      Kill(_G.ChannelFrameInset)
-      if _G.ChannelFrameInset.NineSlice then _G.ChannelFrameInset.NineSlice:SetAlpha(0) end
-    end
+    -- window (ButtonFrameTemplate: art, inset strip between Add and Settings, close button)
+    SkinButtonFrame(frame)
+    EnableMovable(frame)
 
     -- channel rows and their headers are pooled buttons: restyle them whenever the list is rebuilt
     local function SkinRows()

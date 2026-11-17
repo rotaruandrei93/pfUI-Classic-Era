@@ -406,6 +406,50 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   end)
 end
 
+-- [ Skin Button Frame ]
+-- The 1.14 windows built on ButtonFrameTemplate / PortraitFrameTemplate (Chat Channels, Time
+-- Manager, Communities, ...): their art (NineSlice border, portrait, title background, inset) is
+-- made see-through, the window gets pfUI's backdrop and its close button pfUI's look.
+-- Blizzard re-shows parts of that art; it stays invisible since only its alpha is changed.
+-- 'frame'      [frame]         the window
+-- 'alpha'      [number]        backdrop alpha (default .75)
+-- return:      [frame]         the window's backdrop
+local skinnedButtonFrames = setmetatable({}, { __mode = "k" })
+function pfUI.api.SkinButtonFrame(frame, alpha)
+  if not frame or skinnedButtonFrames[frame] then return frame and frame.backdrop end
+  skinnedButtonFrames[frame] = true
+  local name = frame.GetName and frame:GetName()
+
+  local function Clear(f)
+    if type(f) ~= "table" or not f.GetRegions then return end
+    for _, region in ipairs({ f:GetRegions() }) do
+      if region.GetObjectType and region:GetObjectType() == "Texture" then region:SetAlpha(0) end
+    end
+    if f.NineSlice and f.NineSlice.SetAlpha then f.NineSlice:SetAlpha(0) end
+  end
+
+  -- the art first: on 1.14 pfUI's backdrop textures become regions of the frame as well
+  Clear(frame)
+  for _, key in ipairs({ "NineSlice", "Bg", "TopTileStreaks", "Icon", "portrait", "PortraitContainer",
+    "PortraitFrame", "TitleBg", "TopBorder" }) do
+    local child = frame[key]
+    if type(child) == "table" and child.SetAlpha then child:SetAlpha(0) end
+  end
+  local inset = frame.Inset or (name and _G[name .. "Inset"])
+  if inset then Clear(inset) end
+
+  CreateBackdrop(frame, nil, nil, alpha or .75)
+  CreateBackdropShadow(frame)
+  if frame.backdrop then
+    frame.backdrop:SetPoint("TOPLEFT", 0, 0)
+    frame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
+  end
+
+  local close = frame.CloseButton or (name and _G[name .. "CloseButton"])
+  if close then SkinCloseButton(close, frame.backdrop or frame, -6, -6) end
+  return frame.backdrop
+end
+
 -- [ Skin Collapse Button ]
 -- Applies pfUI skin to collapse/expand buttons:
 -- 'button'   [frame/string]  the button that should be skinned. It can be
