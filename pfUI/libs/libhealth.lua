@@ -14,7 +14,7 @@ libhealth:RegisterUnitEvent("UNIT_HEALTH", "target")
 libhealth:RegisterUnitEvent("UNIT_COMBAT", "target")
 libhealth:RegisterEvent("PLAYER_TARGET_CHANGED")
 libhealth:RegisterEvent("PLAYER_ENTERING_WORLD")
-libhealth:SetScript("OnEvent", function()
+libhealth:SetScript("OnEvent", pfScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then
     -- create initial health cache tables
     pfUI_cache["libhealth"] = pfUI_cache["libhealth"] or {}
@@ -51,7 +51,7 @@ libhealth:SetScript("OnEvent", function()
       end
     end
   end
-end)
+end))
 
 -- core function to query the generated database
 local unit, level, cur, max, dbstring

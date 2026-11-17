@@ -116,7 +116,7 @@ pfUI:RegisterModule("equipmentmanager", function()
   local frame = CreateFrame("Frame", "pfEquipmentManagerFrame", CharacterFrame)
   frame:SetSize(220, 368)
   frame:SetFrameStrata("HIGH")
-  frame:SetScript("OnShow", function()
+  frame:SetScript("OnShow", pfScript("OnShow", function()
     this:ClearAllPoints()
     if CharacterFrame.backdrop then
       frame:SetPoint("TOPLEFT", CharacterFrame.backdrop, "TOPRIGHT", 2*border, -2)
@@ -124,7 +124,7 @@ pfUI:RegisterModule("equipmentmanager", function()
       frame:SetPoint("TOPLEFT", CharacterFrame, "TOPRIGHT", 0, 0)
     end
     UpdatePopouts()
-  end)
+  end))
   CreateBackdrop(frame, nil, nil, .9)
   CreateBackdropShadow(frame)
   frame:Hide()
@@ -135,7 +135,7 @@ pfUI:RegisterModule("equipmentmanager", function()
 
   local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
   closeBtn:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
-  closeBtn:SetScript("OnClick", function() frame:Hide() end)
+  closeBtn:SetScript("OnClick", pfScript("OnClick", function() frame:Hide() end))
   if SkinCloseButton then SkinCloseButton(closeBtn, frame.backdrop or frame, -6, -6) end
 
   -- ============================================================
@@ -148,20 +148,20 @@ pfUI:RegisterModule("equipmentmanager", function()
   toggleBtn:SetNormalTexture(pfUI.path.."\\img\\UI-GearManager-Button")
   toggleBtn:SetPushedTexture(pfUI.path.."\\img\\UI-GearManager-Button-Pushed")
   toggleBtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-  toggleBtn:SetScript("OnEnter", function()
+  toggleBtn:SetScript("OnEnter", pfScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     GameTooltip:SetText(PAPERDOLL_EQUIPMENTMANAGER)
     GameTooltip:Show()
-  end)
-  toggleBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  toggleBtn:SetScript("OnClick", function()
+  end))
+  toggleBtn:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+  toggleBtn:SetScript("OnClick", pfScript("OnClick", function()
     if frame:IsShown() then
       frame:Hide()
     else
       frame:Show()
       pfUI.equipmentmanager.Refresh()
     end
-  end)
+  end))
 
   local OpenNamePopup  -- forward declared; assigned below
 
@@ -173,13 +173,13 @@ pfUI:RegisterModule("equipmentmanager", function()
   btnEquip:SetSize(86, 22); btnEquip:SetText(EQUIPSET_EQUIP)
   btnEquip:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -30)
   SkinButton(btnEquip)
-  btnEquip:SetScript("OnClick", function() EquipSet(selectedSetID) end)
+  btnEquip:SetScript("OnClick", pfScript("OnClick", function() EquipSet(selectedSetID) end))
 
   local btnSave = CreateFrame("Button", "pfEqMgrSave", frame, "UIPanelButtonTemplate")
   btnSave:SetSize(86, 22); btnSave:SetText(SAVE)
   btnSave:SetPoint("LEFT", btnEquip, "RIGHT", 6, 0)
   SkinButton(btnSave)
-  btnSave:SetScript("OnClick", function()
+  btnSave:SetScript("OnClick", pfScript("OnClick", function()
     if not selectedSetID then return end
     local name, icon = C_EquipmentSet.GetEquipmentSetInfo(selectedSetID)
     if not name then return end
@@ -201,7 +201,7 @@ pfUI:RegisterModule("equipmentmanager", function()
       timeout = 0, whileDead = 1, hideOnEscape = 1, exclusive = 1,
     }
     StaticPopup_Show("PFUI_EQMGR_SAVE_CONFIRM")
-  end)
+  end))
 
   -- ============================================================
   -- Per-row context menu, opened from the gear icon on each set row.
@@ -275,31 +275,31 @@ pfUI:RegisterModule("equipmentmanager", function()
     row.gear:SetPropagateMouseMotion(true)
     row.gear:Hide()
     row.menuMixin = pfUIMenuStyleMixin
-    row.gear:SetScript("OnClick", function()
+    row.gear:SetScript("OnClick", pfScript("OnClick", function()
       if row.setID then MenuUtil.CreateContextMenu(row, GenerateSetMenu) end
-    end)
+    end))
 
-    row:SetScript("OnClick", function()
+    row:SetScript("OnClick", pfScript("OnClick", function()
       if row.setID then
         selectedSetID = row.setID
         pfUI.equipmentmanager.Refresh()
       else
         OpenNamePopup("new")
       end
-    end)
-    row:SetScript("OnDoubleClick", function()
+    end))
+    row:SetScript("OnDoubleClick", pfScript("OnDoubleClick", function()
       if row.setID then EquipSet(row.setID) end
-    end)
+    end))
 
     -- Drag a set onto an action bar.
     row:RegisterForDrag("LeftButton")
-    row:SetScript("OnDragStart", function()
+    row:SetScript("OnDragStart", pfScript("OnDragStart", function()
       if row.setID then C_EquipmentSet.PickupEquipmentSet(row.setID) end
-    end)
+    end))
 
     -- A set row shows its gear and tooltip while the cursor is over it;
     -- the "New Set" row lights up.
-    row:SetScript("OnEnter", function()
+    row:SetScript("OnEnter", pfScript("OnEnter", function()
       if not row.setID then
         row.highlight:Show()
         return
@@ -311,12 +311,12 @@ pfUI:RegisterModule("equipmentmanager", function()
         GameTooltip:Show()
       end
       row.gear:Show()
-    end)
-    row:SetScript("OnLeave", function()
+    end))
+    row:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
       row.gear:Hide()
       if not row.setID then row.highlight:Hide() end
-    end)
+    end))
   end
 
   local function InitSetRow(row, entry)
@@ -380,8 +380,8 @@ pfUI:RegisterModule("equipmentmanager", function()
   namePopup:EnableMouse(true)
   namePopup:SetMovable(true)
   namePopup:RegisterForDrag("LeftButton")
-  namePopup:SetScript("OnDragStart", function() this:StartMoving() end)
-  namePopup:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
+  namePopup:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
+  namePopup:SetScript("OnDragStop", pfScript("OnDragStop", function() this:StopMovingOrSizing() end))
 
   -- Equipment seed leads the grid with gear-relevant item icons. The widget
   -- owns the name field, preview, grid, filter, and search; this module keeps
@@ -394,13 +394,13 @@ pfUI:RegisterModule("equipmentmanager", function()
   local btnPopupCancel = MakeButton("pfEqMgrPopupCancel", CANCEL, namePopup, namePopup, 0, 0, 80)
   btnPopupCancel:ClearAllPoints()
   btnPopupCancel:SetPoint("BOTTOMRIGHT", namePopup, "BOTTOMRIGHT", -14, 12)
-  btnPopupCancel:SetScript("OnClick", function() namePopup:Hide() end)
+  btnPopupCancel:SetScript("OnClick", pfScript("OnClick", function() namePopup:Hide() end))
 
   -- Okay | Cancel, both anchored to the bottom-right corner.
   btnPopupOK:ClearAllPoints()
   btnPopupOK:SetPoint("BOTTOMRIGHT", btnPopupCancel, "BOTTOMLEFT", -6, 0)
 
-  btnPopupOK:SetScript("OnClick", function()
+  btnPopupOK:SetScript("OnClick", pfScript("OnClick", function()
     local name = namePopup.editbox:GetText()
     if not name or name == "" then return end
     -- Strip the prefix to match ClassicAPI's persisted short-form basenames.
@@ -425,7 +425,7 @@ pfUI:RegisterModule("equipmentmanager", function()
     end
     namePopup:Hide()
     pfUI.equipmentmanager.Refresh()
-  end)
+  end))
 
   -- Assignment (not `local function`) so this fills in the forward
   -- declaration at the top of the module — closures created earlier
@@ -459,13 +459,13 @@ pfUI:RegisterModule("equipmentmanager", function()
   -- Popout arrows and the flyout are reconciled by UpdatePopouts: by
   -- default they follow the sidecar, but with the "Always Show Equipment
   -- Slot Flyouts" option they stay while the paperdoll is open.
-  frame:SetScript("OnHide", function()
+  frame:SetScript("OnHide", pfScript("OnHide", function()
     namePopup:Hide()
     UpdatePopouts()
     -- The "ignored slot" overlays belong to the selected set, which is
     -- only meaningful while the manager is open.
     for _, overlay in pairs(slotOverlays) do overlay:Hide() end
-  end)
+  end))
   flyout:SetFrameStrata("DIALOG")
   flyout:Hide()
   CreateBackdrop(flyout, nil, nil, .9)
@@ -508,7 +508,7 @@ pfUI:RegisterModule("equipmentmanager", function()
     b.texture:SetTexCoord(.08, .92, .08, .92)
     b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
-    b:SetScript("OnEnter", function()
+    b:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
       if this.specialAction == "placeInBags" then
         GameTooltip:SetText(EQUIPMENT_MANAGER_PLACE_IN_BAGS, 1, 1, 1)
@@ -522,9 +522,9 @@ pfUI:RegisterModule("equipmentmanager", function()
         GameTooltip:SetInventoryItem("player", this.invSlot)
       end
       GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", GameTooltip_Hide)
-    b:SetScript("OnClick", function()
+    end))
+    b:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
+    b:SetScript("OnClick", pfScript("OnClick", function()
       if this.specialAction == "placeInBags" then
         UnequipToBags(flyout.targetInvSlot)
         flyout:Hide()
@@ -545,7 +545,7 @@ pfUI:RegisterModule("equipmentmanager", function()
         PickupInventoryItem(flyout.targetInvSlot)
       end
       flyout:Hide()
-    end)
+    end))
     return b
   end
 
@@ -669,13 +669,13 @@ pfUI:RegisterModule("equipmentmanager", function()
     flyout:Show()
   end
 
-  flyout:SetScript("OnHide", function()
+  flyout:SetScript("OnHide", pfScript("OnHide", function()
     this.targetInvSlot = nil
     if this.currentPopout then
       SetPopoutReversed(this.currentPopout, false)
       this.currentPopout = nil
     end
-  end)
+  end))
 
   -- ============================================================
   -- Paperdoll slot setup: ignored overlay + popout button per slot.
@@ -751,7 +751,7 @@ pfUI:RegisterModule("equipmentmanager", function()
       end
       SetPopoutReversed(popout, false)
       slot.popout = popout
-      popout:SetScript("OnClick", function()
+      popout:SetScript("OnClick", pfScript("OnClick", function()
         -- Toggle: if the flyout is showing for this same slot, hide it;
         -- otherwise (re)open it for the clicked slot.
         if flyout:IsShown() and flyout.targetInvSlot == invSlot then
@@ -759,7 +759,7 @@ pfUI:RegisterModule("equipmentmanager", function()
         else
           pfUI.equipmentmanager.ShowFlyout(slot)
         end
-      end)
+      end))
       popout:Hide()
       table.insert(popoutButtons, popout)
     end
@@ -785,8 +785,8 @@ pfUI:RegisterModule("equipmentmanager", function()
     if not show then flyout:Hide() end
   end
 
-  PaperDollFrame:HookScript("OnShow", UpdatePopouts)
-  PaperDollFrame:HookScript("OnHide", UpdatePopouts)
+  PaperDollFrame:HookScript("OnShow", pfScript("OnShow", UpdatePopouts))
+  PaperDollFrame:HookScript("OnHide", pfScript("OnHide", UpdatePopouts))
 
   -- ============================================================
   -- Refresh
@@ -889,7 +889,7 @@ pfUI:RegisterModule("equipmentmanager", function()
 
     p.close = CreateFrame("Button", nil, p, "UIPanelCloseButton")
     p.close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -4, -4)
-    p.close:SetScript("OnClick", function() p:Hide() end)
+    p.close:SetScript("OnClick", pfScript("OnClick", function() p:Hide() end))
     SkinCloseButton(p.close, p.backdrop or p, -6, -6)
 
     table.insert(subPanels, p)
@@ -1112,7 +1112,7 @@ pfUI:RegisterModule("equipmentmanager", function()
     b.tag = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
     b.tag:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
 
-    b:SetScript("OnEnter", function()
+    b:SetScript("OnEnter", pfScript("OnEnter", function()
       local e = this.entry
       if not e then return end
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
@@ -1129,10 +1129,10 @@ pfUI:RegisterModule("equipmentmanager", function()
         GameTooltip:AddLine(T["Ignored (Right-Click to unignore)"], .6, .6, .6)
       end
       GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", GameTooltip_Hide)
+    end))
+    b:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
 
-    b:SetScript("OnClick", function()
+    b:SetScript("OnClick", pfScript("OnClick", function()
       local e = this.entry
       if not e then return end
       if arg1 == "RightButton" then
@@ -1144,7 +1144,7 @@ pfUI:RegisterModule("equipmentmanager", function()
       elseif IsControlKeyDown() then
         DressUpItemLink(e.link)
       end
-    end)
+    end))
   end
 
   local function InitUnusedButton(b, e)
@@ -1185,12 +1185,12 @@ pfUI:RegisterModule("equipmentmanager", function()
     UpdateBagHighlights()
   end
 
-  unusedPanel.showIgnored:SetScript("OnClick", function() RefreshUnusedPanel() end)
-  unusedPanel:SetScript("OnShow", function() RefreshUnusedPanel() end)
-  unusedPanel:SetScript("OnHide", function()
+  unusedPanel.showIgnored:SetScript("OnClick", pfScript("OnClick", function() RefreshUnusedPanel() end))
+  unusedPanel:SetScript("OnShow", pfScript("OnShow", function() RefreshUnusedPanel() end))
+  unusedPanel:SetScript("OnHide", pfScript("OnHide", function()
     bagHighlight.active = false
     UpdateBagHighlights()
-  end)
+  end))
 
   local function RescanBank()
     if not bankOpen then return end
@@ -1547,7 +1547,7 @@ pfUI:RegisterModule("equipmentmanager", function()
   engineEvents:RegisterEvent("PLAYER_UPDATE_RESTING")
   engineEvents:RegisterEvent("PLAYER_TARGET_CHANGED")
   engineEvents:RegisterEvent("PLAYER_REGEN_ENABLED")    -- a boss target died mid-fight
-  engineEvents:SetScript("OnEvent", function()
+  engineEvents:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "PLAYER_LEAVING_WORLD" then
       engine.ready = false
     elseif event == "PLAYER_ENTERING_WORLD" then
@@ -1561,7 +1561,7 @@ pfUI:RegisterModule("equipmentmanager", function()
       -- the dining set waits on mana alone, not on rage or energy
       Schedule()
     end
-  end)
+  end))
 
   -- ============================================================
   -- Trigger editor panel
@@ -1573,10 +1573,10 @@ pfUI:RegisterModule("equipmentmanager", function()
 
   local cbAuto = CreateCheckbox(triggerPanel, T["Enable Automatic Set Switching"])
   cbAuto:SetPoint("TOPLEFT", triggerPanel, "TOPLEFT", 12, -30)
-  cbAuto:SetScript("OnClick", function()
+  cbAuto:SetScript("OnClick", pfScript("OnClick", function()
     C.equipmentmanager.autoswitch = this:GetChecked() and "1" or "0"
     UpdateEngine()
-  end)
+  end))
 
   -- The template keeps 5px around the rows, which sit 2px apart.
   local triggerList = CreateFrame("Frame", nil, triggerPanel, "pfUIScrollBoxListTemplate")
@@ -1606,12 +1606,12 @@ pfUI:RegisterModule("equipmentmanager", function()
 
     row.check = CreateCheckbox(row)
     row.check:SetPoint("LEFT", row, "LEFT", 0, 0)
-    row.check:SetScript("OnClick", function()
+    row.check:SetScript("OnClick", pfScript("OnClick", function()
       if not row.trigger then return end
       row.trigger.enabled = this:GetChecked() and true or false
       UpdateEngine()
       RefreshTriggerPanel()
-    end)
+    end))
 
     row.delete = CreateSmallButton(row, "close", 14)
     row.delete:SetPoint("RIGHT", row, "RIGHT", -2, 0)
@@ -1620,28 +1620,28 @@ pfUI:RegisterModule("equipmentmanager", function()
     row.up = CreateSmallButton(row, "up", 14)
     row.up:SetPoint("RIGHT", row.down, "LEFT", -4, 0)
 
-    row.up:SetScript("OnClick", function() if row.index then MoveTrigger(row.index, -1) end end)
-    row.down:SetScript("OnClick", function() if row.index then MoveTrigger(row.index, 1) end end)
-    row.delete:SetScript("OnClick", function()
+    row.up:SetScript("OnClick", pfScript("OnClick", function() if row.index then MoveTrigger(row.index, -1) end end))
+    row.down:SetScript("OnClick", pfScript("OnClick", function() if row.index then MoveTrigger(row.index, 1) end end))
+    row.delete:SetScript("OnClick", pfScript("OnClick", function()
       if not row.index then return end
       local t = table.remove(db.triggers, row.index)
       if t and t.id == selectedTriggerID then selectedTriggerID = nil end
       UpdateEngine()
       RefreshTriggerPanel()
-    end)
+    end))
 
     row.text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.text:SetPoint("LEFT", row.check, "RIGHT", 4, 0)
     row.text:SetPoint("RIGHT", row.up, "LEFT", -4, 0)
     row.text:SetJustifyH("LEFT")
 
-    row:SetScript("OnClick", function()
+    row:SetScript("OnClick", pfScript("OnClick", function()
       if not row.trigger then return end
       selectedTriggerID = row.trigger.id
       RefreshTriggerPanel()
-    end)
+    end))
 
-    row:SetScript("OnEnter", function()
+    row:SetScript("OnEnter", pfScript("OnEnter", function()
       if not row.trigger then return end
       GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
       GameTooltip:SetText(DescribeTrigger(row.trigger), 1, 1, 1)
@@ -1658,8 +1658,8 @@ pfUI:RegisterModule("equipmentmanager", function()
         GameTooltip:AddLine(T["Condition met, but a trigger higher in the list wins"], 1, .82, 0)
       end
       GameTooltip:Show()
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    row:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
   end
 
   local function InitTriggerRow(row, entry)
@@ -1698,7 +1698,7 @@ pfUI:RegisterModule("equipmentmanager", function()
   btnNewTrigger:SetPoint("TOPLEFT", triggerList, "BOTTOMLEFT", 0, -6)
   btnNewTrigger:SetText(T["New Trigger"])
   SkinButton(btnNewTrigger)
-  btnNewTrigger:SetScript("OnClick", function()
+  btnNewTrigger:SetScript("OnClick", pfScript("OnClick", function()
     local ids = GetVisibleSetIDs()
     local t = {
       id = db.nextID,
@@ -1714,7 +1714,7 @@ pfUI:RegisterModule("equipmentmanager", function()
     RefreshTriggerPanel()
     -- the new trigger is the last row
     triggerList.ScrollBox:ScrollToEnd()
-  end)
+  end))
 
   -- Editor for the selected trigger
   local editor = CreateFrame("Frame", nil, triggerPanel)
@@ -1801,23 +1801,23 @@ pfUI:RegisterModule("equipmentmanager", function()
   local editValue = CreateTextBox(nil, editor)
   editValue:SetHeight(20)
   editValue:SetTextInsets(4, 4, 2, 2)
-  editValue:SetScript("OnTextChanged", function()
+  editValue:SetScript("OnTextChanged", pfScript("OnTextChanged", function()
     if this.updating then return end
     local t = SelectedTrigger()
     if not t then return end
     t.value = this:GetText()
     Schedule()
-  end)
-  editValue:SetScript("OnEnterPressed", function()
+  end))
+  editValue:SetScript("OnEnterPressed", pfScript("OnEnterPressed", function()
     this:ClearFocus()
     RefreshTriggerPanel()
-  end)
-  editValue:SetScript("OnEditFocusGained", function() this.hasFocus = true end)
-  editValue:SetScript("OnEditFocusLost", function()
+  end))
+  editValue:SetScript("OnEditFocusGained", pfScript("OnEditFocusGained", function() this.hasFocus = true end))
+  editValue:SetScript("OnEditFocusLost", pfScript("OnEditFocusLost", function()
     this.hasFocus = nil
     RefreshTriggerPanel()
-  end)
-  editValue:SetScript("OnEnter", function()
+  end))
+  editValue:SetScript("OnEnter", pfScript("OnEnter", function()
     local t = SelectedTrigger()
     if not t then return end
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
@@ -1829,22 +1829,22 @@ pfUI:RegisterModule("equipmentmanager", function()
       GameTooltip:AddLine(T["Windows may wrap past midnight (22:00-02:00)."], .8, .8, .8, 1)
     end
     GameTooltip:Show()
-  end)
-  editValue:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end))
+  editValue:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
 
   local btnCurrentZone = CreateFrame("Button", nil, editor, "UIPanelButtonTemplate")
   btnCurrentZone:SetSize(56, 20)
   btnCurrentZone:SetPoint("TOPRIGHT", editor, "TOPRIGHT", 0, EDITOR_ROW_Y[2])
   btnCurrentZone:SetText(T["Here"])
   SkinButton(btnCurrentZone)
-  btnCurrentZone:SetScript("OnEnter", function()
+  btnCurrentZone:SetScript("OnEnter", pfScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     GameTooltip:SetText(T["Add the current zone"], 1, 1, 1)
     GameTooltip:AddLine(GetRealZoneText() .. ((GetSubZoneText() or "") ~= "" and (" / " .. GetSubZoneText()) or ""), .8, .8, .8)
     GameTooltip:Show()
-  end)
-  btnCurrentZone:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  btnCurrentZone:SetScript("OnClick", function()
+  end))
+  btnCurrentZone:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+  btnCurrentZone:SetScript("OnClick", pfScript("OnClick", function()
     local t = SelectedTrigger()
     if not t then return end
     -- Shift adds the subzone instead of the zone.
@@ -1860,7 +1860,7 @@ pfUI:RegisterModule("equipmentmanager", function()
       t.value = t.value .. "; " .. here
     end
     OnTriggerEdited()
-  end)
+  end))
 
   editValue:SetPoint("TOPLEFT", editor, "TOPRIGHT", -190, EDITOR_ROW_Y[2])
   editValue:SetPoint("BOTTOMRIGHT", editor, "TOPRIGHT", 0, EDITOR_ROW_Y[2] - 20)
@@ -1961,17 +1961,17 @@ pfUI:RegisterModule("equipmentmanager", function()
     ddLeave:GenerateMenu()
   end
 
-  triggerPanel:SetScript("OnShow", function() RefreshTriggerPanel() end)
+  triggerPanel:SetScript("OnShow", pfScript("OnShow", function() RefreshTriggerPanel() end))
   -- Row colors show which conditions currently hold; keep them live.
-  triggerPanel:SetScript("OnUpdate", function()
+  triggerPanel:SetScript("OnUpdate", pfScript("OnUpdate", function()
     this.elapsed = (this.elapsed or 0) + (arg1 or 0)
     if this.elapsed < 1 then return end
     this.elapsed = 0
     RefreshTriggerRows()
-  end)
-  triggerPanel:SetScript("OnHide", function()
+  end))
+  triggerPanel:SetScript("OnHide", pfScript("OnHide", function()
     editValue:ClearFocus()
-  end)
+  end))
 
   -- ============================================================
   -- Sidecar buttons that open the panels
@@ -1982,28 +1982,28 @@ pfUI:RegisterModule("equipmentmanager", function()
   btnUnused:SetPoint("TOPLEFT", listFrame, "BOTTOMLEFT", 0, -8)
   btnUnused:SetText(T["Unused"])
   SkinButton(btnUnused)
-  btnUnused:SetScript("OnClick", function() ToggleSubPanel(unusedPanel) end)
-  btnUnused:SetScript("OnEnter", function()
+  btnUnused:SetScript("OnClick", pfScript("OnClick", function() ToggleSubPanel(unusedPanel) end))
+  btnUnused:SetScript("OnEnter", pfScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     GameTooltip:SetText(T["Items Not In Any Set"], 1, 1, 1)
     GameTooltip:AddLine(T["Equippable items in your bags, bank and paperdoll that no equipment set uses."], .8, .8, .8, 1)
     GameTooltip:Show()
-  end)
-  btnUnused:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end))
+  btnUnused:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
 
   local btnTriggers = CreateFrame("Button", "pfEqMgrTriggers", frame, "UIPanelButtonTemplate")
   btnTriggers:SetSize(86, 22)
   btnTriggers:SetPoint("LEFT", btnUnused, "RIGHT", 6, 0)
   btnTriggers:SetText(T["Triggers"])
   SkinButton(btnTriggers)
-  btnTriggers:SetScript("OnClick", function() ToggleSubPanel(triggerPanel) end)
-  btnTriggers:SetScript("OnEnter", function()
+  btnTriggers:SetScript("OnClick", pfScript("OnClick", function() ToggleSubPanel(triggerPanel) end))
+  btnTriggers:SetScript("OnEnter", pfScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     GameTooltip:SetText(T["Automatic Set Switching"], 1, 1, 1)
     GameTooltip:AddLine(T["Equip sets automatically when mounted, swimming, eating, in a zone, at a given time and more."], .8, .8, .8, 1)
     GameTooltip:Show()
-  end)
-  btnTriggers:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end))
+  btnTriggers:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
 
   -- Called at the end of every Refresh().
   function pfUI.equipmentmanager.RefreshExtras()

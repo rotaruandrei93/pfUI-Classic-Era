@@ -13,8 +13,7 @@ pfUI:RegisterModule("minimap", function ()
   for _, name in ipairs({ "TimeManagerClockButton", "MinimapBackdrop", "MiniMapTracking", "MinimapZoneTextButton" }) do
     local f = _G[name]
     if f and name ~= "MinimapBackdrop" and name ~= "MiniMapTracking" then
-      f:Hide()
-      f.Show = function() end
+      HideBlizzard(f)
     end
   end
 
@@ -38,7 +37,7 @@ pfUI:RegisterModule("minimap", function ()
     local watcher = CreateFrame("Frame")
     watcher:RegisterEvent("ADDON_LOADED")
     watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-    watcher:SetScript("OnEvent", function() HideClock() end)
+    watcher:SetScript("OnEvent", pfScript("OnEvent", function() HideClock() end))
   end
 
   pfUI.minimap = CreateFrame("Frame","pfMinimap",UIParent)
@@ -46,18 +45,18 @@ pfUI:RegisterModule("minimap", function ()
   CreateBackdropShadow(pfUI.minimap)
   pfUI.minimap:SetPoint("TOPRIGHT", UIParent, -border*2, -border*2)
   UpdateMovable(pfUI.minimap)
-  pfUI.minimap:SetScript("OnShow", function()
+  pfUI.minimap:SetScript("OnShow", pfScript("OnShow", function()
     RunNextFrame(function() ShowUIPanel(Minimap) end)
-  end)
+  end))
 
   Minimap:SetParent(pfUI.minimap)
   Minimap:SetPoint("CENTER", pfUI.minimap, "CENTER", 0.5, -.5)
   Minimap:SetFrameLevel(1)
   Minimap:SetMaskTexture(pfUI.media["img:minimap"])
   Minimap:EnableMouseWheel(true)
-  Minimap:SetScript("OnMouseWheel", function()
+  Minimap:SetScript("OnMouseWheel", pfScript("OnMouseWheel", function()
     if(arg1 > 0) then Minimap_ZoomIn() else Minimap_ZoomOut() end
-  end)
+  end))
 
   pfUI.minimap.UpdateConfig = function(self)
     size = tonumber(C.appearance.minimap.size) or 140
@@ -105,7 +104,7 @@ pfUI:RegisterModule("minimap", function ()
   MiniMapBattlefieldFrame:ClearAllPoints()
   MiniMapBattlefieldFrame:SetPoint("BOTTOMRIGHT", Minimap, 4, -4)
   MiniMapBattlefieldBorder:Hide()
-  MiniMapBattlefieldFrame:SetScript("OnClick", function()
+  MiniMapBattlefieldFrame:SetScript("OnClick", pfScript("OnClick", function()
     GameTooltip:Hide()
     if MiniMapBattlefieldFrame.status == "active" then
       if arg1 == "RightButton" then
@@ -118,7 +117,7 @@ pfUI:RegisterModule("minimap", function ()
     elseif arg1 == "RightButton" then
       ToggleDropDownMenu(1, nil, MiniMapBattlefieldDropDown, "MiniMapBattlefieldFrame", -95, -5)
     end
-  end)
+  end))
 
   -- mail icon
   MiniMapMailFrame:ClearAllPoints()
@@ -126,7 +125,7 @@ pfUI:RegisterModule("minimap", function ()
   MiniMapMailBorder:Hide()
   MiniMapMailIcon:SetTexture(pfUI.media["img:mail"])
 
-  MiniMapMailFrame:SetScript("OnShow", function()
+  MiniMapMailFrame:SetScript("OnShow", pfScript("OnShow", function()
     if not this.highlight then
       this.highlight = CreateFrame("Frame", nil, this)
       this.highlight:SetAllPoints(this)
@@ -153,13 +152,13 @@ pfUI:RegisterModule("minimap", function ()
         up:SetDuration(.3)
         up:SetOrder(i * 2)
       end
-      highlight.blink:SetScript("OnFinished", function() highlight:Hide() end)
+      highlight.blink:SetScript("OnFinished", pfScript("OnFinished", function() highlight:Hide() end))
     end
 
     this.highlight:Show()
     this.highlight.blink:Stop()
     this.highlight.blink:Play()
-  end)
+  end))
 
   -- Create coordinates text frame with location configurable
   pfUI.minimapCoordinates = CreateFrame("Frame", "pfMinimapCoord", pfUI.minimap)
@@ -211,7 +210,7 @@ pfUI:RegisterModule("minimap", function ()
   pfUI.minimapZone.text:SetAllPoints(pfUI.minimapZone)
   pfUI.minimapZone.text:SetJustifyH("CENTER")
 
-  pfUI.minimapZone:SetScript("OnEvent", function()
+  pfUI.minimapZone:SetScript("OnEvent", pfScript("OnEvent", function()
     if not WorldMapFrame:IsShown() then
       SetMapToCurrentZone()
     end
@@ -231,28 +230,28 @@ pfUI:RegisterModule("minimap", function ()
       end
       pfUI.minimapZone.text:SetText(GetMinimapZoneText())
     end
-  end)
+  end))
 
   pfUI.minimapZone:SetShown(C.appearance.minimap.zonetext == "on")
 
   -- Minimap hover event
   -- Update and toggle showing of coordinates and zone text on mouse enter/leave
-  Minimap:SetScript("OnEnter", function()
+  Minimap:SetScript("OnEnter", pfScript("OnEnter", function()
     if C.appearance.minimap.coordstext ~= "off" then
       pfUI.minimapCoordinates:Show()
     end
     if C.appearance.minimap.zonetext ~= "off" then
       pfUI.minimapZone:Show()
     end
-  end)
-  Minimap:SetScript("OnLeave", function()
+  end))
+  Minimap:SetScript("OnLeave", pfScript("OnLeave", function()
     if C.appearance.minimap.coordstext ~= "on" then
       pfUI.minimapCoordinates:Hide()
     end
     if C.appearance.minimap.zonetext ~= "on" then
       pfUI.minimapZone:Hide()
     end
-  end)
+  end))
 
   pfUI.minimap.pvpicon = CreateFrame("Frame", nil, pfUI.minimap)
   pfUI.minimap.pvpicon:Hide()
@@ -267,8 +266,8 @@ pfUI:RegisterModule("minimap", function ()
   pfUI.minimap.pvpicon.texture:SetTexture(pfUI.media["img:pvp"])
   pfUI.minimap.pvpicon.texture:SetAllPoints(pfUI.minimap.pvpicon)
 
-  pfUI.minimap.pvpicon:SetScript("OnEvent", function()
+  pfUI.minimap.pvpicon:SetScript("OnEvent", pfScript("OnEvent", function()
     pfUI.minimap.pvpicon:SetShown(C.unitframes.player.showPVPMinimap == "1" and UnitIsPVP("player"))
-  end)
+  end))
 
 end)

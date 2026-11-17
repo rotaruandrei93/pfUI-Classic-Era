@@ -43,7 +43,7 @@ pfUI:RegisterSkin("Character", function ()
     end
     pcall(AlignRank)
     if _G.HonorFrame_Update then hooksecurefunc("HonorFrame_Update", function() pcall(AlignRank) end) end
-    HonorFrame:HookScript("OnShow", function() pcall(AlignRank) end)
+    HonorFrame:HookScript("OnShow", pfScript("OnShow", function() pcall(AlignRank) end))
   end
 
   local magicResTextureCords = {
@@ -218,8 +218,12 @@ pfUI:RegisterSkin("Character", function ()
       -- the "<button>Cooldown" global on every update. 1.12 binds a frame's
       -- name only while that global is unset, so the global is rebound by
       -- hand; the Model starts hidden and nothing reaches it after that
-      local cdname = "Character"..slotName.."Cooldown"
-      _G[cdname] = CreateCooldown(frame, "spell", C.cooldown, "blizzard_timers", cdname)
+      -- (1.14: the slot already has a real Cooldown frame with countdown numbers; rebinding the
+      -- Blizzard global would taint PaperDollItemSlotButton_Update)
+      if not pfUI_Compat114 then
+        local cdname = "Character"..slotName.."Cooldown"
+        _G[cdname] = CreateCooldown(frame, "spell", C.cooldown, "blizzard_timers", cdname)
+      end
 
       CreateFontString(frame, "scoreText", "OVERLAY", 12)
       frame.scoreText:SetPoint("TOPRIGHT", 0, 0)
@@ -314,13 +318,13 @@ pfUI:RegisterSkin("Character", function ()
     collapseAll:SetWidth(collapseAll:GetTextWidth() + 20)
     -- on the "Faction" label's row, in the headers' +/- column
     collapseAll:SetPoint("LEFT", ReputationFrameFactionLabel, "LEFT", -43, 0)
-    collapseAll:SetScript("OnClick", function()
+    collapseAll:SetScript("OnClick", pfScript("OnClick", function()
       if this.isCollapsed then
         ExpandAllFactionHeaders()
       else
         CollapseAllFactionHeaders()
       end
-    end)
+    end))
     SkinCollapseButton(collapseAll, true)
 
     -- GetFactionInfo, not C_Reputation.GetFactionDataByIndex: the latter

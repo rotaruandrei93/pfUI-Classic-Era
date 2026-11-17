@@ -2,13 +2,13 @@ pfUI:RegisterModule("socialmod", function ()
   local playerdb = _G.pfUI_playerDB
   pfUI.socialmod = CreateFrame("Frame", "pfSocialMod", UIParent)
   pfUI.socialmod:RegisterEvent("CHAT_MSG_SYSTEM")
-  pfUI.socialmod:SetScript("OnEvent", function()
+  pfUI.socialmod:SetScript("OnEvent", pfScript("OnEvent", function()
     local name = cmatch(arg1, _G.ERR_FRIEND_ONLINE_SS)
     name = name or cmatch(arg1, _G.ERR_FRIEND_OFFLINE_S)
     if name and playerdb[name] then
       playerdb[name].lastseen = date("%a %d-%b-%Y")
     end
-  end)
+  end))
   do -- add colors to guild list
     hooksecurefunc("GuildStatus_Update", function()
       local playerzone = GetRealZoneText()

@@ -39,9 +39,9 @@ pfUI:RegisterModule("addonbuttons", function ()
   pfUI.addonbuttons.minimapbutton:SetFrameLevel(24)
   pfUI.addonbuttons.minimapbutton:SetSize(12, 12)
 
-  pfUI.addonbuttons.minimapbutton:SetScript("OnClick", function()
+  pfUI.addonbuttons.minimapbutton:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.addonbuttons:SetShown(not pfUI.addonbuttons:IsShown())
-  end)
+  end))
 
   pfUI.addonbuttons.buttons = {}
   pfUI.addonbuttons.overrides = {}
@@ -253,13 +253,13 @@ pfUI:RegisterModule("addonbuttons", function ()
       frame:ClearAllPoints()
       frame:SetPoint(frame.backup.point[1], frame.backup.point[2], frame.backup.point[3], frame.backup.point[4], frame.backup.point[5])
       if frame.backup.on_drag_start ~= nil then
-        frame:SetScript("OnDragStart", frame.backup.on_drag_start)
+        frame:SetScript("OnDragStart", pfScript("OnDragStart", frame.backup.on_drag_start))
       end
       if frame.backup.on_drag_stop ~= nil then
-        frame:SetScript("OnDragStop", frame.backup.on_drag_stop)
+        frame:SetScript("OnDragStop", pfScript("OnDragStop", frame.backup.on_drag_stop))
       end
       if frame.backup.on_update ~= nil then
-        frame:SetScript("OnUpdate", frame.backup.on_update)
+        frame:SetScript("OnUpdate", pfScript("OnUpdate", frame.backup.on_update))
       end
       if frame.backup.MetaMapButton_UpdatePosition ~= nil then
         pfUI.addonbuttons.overrides.MetaMapButton_UpdatePosition = frame.backup.MetaMapButton_UpdatePosition
@@ -393,9 +393,9 @@ pfUI:RegisterModule("addonbuttons", function ()
     pfUI.addonbuttons:ProcessButtons()
   end
 
-  pfUI.addonbuttons:SetScript("OnShow", function()
+  pfUI.addonbuttons:SetScript("OnShow", pfScript("OnShow", function()
     pfUI.addonbuttons:ProcessButtons()
-  end)
+  end))
 
   -- Initial setup on the next frame, once other addons' minimap buttons exist
   RunNextFrame(function()
@@ -424,11 +424,11 @@ pfUI:RegisterModule("addonbuttons", function ()
   end)
 
   pfUI.addonbuttons:RegisterEvent("PLAYER_REGEN_DISABLED")
-  pfUI.addonbuttons:SetScript("OnEvent", function()
+  pfUI.addonbuttons:SetScript("OnEvent", pfScript("OnEvent", function()
     if C.abuttons.hideincombat == "1" and pfUI.addonbuttons:IsShown() then
       pfUI.addonbuttons:Hide()
     end
-  end)
+  end))
 
   pfUI.addonbuttons:UpdateConfig()
 

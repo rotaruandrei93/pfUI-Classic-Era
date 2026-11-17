@@ -142,15 +142,15 @@ pfUI:RegisterModule("radar", function ()
     blip.arrow = blip:CreateTexture(nil, "OVERLAY")
     blip.arrow:SetSize(10, 5)
 
-    blip:SetScript("OnClick", TargetOrMenu)
-    blip:SetScript("OnEnter", function()
+    blip:SetScript("OnClick", pfScript("OnClick", TargetOrMenu))
+    blip:SetScript("OnEnter", pfScript("OnEnter", function()
       hovered = this
       ShowTooltip(this)
-    end)
-    blip:SetScript("OnLeave", function()
+    end))
+    blip:SetScript("OnLeave", pfScript("OnLeave", function()
       hovered = nil
       GameTooltip:Hide()
-    end)
+    end))
     return blip
   end
 
@@ -177,7 +177,7 @@ pfUI:RegisterModule("radar", function ()
     row:SetPoint("TOPRIGHT", -4, -2 - (i - 1) * LINE_HEIGHT)
     row:SetHeight(LINE_HEIGHT)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row:SetScript("OnClick", TargetOrMenu)
+    row:SetScript("OnClick", pfScript("OnClick", TargetOrMenu))
 
     row.name = row:CreateFontString(nil, "OVERLAY")
     row.name:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
@@ -328,7 +328,7 @@ pfUI:RegisterModule("radar", function ()
 
   -- line of sight traces run at a slower rate than the positions
   local throttle, losThrottle = 0, 1
-  radar:SetScript("OnUpdate", function()
+  radar:SetScript("OnUpdate", pfScript("OnUpdate", function()
     throttle = throttle + arg1
     losThrottle = losThrottle + arg1
     if throttle < .05 then return end
@@ -337,14 +337,14 @@ pfUI:RegisterModule("radar", function ()
     local checkLoS = losThrottle >= .25
     if checkLoS then losThrottle = 0 end
     this:Refresh(checkLoS)
-  end)
+  end))
 
-  radar:SetScript("OnMouseUp", function()
+  radar:SetScript("OnMouseUp", pfScript("OnMouseUp", function()
     if arg1 == "RightButton" then OpenMenu() end
-  end)
+  end))
 
   -- the wheel steps through the ranges, up zooms in
-  radar:SetScript("OnMouseWheel", function()
+  radar:SetScript("OnMouseWheel", pfScript("OnMouseWheel", function()
     local yards = range
     if arg1 > 0 then
       for i = #RANGES, 1, -1 do
@@ -356,7 +356,7 @@ pfUI:RegisterModule("radar", function ()
       end
     end
     SetRange(yards)
-  end)
+  end))
 
   -- /radar toggles, /radar <yards> sets the range and shows
   pfUI.api.RegisterSlashCommand("PFRADAR", { "/radar", "/pfradar" }, function(msg)

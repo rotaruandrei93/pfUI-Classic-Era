@@ -82,16 +82,16 @@ pfUI:RegisterModule("tracking", function ()
   pfUI.tracking:RegisterEvent("SPELLS_CHANGED")
   pfUI.tracking:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
   pfUI.tracking:RegisterEvent("MINIMAP_UPDATE_TRACKING")
-  pfUI.tracking:SetScript("OnEvent", function()
+  pfUI.tracking:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "SPELLS_CHANGED" then
       state.spells = {}
     end
     this:RefreshSpells()
     this:RefreshMenu()
-  end)
+  end))
 
   pfUI.tracking:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  pfUI.tracking:SetScript("OnClick", function()
+  pfUI.tracking:SetScript("OnClick", pfScript("OnClick", function()
     if arg1 == "RightButton" then
       MenuUtil.CreateContextMenu(this, GenerateTrackingMenu)
     end
@@ -109,9 +109,9 @@ pfUI:RegisterModule("tracking", function ()
         end)
       end
     end
-  end)
+  end))
 
-  pfUI.tracking:SetScript("OnEnter", function()
+  pfUI.tracking:SetScript("OnEnter", pfScript("OnEnter", function()
     GameTooltip_SetDefaultAnchor(GameTooltip, this)
     if state.texture and GetTrackingTexture() and GameTooltip.SetTrackingSpell then
       GameTooltip:SetTrackingSpell()
@@ -126,11 +126,11 @@ pfUI:RegisterModule("tracking", function ()
       GameTooltip:SetText(T["No tracking spell active"])
     end
     GameTooltip:Show()
-  end)
+  end))
 
-  pfUI.tracking:SetScript("OnLeave", function()
+  pfUI.tracking:SetScript("OnLeave", pfScript("OnLeave", function()
     GameTooltip:Hide()
-  end)
+  end))
 
   function pfUI.tracking:RefreshSpells()
     state.spells = {}

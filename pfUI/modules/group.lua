@@ -7,9 +7,14 @@ pfUI:RegisterModule("group", function ()
   for i=1, 4 do
     frame = _G[string.format("PartyMemberFrame%d", i)]
     if frame then
-      frame:Hide()
-      frame:UnregisterAllEvents()
-      frame.Show = function () return end
+      if pfUI_Compat114 then
+        -- protected unit frames: parked under a hidden parent (after combat when needed)
+        HideBlizzard(frame)
+      else
+        frame:Hide()
+        frame:UnregisterAllEvents()
+        frame.Show = function () return end
+      end
     end
   end
 

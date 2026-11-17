@@ -13,13 +13,13 @@ pfUI:RegisterModule("whisperproxy", function ()
   proxy.enabled = false
   proxy.forwardto = ""
 
-  proxy:SetScript("OnEnter", function()
+  proxy:SetScript("OnEnter", pfScript("OnEnter", function()
     this:SetAlpha(1)
-  end)
+  end))
 
-  proxy:SetScript("OnLeave", function()
+  proxy:SetScript("OnLeave", pfScript("OnLeave", function()
     this:SetAlpha(.4)
-  end)
+  end))
 
   local function ToggleProxy()
     if proxy.enabled == true then
@@ -45,16 +45,16 @@ pfUI:RegisterModule("whisperproxy", function ()
   end }
 
   proxy:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  proxy:SetScript("OnClick", function()
+  proxy:SetScript("OnClick", pfScript("OnClick", function()
     if proxy.forwardto == "" or arg1 == "RightButton" then
       CreateQuestionDialog(T["Please enter a name of a character who should receive your whispers:"], proxyOK, proxyCancel, true)
     else
       ToggleProxy()
     end
-  end)
+  end))
 
   proxy:RegisterEvent("CHAT_MSG_WHISPER")
-  proxy:SetScript("OnEvent", function()
+  proxy:SetScript("OnEvent", pfScript("OnEvent", function()
     local forwardto = proxy.forwardto
     if proxy.enabled == false then return end
 
@@ -69,7 +69,7 @@ pfUI:RegisterModule("whisperproxy", function ()
         SendChatMessage("-> " .. name, "WHISPER", nil, forwardto)
       end
     end
-  end)
+  end))
 
   -- attach module to the pfUI tree
   pfUI.chat.whisperproxy = proxy

@@ -27,9 +27,9 @@ pfUI:RegisterModule("newitem", function ()
         end
         frame.newitem = glow
 
-        frame:HookScript("OnEnter", function()
+        frame:HookScript("OnEnter", pfScript("OnEnter", function()
           C_NewItems.RemoveNewItem(bag, slot)
-        end)
+        end))
       end
       frame.newitem:RefreshSize()
       frame.newitem:Show()

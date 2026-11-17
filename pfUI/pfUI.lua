@@ -1,17 +1,21 @@
-SLASH_RELOAD1 = '/rl'
-function SlashCmdList.RELOAD(msg, editbox)
+-- handlers get this/event/arg1 through pfScript (compat/compat114.lua); identity on 1.12
+local pfScript = pfUI_Compat114 and pfUI_Compat114.WrapScript or function(_, fn) return fn end
+
+-- own keys: SLASH_RELOAD1 / SlashCmdList.RELOAD belong to Blizzard's /reload on 1.14
+SLASH_PFRELOAD1 = '/rl'
+SlashCmdList.PFRELOAD = function(msg, editbox)
   ReloadUI()
 end
 
 local addonName = ...
 
 SLASH_PFUI1 = '/pfui'
-function SlashCmdList.PFUI(msg, editbox)
+SlashCmdList.PFUI = function(msg, editbox)
   pfUI.gui:SetShown(not pfUI.gui:IsShown())
 end
 
-SLASH_GM1, SLASH_GM2 = '/gm', '/support'
-function SlashCmdList.GM(msg, editbox)
+SLASH_PFGM1, SLASH_PFGM2 = '/gm', '/support'
+SlashCmdList.PFGM = function(msg, editbox)
   ToggleHelpFrame(1)
 end
 
@@ -92,6 +96,7 @@ setmetatable(pfUI.env, {__index = getfenv(0)})
 pfUI.env._G = getfenv(0)
 -- frames pfUI creates get the this/event/arg1 wrappers (compat/compat114.lua)
 if pfUI_Compat114 and pfUI_Compat114.CreateFrame then pfUI.env.CreateFrame = pfUI_Compat114.CreateFrame end
+pfUI.env.pfScript = pfScript
 if pfUI_Compat114 then
   if pfUI_Compat114.PlaySound then pfUI.env.PlaySound = pfUI_Compat114.PlaySound end
   if pfUI_Compat114.C_Item then pfUI.env.C_Item = pfUI_Compat114.C_Item end
@@ -188,11 +193,14 @@ function pfUI:UpdateFonts()
 
   -- If the Invisible font is selected, suppress all combat text entirely
   if string.find(combat or "", "AdobeBlank") then
-    SHOW_COMBAT_TEXT = "0"
+    pfUI.SetUIVar("SHOW_COMBAT_TEXT", "0")
   end
 
-  -- set dropdown font to default size
-  UIDROPDOWNMENU_DEFAULT_TEXT_HEIGHT = 11
+  -- set dropdown font to default size (1.14: a UIDropDownMenu global; unit menus run protected
+  -- actions through it, so it stays untouched there)
+  if not pfUI_Compat114 then
+    UIDROPDOWNMENU_DEFAULT_TEXT_HEIGHT = 11
+  end
 
   -- change default game font objects
   local function SetFontObj(name, ...)
@@ -450,7 +458,7 @@ function pfUI:LoadSkin(s)
   RunLogged("skin", s, pfUI.skin[s])
 end
 
-pfUI:SetScript("OnEvent", function()
+pfUI:SetScript("OnEvent", pfScript("OnEvent", function()
 
   -- make sure to initialize and set our fonts
   -- each time an addon got loaded but only
@@ -512,7 +520,7 @@ pfUI:SetScript("OnEvent", function()
     -- Prompt existing users about newly introduced modules
     pfUI:CheckNewModules()
   end
-end)
+end))
 
 pfUI.backdrop = {
   bgFile = "Interface\\BUTTONS\\WHITE8X8", tile = false, tileSize = 0,
@@ -553,32 +561,56 @@ pfUI.backdrop_blizz_full = {
   insets = { left = 3, right = 3, top = 3, bottom = 3 }
 }
 
-message = function(msg)
+-- pfUI's message(): an INFO line in chat. On 1.14 `message` and `print` are Blizzard globals
+-- (writing them taints), so pfUI's version lives in its environment there.
+local function message(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cffcccc33INFO: |cffffff55" .. ( msg or "nil" ))
 end
-print = print or message
+pfUI.env.message = message
+if not pfUI_Compat114 then
+  _G.message = message
+  _G.print = _G.print or message
+end
 
--- 1.12's error handler shows each Lua error through ScriptErrors_Message:
--- SetText. ClassicAPI's error window takes that slot, and !BugGrabber
--- (BugSack) takes it from ClassicAPI when installed; both load before pfUI.
--- The luaerrors option leaves the slot to whichever of them holds it, or
--- takes it to print errors to chat or to drop them.
-local errorslot = ScriptErrors_Message.SetText
-
--- In debug mode the stack follows, starting at the code that raised the
--- error rather than at this function.
+-- Lua errors: Blizzard's error window (default), chat or nothing.
+-- 1.12: the handler shows each error through ScriptErrors_Message:SetText. ClassicAPI's error
+-- window takes that slot, and !BugGrabber (BugSack) takes it from ClassicAPI when installed;
+-- the option leaves the slot to whichever of them holds it, or takes it for chat / nothing.
+-- 1.14: there is no ScriptErrors_Message, and writing fields of Blizzard frames taints them.
+-- The client's own window is switched by the scriptErrors CVar; chat / nothing go through
+-- seterrorhandler, the supported way, and BugGrabber is left alone when it is loaded.
 local function ChatError(_, msg)
   if PF_DEBUG_MODE then
-    local height = GetErrorCallstackHeight()
-    message(height and debugstack(GetCallstackHeight() - height + 1) or debugstack(2))
+    local height = GetErrorCallstackHeight and GetErrorCallstackHeight()
+    message(height and GetCallstackHeight and debugstack(GetCallstackHeight() - height + 1) or debugstack(2))
   end
   DEFAULT_CHAT_FRAME:AddMessage("|cffcc3333ERROR: |cffff5555" .. tostring(msg))
 end
 
-local errorslots = { default = errorslot, chat = ChatError, hide = nop }
+if ScriptErrors_Message then
+  local errorslot = ScriptErrors_Message.SetText
+  local errorslots = { default = errorslot, chat = ChatError, hide = nop }
 
-function pfUI.UpdateLuaErrors()
-  ScriptErrors_Message.SetText = errorslots[pfUI_config.global.luaerrors]
+  function pfUI.UpdateLuaErrors()
+    ScriptErrors_Message.SetText = errorslots[pfUI_config.global.luaerrors]
+  end
+else
+  local blizzard = geterrorhandler()
+  local handlers = {
+    chat = function(msg) ChatError(nil, msg) end,
+    hide = function() end,
+  }
+
+  function pfUI.UpdateLuaErrors()
+    local mode = pfUI_config.global.luaerrors
+    -- BugGrabber owns the handler when installed; pfUI does not fight it
+    if IsAddOnLoaded("!BugGrabber") or IsAddOnLoaded("BugSack") then return end
+    if handlers[mode] then
+      seterrorhandler(handlers[mode])
+    else
+      seterrorhandler(blizzard)
+    end
+  end
 end
 
 -- The game's red error messages ("Not enough mana") in UIErrorsFrame: all of
@@ -596,6 +628,44 @@ function pfUI.UpdateErrorMessages()
   end
 end
 
+-- 1.12 UI option globals and the CVars that hold them on 1.14 (FrameXML/InterfaceOptionsFrame.lua)
+pfUI.uvar_cvars = {
+  ALWAYS_SHOW_MULTIBARS = "alwaysShowActionBars", SHOW_BUFF_DURATIONS = "buffDurations",
+  NAMEPLATES_ON = "nameplateShowEnemies", LOCK_ACTIONBAR = "lockActionBars",
+  AUTO_LOOT_DEFAULT = "autoLootDefault", LOOT_UNDER_MOUSE = "lootUnderMouse",
+  SHOW_TARGET_OF_TARGET = "showTargetOfTarget", SHOW_PARTY_BACKGROUND = "showPartyBackground",
+  SHOW_PARTY_PETS = "showPartyPets", SHOW_DISPELLABLE_DEBUFFS = "showDispelDebuffs",
+  SHOW_CASTABLE_BUFFS = "showCastableBuffs", REMOVE_CHAT_DELAY = "removeChatDelay",
+  SHOW_COMBAT_TEXT = "enableFloatingCombatText", SHOW_COMBAT_HEALING = "floatingCombatTextCombatHealing",
+  SHOW_DAMAGE = "floatingCombatTextCombatDamage",
+  COMBAT_TEXT_SHOW_LOW_HEALTH_MANA = "floatingCombatTextLowManaHealth",
+  COMBAT_TEXT_SHOW_AURAS = "floatingCombatTextAuras", COMBAT_TEXT_SHOW_AURA_FADE = "floatingCombatTextAuraFade",
+  COMBAT_TEXT_SHOW_COMBAT_STATE = "floatingCombatTextCombatState",
+  COMBAT_TEXT_SHOW_DODGE_PARRY_MISS = "floatingCombatTextDodgeParryMiss",
+  COMBAT_TEXT_SHOW_RESISTANCES = "floatingCombatTextDamageReduction",
+  COMBAT_TEXT_SHOW_REPUTATION = "floatingCombatTextRepChanges",
+  COMBAT_TEXT_SHOW_REACTIVES = "floatingCombatTextReactives",
+  COMBAT_TEXT_SHOW_FRIENDLY_NAMES = "floatingCombatTextFriendlyHealers",
+  COMBAT_TEXT_SHOW_COMBO_POINTS = "floatingCombatTextComboPoints",
+  COMBAT_TEXT_SHOW_MANA = "floatingCombatTextEnergyGains",
+  COMBAT_TEXT_SHOW_ENERGIZE = "floatingCombatTextEnergyGains",
+  COMBAT_TEXT_FLOAT_MODE = "floatingCombatTextFloatMode",
+  COMBAT_TEXT_SHOW_HONOR_GAINED = "floatingCombatTextHonorGains",
+}
+
+-- set a 1.12 UI option global; on 1.14 the matching CVar (options without one do not exist there)
+function pfUI.SetUIVar(name, value)
+  if not pfUI_Compat114 then _G[name] = value return end
+  local cvar = pfUI.uvar_cvars[name]
+  if cvar and GetCVar(cvar) ~= nil then SetCVar(cvar, value) end
+end
+
+function pfUI.GetUIVar(name)
+  if not pfUI_Compat114 then return _G[name] end
+  local cvar = pfUI.uvar_cvars[name]
+  return cvar and GetCVar(cvar) or nil
+end
+
 function pfUI.SetupCVars()
   ClearTutorials()
   TutorialFrame_HideAllAlerts()
@@ -607,32 +677,34 @@ function pfUI.SetupCVars()
   SetCVar("countdownForCooldowns", "1")
 
   MultiActionBar_ShowAllGrids()
-  ALWAYS_SHOW_MULTIBARS = "1"
 
-  SHOW_BUFF_DURATIONS = "1"
-  QUEST_FADING_DISABLE = "1"
-  NAMEPLATES_ON = "1"
-  SIMPLE_CHAT = "0"
+  -- 1.12 option globals. On 1.14 they mirror CVars that Blizzard syncs itself (writing the
+  -- globals would taint them), see pfUI.SetUIVar.
+  pfUI.SetUIVar("ALWAYS_SHOW_MULTIBARS", "1")
+  pfUI.SetUIVar("SHOW_BUFF_DURATIONS", "1")
+  pfUI.SetUIVar("QUEST_FADING_DISABLE", "1")
+  pfUI.SetUIVar("NAMEPLATES_ON", "1")
+  pfUI.SetUIVar("SIMPLE_CHAT", "0")
 
   -- Only force combat text CVars when not using the Invisible font.
   -- If AdobeBlank is selected, the player wants no combat text -- respect that.
   local isInvisible = pfUI_config.global.font_combat and
     string.find(pfUI_config.global.font_combat, "AdobeBlank")
   if not isInvisible then
-    SHOW_COMBAT_TEXT = "1"
-    COMBAT_TEXT_SHOW_LOW_HEALTH_MANA = "1"
-    COMBAT_TEXT_SHOW_AURAS = "1"
-    COMBAT_TEXT_SHOW_AURA_FADE = "1"
-    COMBAT_TEXT_SHOW_COMBAT_STATE = "1"
-    COMBAT_TEXT_SHOW_DODGE_PARRY_MISS = "1"
-    COMBAT_TEXT_SHOW_RESISTANCES = "1"
-    COMBAT_TEXT_SHOW_REPUTATION = "1"
-    COMBAT_TEXT_SHOW_REACTIVES = "1"
-    COMBAT_TEXT_SHOW_FRIENDLY_NAMES = "1"
-    COMBAT_TEXT_SHOW_COMBO_POINTS = "1"
-    COMBAT_TEXT_SHOW_MANA = "1"
-    COMBAT_TEXT_FLOAT_MODE = "1"
-    COMBAT_TEXT_SHOW_HONOR_GAINED = "1"
+    pfUI.SetUIVar("SHOW_COMBAT_TEXT", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_LOW_HEALTH_MANA", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_AURAS", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_AURA_FADE", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_COMBAT_STATE", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_DODGE_PARRY_MISS", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_RESISTANCES", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_REPUTATION", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_REACTIVES", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_FRIENDLY_NAMES", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_COMBO_POINTS", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_MANA", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_FLOAT_MODE", "1")
+    pfUI.SetUIVar("COMBAT_TEXT_SHOW_HONOR_GAINED", "1")
   end
   UIParentLoadAddOn("Blizzard_CombatText")
 end

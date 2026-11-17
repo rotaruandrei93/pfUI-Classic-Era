@@ -292,7 +292,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       "time:" .. T["Clock"],
       "fps:" .. T["FPS & Ping"],
       "exp:" .. T["XP Percentage"],
-      "gold:" .. GOLD,
+      "gold:" .. (GOLD or MONEY), -- (1.14 has no GOLD string)
       "friends:" .. T["Friends Online"],
       "guild:" .. T["Guild Online"],
       "durability:" .. T["Item Durability"],
@@ -601,7 +601,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     end
 
     local f = CreateFrame("Frame", nil, this)
-    f:SetScript("OnShow", Refresh)
+    f:SetScript("OnShow", pfScript("OnShow", Refresh))
     Refresh()
 
     local donate = CreateFrame("Button", nil, this)
@@ -609,9 +609,9 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     donate:SetWidth(100)
     donate:SetHeight(20)
     donate:SetText(T["Donate"])
-    donate:SetScript("OnClick", function()
+    donate:SetScript("OnClick", pfScript("OnClick", function()
       CopyText("https://buymeacoffee.com/brues")
-    end)
+    end))
     SkinButton(donate)
 
     local github = CreateFrame("Button", nil, this)
@@ -619,9 +619,9 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     github:SetWidth(100)
     github:SetHeight(20)
     github:SetText(T["GitHub"])
-    github:SetScript("OnClick", function()
+    github:SetScript("OnClick", pfScript("OnClick", function()
       CopyText(GetAddOnMetadata(pfUI.name, "X-Website"))
-    end)
+    end))
     SkinButton(github)
 
     local website = CreateFrame("Button", nil, this)
@@ -629,9 +629,9 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     website:SetWidth(100)
     website:SetHeight(20)
     website:SetText(T["Website"])
-    website:SetScript("OnClick", function()
+    website:SetScript("OnClick", pfScript("OnClick", function()
       CopyText(GetAddOnMetadata(pfUI.name, "X-Website"))
-    end)
+    end))
     SkinButton(website)
   end)
 

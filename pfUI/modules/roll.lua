@@ -19,7 +19,7 @@ pfUI:RegisterModule("roll", function ()
 
   pfUI.roll.scan = CreateFrame("Frame", "pfLootRollMonitor", UIParent)
   pfUI.roll.scan:RegisterEvent("CHAT_MSG_LOOT")
-  pfUI.roll.scan:SetScript("OnEvent", function()
+  pfUI.roll.scan:SetScript("OnEvent", pfScript("OnEvent", function()
     local player, item = cmatch(arg1, LOOT_ROLL_GREED)
     if player and item then
       pfUI.roll:AddCache(item, player, "GREED")
@@ -37,7 +37,7 @@ pfUI:RegisterModule("roll", function ()
       pfUI.roll:AddCache(item, player, "PASS")
       return
     end
-  end)
+  end))
 
   function pfUI.roll:AddCache(hyperlink, name, roll)
     -- skip invalid names
@@ -104,17 +104,17 @@ pfUI:RegisterModule("roll", function ()
     f.icon.tex:SetTexCoord(.08, .92, .08, .92)
     f.icon.tex:SetAllPoints(f.icon)
 
-    f.icon:SetScript("OnEnter", function()
+    f.icon:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
       GameTooltip:SetLootRollItem(this:GetParent().rollID)
       CursorUpdate()
-    end)
+    end))
 
-    f.icon:SetScript("OnLeave", function()
+    f.icon:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
-    end)
+    end))
 
-    f.icon:SetScript("OnClick", function()
+    f.icon:SetScript("OnClick", pfScript("OnClick", function()
       if IsControlKeyDown() then
         DressUpItemLink(GetLootRollItemLink(this:GetParent().rollID))
       elseif IsShiftKeyDown() then
@@ -124,7 +124,7 @@ pfUI:RegisterModule("roll", function ()
           ChatFrameEditBox:Insert(GetLootRollItemLink(this:GetParent().rollID))
         end
       end
-    end)
+    end))
 
     f.need = CreateFrame("Button", "pfLootRollFrame" .. id .. "Need", f)
     f.need:SetPoint("LEFT", f.icon, "RIGHT", border*3, -1)
@@ -138,10 +138,10 @@ pfUI:RegisterModule("roll", function ()
     f.need.count:SetJustifyH("CENTER")
     f.need.count:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
 
-    f.need:SetScript("OnClick", function()
+    f.need:SetScript("OnClick", pfScript("OnClick", function()
       RollOnLoot(this:GetParent().rollID, 1)
-    end)
-    f.need:SetScript("OnEnter", function()
+    end))
+    f.need:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
       GameTooltip:SetText("|cff33ffcc" .. NEED)
       if f.itemname and pfUI.roll.cache[f.itemname] then
@@ -150,10 +150,10 @@ pfUI:RegisterModule("roll", function ()
         end
       end
       GameTooltip:Show()
-    end)
-    f.need:SetScript("OnLeave", function()
+    end))
+    f.need:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
-    end)
+    end))
 
     f.greed = CreateFrame("Button", "pfLootRollFrame" .. id .. "Greed", f)
     f.greed:SetPoint("LEFT", f.icon, "RIGHT", border*5+esize, -2)
@@ -167,10 +167,10 @@ pfUI:RegisterModule("roll", function ()
     f.greed.count:SetJustifyH("CENTER")
     f.greed.count:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
 
-    f.greed:SetScript("OnClick", function()
+    f.greed:SetScript("OnClick", pfScript("OnClick", function()
       RollOnLoot(this:GetParent().rollID, 2)
-    end)
-    f.greed:SetScript("OnEnter", function()
+    end))
+    f.greed:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
       GameTooltip:SetText("|cff33ffcc" .. GREED)
       if f.itemname and pfUI.roll.cache[f.itemname] then
@@ -179,10 +179,10 @@ pfUI:RegisterModule("roll", function ()
         end
       end
       GameTooltip:Show()
-    end)
-    f.greed:SetScript("OnLeave", function()
+    end))
+    f.greed:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
-    end)
+    end))
 
     f.pass = CreateFrame("Button", "pfLootRollFrame" .. id .. "Pass", f)
     f.pass:SetPoint("LEFT", f.icon, "RIGHT", border*7+esize*2, 0)
@@ -196,10 +196,10 @@ pfUI:RegisterModule("roll", function ()
     f.pass.count:SetJustifyH("CENTER")
     f.pass.count:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
 
-    f.pass:SetScript("OnClick", function()
+    f.pass:SetScript("OnClick", pfScript("OnClick", function()
       RollOnLoot(this:GetParent().rollID, 0)
-    end)
-    f.pass:SetScript("OnEnter", function()
+    end))
+    f.pass:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
       GameTooltip:SetText("|cff33ffcc" .. PASS)
       if f.itemname and pfUI.roll.cache[f.itemname] then
@@ -208,10 +208,10 @@ pfUI:RegisterModule("roll", function ()
         end
       end
       GameTooltip:Show()
-    end)
-    f.pass:SetScript("OnLeave", function()
+    end))
+    f.pass:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
-    end)
+    end))
 
     f.boe = CreateFrame("Frame", "pfLootRollFrame" .. id .. "BOE", f)
     f.boe:SetPoint("LEFT", f.icon, "RIGHT", border*9+esize*3, 0)
@@ -248,15 +248,15 @@ pfUI:RegisterModule("roll", function ()
   end
 
   pfUI.roll:RegisterEvent("CANCEL_LOOT_ROLL")
-  pfUI.roll:SetScript("OnEvent", function()
+  pfUI.roll:SetScript("OnEvent", pfScript("OnEvent", function()
     for i=1,4 do
       if pfUI.roll.frames[i].rollID == arg1 then
         pfUI.roll.frames[i]:Hide()
       end
     end
-  end)
+  end))
 
-  function _G.GroupLootFrame_OpenNewFrame(id, rollTime)
+  local function OpenRollFrame(id, rollTime)
     -- clear cache if possible
     local visible = nil
     for i=1,4 do
@@ -273,6 +273,17 @@ pfUI:RegisterModule("roll", function ()
         return
       end
     end
+  end
+
+  if pfUI_Compat114 then
+    -- 1.14: Blizzard's roll frames keep working, invisibly, and pfUI's frame opens after them.
+    -- Replacing GroupLootFrame_OpenNewFrame would taint the loot code.
+    for i = 1, (NUM_GROUP_LOOT_FRAMES or 4) do
+      HideBlizzard(_G["GroupLootFrame" .. i], true)
+    end
+    hooksecurefunc("GroupLootFrame_OpenNewFrame", OpenRollFrame)
+  else
+    _G.GroupLootFrame_OpenNewFrame = OpenRollFrame
   end
 
   function pfUI.roll:UpdateLootRoll(id)

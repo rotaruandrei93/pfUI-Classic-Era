@@ -78,7 +78,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   CreateBackdropShadow(pfUI.marktracking)
   UpdateMovable(pfUI.marktracking)
 
-  pfUI.marktracking:SetScript("OnMouseUp", function()
+  pfUI.marktracking:SetScript("OnMouseUp", pfScript("OnMouseUp", function()
     if pfUI.unlock and pfUI.unlock:IsShown() then
       this:StopMovingOrSizing()
       local _, _, _, x, y = this:GetPoint()
@@ -89,7 +89,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
       C.position["pfMarkTracking"]["xpos"] = math.floor(x + 0.5)
       C.position["pfMarkTracking"]["ypos"] = math.floor(y + 0.5)
     end
-  end)
+  end))
 
   -- Create 8 marker rows
   pfUI.marktracking.rows = {}
@@ -258,7 +258,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
 
   -- Unlock mode: show fixed 1-row placeholder so positioning works correctly
   if pfUI.unlock then
-    pfUI.unlock:HookScript("OnShow", function()
+    pfUI.unlock:HookScript("OnShow", pfScript("OnShow", function()
       isUnlocked = true
       -- hide all rows, show container at 1-row height as drag handle
       for i = 1, 8 do
@@ -266,12 +266,12 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
       end
       pfUI.marktracking:SetHeight(ROW_HEIGHT + border * 2)
       pfUI.marktracking:Show()
-    end)
+    end))
 
-    pfUI.unlock:HookScript("OnHide", function()
+    pfUI.unlock:HookScript("OnHide", pfScript("OnHide", function()
       isUnlocked = false
       UpdateDisplay()
-    end)
+    end))
   end
 
   -- Event-driven scanner frame
@@ -311,7 +311,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   scanner:RegisterUnitEvent("UNIT_HEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
   scanner:RegisterUnitEvent("UNIT_MAXHEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
 
-  scanner:SetScript("OnEvent", function()
+  scanner:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
       -- arg1 is one of the eight tokens we registered for, so this is a lookup
       -- rather than a parse -- string.match would allocate a capture and
@@ -322,5 +322,5 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     end
     if event ~= "RAID_TARGET_UPDATE" then UpdatePoll() end
     UpdateDisplay()
-  end)
+  end))
 end)

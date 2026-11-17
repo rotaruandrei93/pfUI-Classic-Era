@@ -52,10 +52,12 @@ G.debugstack = function() return debug.traceback() end
 G.debuglocals = function() return "" end
 G.debugprofilestop = function() return state.time * 1000 end
 G.debugprofilestart = function() end
-local errhandler = function(e) return e end
+-- the default handler reports like the client's error window: into the mock's error list
+local errhandler = function(e) mock.recordError(e, debug.traceback(tostring(e), 2), "error handler"); return e end
 G.geterrorhandler = function() return errhandler end
 G.seterrorhandler = function(f) errhandler = f end
-G.issecure = function() return false end
+-- secure while no addon code is on the stack (the engine's view, approximated)
+G.issecure = function() return not mock.fromAddon() end
 G.issecurevariable = function(t, k) return true, nil end
 G.securecall = function(f, ...) if type(f) == "string" then f = G[f] end return f(...) end
 G.securecallfunction = function(f, ...) return f(...) end
@@ -66,11 +68,13 @@ G.getglobal = function(n) return G[n] end
 G.setglobal = function(n, v) G[n] = v end
 G.hooksecurefunc = function(t, name, fn)
   if type(t) == "string" then t, name, fn = G, t, name end
+  if t == mock.proxy then t = G end  -- the addon's view of _G
   local old = t[name]
   if type(old) ~= "function" then error("hooksecurefunc(): " .. tostring(name) .. " is not a function", 2) end
   rawset(t, name, function(...) local r = { old(...) }; fn(...); return unpack(r) end)
 end
 G.newproxy = newproxy
+G.loadstring_untainted = loadstring
 -- bit library (Lua BitOp subset)
 local function tobit(x) x = math.floor(x) % 4294967296; return x end
 local function bop(a, b, f)
@@ -193,6 +197,17 @@ G.IsAltKeyDown = function() return false end
 G.IsModifierKeyDown = function() return false end
 G.IsMouseButtonDown = function() return false end
 G.GetMoney = function() return 123456 end
+G.CreateFont = function(name)
+  local f = mock.newObject("Font", name, nil, false)
+  return f
+end
+if G.C_Item then
+  G.C_Item.DoesItemExistByID = function(id) return type(id) == "number" or (type(id) == "string" and id ~= "") end
+  G.C_Item.IsItemDataCachedByID = function() return true end
+  G.C_Item.IsItemDataCached = function() return true end
+end
+G.GetCoinTextureString = function(m) return tostring(m) .. "c" end
+G.GetCoinText = function(m) return tostring(m) .. " Copper" end
 G.UnitName = function(u) if u == "player" then return state.player.name end if u == "target" and state.target then return "Target" end end
 G.UnitGUID = function(u) if u == "player" then return state.player.guid end end
 G.UnitClass = function(u) if u == "player" or (u == "target" and state.target) then return state.player.class, state.player.classFile, 8 end end
@@ -243,7 +258,17 @@ G.GetAddOnInfo = function(i)
   if not a then return nil end
   return a.name, a.title or a.name, a.notes or "", a.loadable ~= false, a.reason, a.security or "INSECURE", false
 end
-G.GetAddOnMetadata = function(a, f) local x = mock.addonByName[type(a) == "number" and mock.addonList[a].name or a]; return x and x.meta and x.meta[f] end
+G.GetAddOnMetadata = function(a, f)
+  local x = mock.addonByName[type(a) == "number" and mock.addonList[a].name or a]
+  if x and not x.meta and x.toc then
+    x.meta = {}
+    for line in io.lines(x.toc) do
+      local k, v = line:match("^## ([%w%-]+):%s*(.-)%s*$")
+      if k then x.meta[k] = v end
+    end
+  end
+  return x and x.meta and x.meta[f]
+end
 G.IsAddOnLoaded = function(a) local x = mock.addonByName[type(a) == "number" and mock.addonList[a] and mock.addonList[a].name or a]; return x and x.loaded or false, x and x.loaded or false end
 G.IsAddOnLoadOnDemand = function(a) local x = mock.addonByName[a]; return x and x.lod or false end
 G.GetAddOnEnableState = function() return 2 end
@@ -288,14 +313,21 @@ G.PlaySoundFile = function() return true end
 G.StopSound = function() end
 G.GetSpellInfo = function(id) if id then return "Spell" .. tostring(id), nil, 136243, 0, 0, 0, tonumber(id) or 1 end end
 G.GetSpellTexture = function() return 136243 end
+G.GetSpellCooldown = function() return 0, 0, 1, 1 end
+G.GetNumBankSlots = function() return 0, false end
 G.GetItemInfo = function() return nil end
 G.GetItemIcon = function() return 134400 end
+G.GetItemInfoInstant = function(item)
+  local id = tonumber(item) or (type(item) == "string" and tonumber(item:match("item:(%d+)")))
+  if id then return id, "Miscellaneous", "Junk", "", 134400, 15, 0 end
+end
 G.GetInventoryItemLink = function() return nil end
 G.GetInventorySlotInfo = function(name) return 1, "Interface\\Icons\\INV_Misc_QuestionMark" end
 G.GetContainerNumSlots = function(b) if b == 0 then return 16 end if b and b >= 1 and b <= 4 then return 0 end return 0 end
 G.GetContainerNumFreeSlots = function() return 0, 0 end
 G.GetContainerItemInfo = function() return nil end
 G.GetContainerItemLink = function() return nil end
+G.GetContainerItemCooldown = function() return 0, 0, 0 end
 G.GetActionInfo = function() return nil end
 G.HasAction = function() return false end
 G.GetActionTexture = function() return nil end
@@ -448,8 +480,17 @@ G.GetPVPThisWeekStats = function() return 0, 0 end
 G.GetPVPLastWeekStats = function() return 0, 0, 0, 0 end
 G.GetHonorCurrency = nil
 G.GetRaidTargetIndex = function() return nil end
-G.GetSpellBookItemName = function() return nil end
-G.GetSpellBookItemInfo = function() return nil end
+-- spellbook: mock.state.spellbook = { spellID, ... } (scenarios fill it)
+G.GetSpellBookItemName = function(i) local id = state.spellbook and state.spellbook[i]; if id then return "Spell" .. id, "Rank 1" end end
+G.GetSpellBookItemInfo = function(i) local id = state.spellbook and state.spellbook[i]; if id then return "SPELL", id end end
+G.GetSpellBookItemTexture = function(i) if state.spellbook and state.spellbook[i] then return 136243 end end
+G.IsPassiveSpell = function() return false end
+G.GetTotemInfo = function(slot) return false, "", 0, 0, "" end
+G.IsFrameWidget = function(f)
+  local d = mock.D(f)
+  return d and mock.methodsOf[d.type] and mock.methodsOf[d.type].SetScript and mock.methodsOf[d.type].CreateTexture and true or false
+end
+if G.C_Widget then G.C_Widget.IsFrameWidget = G.IsFrameWidget end
 G.HasPetSpells = function() return nil end
 G.UnitIsTapDenied = function() return false end
 G.UnitPlayerControlled = function() return false end
@@ -489,6 +530,28 @@ G.GetInventoryItemID = function() return nil end
 G.GetNumCompanions = nil
 G.GetLFGListInfo = nil
 
+-- C-side constants Blizzard's Lua reads (not in the dumps)
+local quality = { 0.62, 0.62, 0.62, 1, 1, 1, 0.12, 1, 0, 0, 0.44, 0.87, 0.64, 0.21, 0.93, 1, 0.5, 0, 0.9, 0.8, 0.5, 0, 0.8, 1, 0, 0.8, 1 }
+G.GetItemQualityColor = function(q)
+  q = tonumber(q) or 1
+  local i = q * 3 + 1
+  local r, g, b = quality[i] or 1, quality[i + 1] or 1, quality[i + 2] or 1
+  return r, g, b, string.format("|cff%02x%02x%02x", r * 255, g * 255, b * 255)
+end
+G.NUM_LE_ITEM_QUALITYS = 9
+for i, n in ipairs({ "POOR", "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "ARTIFACT", "HEIRLOOM", "WOW_TOKEN" }) do
+  G["LE_ITEM_QUALITY_" .. n] = i - 1
+end
+do -- any other LE_* constant Blizzard's Lua uses gets a distinct number
+  local n = 1000
+  local p = io.popen('grep -rhoE "\\bLE_[A-Z0-9_]+\\b" "' .. mock.uisrc .. '/Interface" "' .. mock.uisrc .. '/Interface_Vanilla" | sort -u')
+  for name in p:lines() do
+    if G[name] == nil then n = n + 1; G[name] = n end
+  end
+  p:close()
+end
+if G.C_ScriptedAnimations then G.C_ScriptedAnimations.GetAllScriptedAnimationEffects = function() return {} end end
+
 -- protected functions: Blizzard-only on 1.14. A call from addon code is recorded.
 for _, name in ipairs({ "TargetUnit", "CastSpellByName", "CastSpellByID", "CastSpell", "UseAction", "UseContainerItem",
   "UseInventoryItem", "CastShapeshiftForm", "CastPetAction", "TogglePetAutocast", "PetAttack", "AssistUnit", "FocusUnit",
@@ -508,3 +571,17 @@ for _, name in ipairs({ "TargetUnit", "CastSpellByName", "CastSpellByID", "CastS
 end
 G.SetRaidTarget = nil  -- not protected on 1.14
 for _, full in ipairs(mock.GlobalAPI) do if full == "SetRaidTarget" then G.SetRaidTarget = function() end end end
+
+-- the mock must not invent API: whatever above is not in the client's lists goes again
+do
+  local real = {}
+  for _, n in ipairs(mock.GlobalAPI) do real[n] = true end
+  for _, f in ipairs({ "FrameXML.lua" }) do
+    local s = io.open(res .. "/" .. f):read("*a")
+    for n in s:gmatch('\n%s*"([^"]+)",') do real[n] = true end
+  end
+  for _, n in ipairs({ "GetAuctionItemClasses", "GetMapInfo", "GetNumFriends", "GetNumIgnores", "GetNumMapLandmarks",
+    "GetNumWhoResults", "GetNumWorldStateUI", "GetTimePreferences", "IsBetaBuild", "UnitEffectiveLevel" }) do
+    if not real[n] then G[n] = nil end
+  end
+end

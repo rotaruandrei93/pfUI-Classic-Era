@@ -1,4 +1,7 @@
 pfUI:RegisterModule("totems", function ()
+  -- the bar order of the elements (a TBC client constant; 1.14.2 has none)
+  local SHAMAN_TOTEM_PRIORITIES = _G.SHAMAN_TOTEM_PRIORITIES or
+    { EARTH_TOTEM_SLOT, FIRE_TOTEM_SLOT, WATER_TOTEM_SLOT, AIR_TOTEM_SLOT }
   local backdrop_highlight = { edgeFile = pfUI.media["img:glow"], edgeSize = 8 }
 
   local slotColors = {
@@ -46,7 +49,31 @@ pfUI:RegisterModule("totems", function ()
   -- Reads what a spell does to totems: the element slot it summons a totem
   -- into (the summon effects follow the slot order), or "recall" for a spell
   -- that destroys all totems.
+  -- 1.14 has no spell effect info: the Classic totems by element (rank 1 spell IDs), matched by
+  -- their localized names, so every rank counts
+  local CLASSIC_TOTEMS = {
+    [FIRE_TOTEM_SLOT]  = { 3599, 1535, 8190, 8181, 8227 },                        -- Searing, Fire Nova, Magma, Frost Resistance, Flametongue
+    [EARTH_TOTEM_SLOT] = { 8071, 2484, 5730, 8075, 8143 },                        -- Stoneskin, Earthbind, Stoneclaw, Strength of Earth, Tremor
+    [WATER_TOTEM_SLOT] = { 5394, 5675, 8166, 8170, 8184, 16190 },                 -- Healing Stream, Mana Spring, Poison/Disease Cleansing, Fire Resistance, Mana Tide
+    [AIR_TOTEM_SLOT]   = { 8177, 10595, 8512, 6495, 15107, 8835, 25908 },         -- Grounding, Nature Resistance, Windfury, Sentry, Windwall, Grace of Air, Tranquil Air
+  }
+  local totemByName
+  local function GetClassicTotemSlot(spellID)
+    if not totemByName then
+      totemByName = {}
+      for slot, ids in pairs(CLASSIC_TOTEMS) do
+        for _, id in ipairs(ids) do
+          local name = GetSpellInfo(id)
+          if name then totemByName[name] = slot end
+        end
+      end
+    end
+    local name = GetSpellInfo(spellID)
+    return name and totemByName[name]
+  end
+
   local function GetTotemEffect(spellID)
+    if not (C_Spell and C_Spell.GetSpellEffectInfo) then return GetClassicTotemSlot(spellID) end
     local effects = C_Spell.GetSpellEffectInfo(spellID)
     if not effects then return end
     for i = 1, 3 do
@@ -72,8 +99,21 @@ pfUI:RegisterModule("totems", function ()
     local byName = {}
     local recall
 
+    -- the spellbook entry as ClassicAPI's C_SpellBook gives it; 1.14 reads the legacy API
+    local function GetEntry(index)
+      if C_SpellBook and C_SpellBook.GetSpellBookItemInfo then
+        return C_SpellBook.GetSpellBookItemInfo(index, Enum.SpellBookSpellBank.Player)
+      end
+      local name = GetSpellBookItemName(index, BOOKTYPE_SPELL)
+      if not name then return end
+      local kind, spellID = GetSpellBookItemInfo(index, BOOKTYPE_SPELL)
+      if kind ~= "SPELL" or not spellID then return { name = name, isPassive = true } end
+      return { name = name, spellID = spellID, isPassive = IsPassiveSpell(index, BOOKTYPE_SPELL) and true or false,
+        iconID = GetSpellBookItemTexture(index, BOOKTYPE_SPELL) }
+    end
+
     local index = 1
-    local info = C_SpellBook.GetSpellBookItemInfo(index, Enum.SpellBookSpellBank.Player)
+    local info = GetEntry(index)
     while info do
       local kind = not info.isPassive and GetTotemEffect(info.spellID)
       if kind then
@@ -93,7 +133,7 @@ pfUI:RegisterModule("totems", function ()
       end
 
       index = index + 1
-      info = C_SpellBook.GetSpellBookItemInfo(index, Enum.SpellBookSpellBank.Player)
+      info = GetEntry(index)
     end
 
     self.known = known
@@ -382,11 +422,12 @@ pfUI:RegisterModule("totems", function ()
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetSpellByID(active and spellID or choice.spellID, false, true)
     AddHint(T["Left Click"], choice.name)
-    if active then AddHint(T["Right Click"], T["Target Totem"]) end
+    -- (1.14: targeting from addon code is Blizzard-only)
+    if active and not SECURE then AddHint(T["Right Click"], T["Target Totem"]) end
     AddMissing(self)
     GameTooltip:Show()
 
-    if table.getn(totems.known[slot]) > 1 then
+    if not SECURE and table.getn(totems.known[slot]) > 1 then
       self.flyout:Show()
     end
   end
@@ -536,8 +577,12 @@ pfUI:RegisterModule("totems", function ()
 
   -- An icon button with its key text above the cooldown. Hoverbind binds keys
   -- to its 'bindcommand'.
-  local function CreateIconButton(name, parent, bindcommand)
-    local button = CreateFrame("Button", name, parent)
+  -- 1.14: casting is Blizzard-only, so the buttons that cast are secure action buttons
+  -- (their spells are attributes, set out of combat) and the flyout opens from secure snippets
+  local SECURE = pfUI_Compat114 and true or false
+
+  local function CreateIconButton(name, parent, bindcommand, template)
+    local button = CreateFrame("Button", name, parent, SECURE and template or nil)
     CreateBackdrop(button, nil, true)
     button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     button.bindcommand = bindcommand
@@ -567,7 +612,7 @@ pfUI:RegisterModule("totems", function ()
   end
 
   local function CreateEntry(flyout)
-    local entry = CreateIconButton(nil, flyout)
+    local entry = CreateIconButton(nil, flyout, nil, "SecureActionButtonTemplate, SecureHandlerEnterLeaveTemplate")
     entry.flyout = flyout
     entry.cd = CreateCooldown(entry, "spell", C.bars, "timers")
     UpdateKeybindFont(entry)
@@ -583,14 +628,28 @@ pfUI:RegisterModule("totems", function ()
     entry.chosen:SetAllPoints()
     entry.chosen:Hide()
 
-    entry:SetScript("OnEnter", EntryEnter)
-    entry:SetScript("OnLeave", EntryLeave)
-    entry:SetScript("OnClick", EntryClick)
+    if SECURE then
+      -- left click casts (secure), both buttons choose it afterwards; leaving it closes the
+      -- flyout unless the cursor is still on it or on its element
+      entry:HookScript("OnEnter", pfScript("OnEnter", EntryEnter))
+      entry:HookScript("OnLeave", pfScript("OnLeave", function(self) self.highlight:Hide(); GameTooltip:Hide() end))
+      entry:SetScript("PostClick", pfScript("PostClick", function(self) totems:SetChoice(self.flyout.button:GetID(), self.totem) end))
+      SecureHandlerSetFrameRef(entry, "flyout", flyout)
+      SecureHandlerSetFrameRef(entry, "button", flyout.button)
+      entry:SetAttribute("_onleave", [[
+        local flyout, button = self:GetFrameRef("flyout"), self:GetFrameRef("button")
+        if not flyout:IsUnderMouse(true) and not button:IsUnderMouse(true) then flyout:Hide() end
+      ]])
+      return entry
+    end
+    entry:SetScript("OnEnter", pfScript("OnEnter", EntryEnter))
+    entry:SetScript("OnLeave", pfScript("OnLeave", EntryLeave))
+    entry:SetScript("OnClick", pfScript("OnClick", EntryClick))
     return entry
   end
 
   local function CreateElement(slot)
-    local button = CreateIconButton("pfTotemsBar" .. slot, totems, "PFTOTEM" .. slot)
+    local button = CreateIconButton("pfTotemsBar" .. slot, totems, "PFTOTEM" .. slot, "SecureActionButtonTemplate, SecureHandlerEnterLeaveTemplate")
     button:SetID(slot)
     button:SetBackdropBorderColor(slotColors[slot]:GetRGB())
 
@@ -616,23 +675,41 @@ pfUI:RegisterModule("totems", function ()
     fade:SetSmoothing("IN_OUT")
 
     -- mouse-enabled so the gaps between entries keep it open
-    button.flyout = CreateFrame("Frame", nil, button)
+    button.flyout = CreateFrame("Frame", nil, button, SECURE and "SecureHandlerEnterLeaveTemplate" or nil)
     button.flyout:EnableMouse(true)
     button.flyout:SetFrameLevel(button:GetFrameLevel() + 5)
     button.flyout:Hide()
     button.flyout.button = button
     button.flyout.entries = {}
-    button.flyout:SetScript("OnLeave", FlyoutLeave)
+    button.flyout:SetScript("OnLeave", pfScript("OnLeave", FlyoutLeave))
 
-    button:SetScript("OnEnter", ElementEnter)
-    button:SetScript("OnLeave", ElementLeave)
-    button:SetScript("OnClick", ElementClick)
+    if SECURE then
+      -- left click casts the chosen totem (attribute); the flyout follows the cursor in combat too
+      button:HookScript("OnEnter", pfScript("OnEnter", function(self) ElementEnter(self) end))
+      button:HookScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+      SecureHandlerSetFrameRef(button, "flyout", button.flyout)
+      SecureHandlerSetFrameRef(button.flyout, "button", button)
+      button:SetAttribute("_onenter", [[
+        if self:GetAttribute("hasflyout") then self:GetFrameRef("flyout"):Show() end
+      ]])
+      button:SetAttribute("_onleave", [[
+        local flyout = self:GetFrameRef("flyout")
+        if not flyout:IsUnderMouse(true) then flyout:Hide() end
+      ]])
+      button.flyout:SetAttribute("_onleave", [[
+        if not self:IsUnderMouse(true) and not self:GetFrameRef("button"):IsUnderMouse(true) then self:Hide() end
+      ]])
+      return button
+    end
+    button:SetScript("OnEnter", pfScript("OnEnter", ElementEnter))
+    button:SetScript("OnLeave", pfScript("OnLeave", ElementLeave))
+    button:SetScript("OnClick", pfScript("OnClick", ElementClick))
     return button
   end
 
   -- the set button shows the set's four totems in a square
   local function CreateSetButton()
-    local button = CreateIconButton("pfTotemsSet", totems, "PFTOTEMDROP")
+    local button = CreateIconButton("pfTotemsSet", totems, "PFTOTEMDROP", "SecureActionButtonTemplate")
     button.menuMixin = pfUIMenuStyleMixin
     button.icon:Hide()
     button.totems = {}
@@ -642,18 +719,25 @@ pfUI:RegisterModule("totems", function ()
     end
 
     button:EnableMouseWheel(true)
-    button:SetScript("OnEnter", SetEnter)
-    button:SetScript("OnLeave", GameTooltip_Hide)
-    button:SetScript("OnClick", SetClick)
-    button:SetScript("OnMouseWheel", SetWheel)
+    button:SetScript("OnEnter", pfScript("OnEnter", SetEnter))
+    button:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
+    if SECURE then
+      -- left click: the set's /castsequence (secure); right click: the set menu
+      button:SetScript("PostClick", pfScript("PostClick", function(self, mouse)
+        if mouse == "RightButton" then SetClick(self, mouse) end
+      end))
+    else
+      button:SetScript("OnClick", pfScript("OnClick", SetClick))
+    end
+    button:SetScript("OnMouseWheel", pfScript("OnMouseWheel", SetWheel))
     return button
   end
 
   local function CreateRecall()
     local button = CreateIconButton("pfTotemsRecall", totems, "PFTOTEMRECALL")
-    button:SetScript("OnEnter", RecallEnter)
-    button:SetScript("OnLeave", GameTooltip_Hide)
-    button:SetScript("OnClick", RecallClick)
+    button:SetScript("OnEnter", pfScript("OnEnter", RecallEnter))
+    button:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
+    button:SetScript("OnClick", pfScript("OnClick", RecallClick))
     return button
   end
 
@@ -692,7 +776,23 @@ pfUI:RegisterModule("totems", function ()
   end
 
   -- the key text of every button, hidden flyout entries as well
+  -- 1.14: the keys click the secure buttons (a key running pfUI.totems:CastElement() from
+  -- Bindings.xml would be blocked)
+  local function ApplyBindings()
+    if not SECURE then return end
+    bindowner = bindowner or CreateFrame("Frame", "pfTotemsBindings", UIParent)
+    ClearOverrideBindings(bindowner)
+    local function bind(command, target)
+      for _, key in ipairs({ GetBindingKey(command) }) do
+        if key then SetOverrideBindingClick(bindowner, false, key, target, "LeftButton") end
+      end
+    end
+    for slot = 1, MAX_TOTEMS do bind("PFTOTEM" .. slot, "pfTotemsBar" .. slot) end
+    bind("PFTOTEMDROP", "pfTotemsSet")
+  end
+
   totems.UpdateBindings = function(self)
+    if SECURE then AfterCombat("pfTotemsBindings", ApplyBindings) end
     for _, button in pairs(self.buttons) do
       button.keybind:SetText(GetKeybindText(button.bindcommand))
       for _, entry in ipairs(button.flyout.entries) do
@@ -733,9 +833,37 @@ pfUI:RegisterModule("totems", function ()
   -- the chosen one dimmed. Red when the totem tool of the element is missing.
   -- The set button leads, Totemic Recall follows, dimmed while no totem is
   -- down.
+  -- 1.14: what the secure buttons cast. Spell names (no rank): the client casts the highest rank.
+  local bindowner
+  local function ApplySecure()
+    if not SECURE then return end
+    local names = {}
+    for _, slot in ipairs(SHAMAN_TOTEM_PRIORITIES) do
+      local button = totems.buttons[slot]
+      local choice = totems:GetChoice(slot)
+      button:SetAttribute("type1", choice and "spell" or nil)
+      button:SetAttribute("spell1", choice and choice.name or nil)
+      button:SetAttribute("hasflyout", table.getn(totems.known[slot]) > 1 or nil)
+      for _, entry in ipairs(button.flyout.entries) do
+        entry:SetAttribute("type1", entry.totem and "spell" or nil)
+        entry:SetAttribute("spell1", entry.totem and entry.totem.name or nil)
+      end
+      if choice then table.insert(names, choice.name) end
+    end
+    -- Drop Set: one press per totem (1.14 casts one spell per key press)
+    local set = totems.setbutton
+    if table.getn(names) > 0 then
+      set:SetAttribute("type1", "macro")
+      set:SetAttribute("macrotext1", "/castsequence reset=combat/8 " .. table.concat(names, ", "))
+    else
+      set:SetAttribute("type1", nil)
+    end
+  end
+
   totems.Refresh = function(self)
     local set = self.setbutton
     local shown = { set }
+    local hidden = {}
     local anyActive, anyKnown
 
     for _, slot in ipairs(SHAMAN_TOTEM_PRIORITIES) do
@@ -784,7 +912,7 @@ pfUI:RegisterModule("totems", function ()
 
         table.insert(shown, button)
       else
-        button:Hide()
+        table.insert(hidden, button)
       end
     end
 
@@ -794,11 +922,21 @@ pfUI:RegisterModule("totems", function ()
       recall.icon:SetVertexColor(anyActive and 1 or .5, anyActive and 1 or .5, anyActive and 1 or .5)
       table.insert(shown, recall)
     else
-      recall:Hide()
+      table.insert(hidden, recall)
     end
 
     self:UpdateCooldowns()
     self:UpdateCoverage()
+
+    -- 1.14: the bar holds secure buttons; which of them show, where, and what they cast can only
+    -- change out of combat (the icons above update in combat too)
+    if SECURE and InCombatLockdown() then
+      AfterCombat("pfTotemsRefresh", function() totems:Refresh() end)
+      return
+    end
+    ApplySecure()
+
+    for _, button in ipairs(hidden) do button:Hide() end
 
     if not anyKnown then
       self:Hide()
@@ -829,6 +967,10 @@ pfUI:RegisterModule("totems", function ()
   end
 
   totems.UpdateList = function(self)
+    -- the flyout entries are secure buttons on 1.14: laid out out of combat
+    if SECURE and InCombatLockdown() then
+      return AfterCombat("pfTotemsList", function() totems:UpdateList() end)
+    end
     self:ScanSpellbook()
     for slot, button in pairs(self.buttons) do
       LayoutFlyout(button, self.known[slot])
@@ -838,6 +980,9 @@ pfUI:RegisterModule("totems", function ()
   end
 
   totems.UpdateConfig = function(self)
+    if SECURE and InCombatLockdown() then
+      return AfterCombat("pfTotemsConfig", function() totems:UpdateConfig() end)
+    end
     self.iconsize = tonumber(C.totems.iconsize)
     self.direction = C.totems.direction
     self.flyoutdir = C.totems.flyout

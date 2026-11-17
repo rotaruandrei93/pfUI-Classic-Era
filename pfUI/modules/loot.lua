@@ -427,7 +427,7 @@ pfUI:RegisterModule("loot", function ()
     frame:SetHeight(22)
     frame:SetPoint("TOP", pfUI.loot, "TOP", 4, (-border*2+22)-(id*22))
 
-    frame:SetScript("OnClick", function()
+    frame:SetScript("OnClick", pfScript("OnClick", function()
       if IsControlKeyDown() then
         DressUpItemLink(GetLootSlotLink(this:GetID()))
       elseif IsShiftKeyDown() then
@@ -453,9 +453,9 @@ pfUI:RegisterModule("loot", function ()
       if numItems == 1 then
         RunNextFrame(CloseOnClick)
       end
-    end)
+    end))
 
-    frame:SetScript("OnEnter", function()
+    frame:SetScript("OnEnter", pfScript("OnEnter", function()
       if ( LootSlotIsItem(this:GetID()) ) then
         GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
         GameTooltip:SetLootItem(this:GetID())
@@ -464,20 +464,20 @@ pfUI:RegisterModule("loot", function ()
       if this.hover then
         this.hover:Show()
       end
-    end)
+    end))
 
-    frame:SetScript("OnLeave", function()
+    frame:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
       ResetCursor()
       if this.hover then
         this.hover:Hide()
       end
-    end)
+    end))
 
     if C.loot.autoresize == "1" then
-      frame:SetScript("OnUpdate", function()
+      frame:SetScript("OnUpdate", pfScript("OnUpdate", function()
         pfUI.loot:UpdateLootFrame()
-      end)
+      end))
     end
 
     frame.ficon = CreateFrame("Frame", "pfLootButtonIcon", frame)
@@ -524,12 +524,12 @@ pfUI:RegisterModule("loot", function ()
     return frame
   end
 
-  pfUI.loot:SetScript("OnHide", function()
+  pfUI.loot:SetScript("OnHide", pfScript("OnHide", function()
     StaticPopup_Hide("CONFIRM_LOOT_DISTRIBUTION")
     CloseLoot()
-  end)
+  end))
 
-  pfUI.loot:SetScript("OnEvent", function()
+  pfUI.loot:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "OPEN_MASTER_LOOT_LIST" then
       OpenMasterLootMenu()
     end
@@ -615,7 +615,7 @@ pfUI:RegisterModule("loot", function ()
         end
       end
     end
-  end)
+  end))
 
   LootFrame:UnregisterAllEvents()
   table.insert(UISpecialFrames, "pfLootFrame")

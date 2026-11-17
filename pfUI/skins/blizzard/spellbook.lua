@@ -38,13 +38,15 @@ pfUI:RegisterSkin("Spellbook", function ()
     -- update. 1.12 binds a frame's name only while that global is unset, so
     -- the global is rebound by hand; the Model starts hidden and nothing
     -- reaches it after that
-    local cdname = "SpellButton"..i.."Cooldown"
-    _G[cdname] = CreateCooldown(button, "spell", C.cooldown, "blizzard_timers", cdname)
+    -- (1.14: a real Cooldown frame already; rebinding the global would taint SpellButton_UpdateButton)
+    if not pfUI_Compat114 then
+      local cdname = "SpellButton"..i.."Cooldown"
+      _G[cdname] = CreateCooldown(button, "spell", C.cooldown, "blizzard_timers", cdname)
+    end
 
     _G["SpellButton"..i.."SubSpellName"]:SetTextColor(1, 1, 1)
     _G["SpellButton"..i.."AutoCastable"]:SetTexture("Interface\\Buttons\\UI-AutoCastableOverlay")
-    _G["SpellButton"..i.."Highlight"]:SetTexture("")
-    _G["SpellButton"..i.."Highlight"].SetTexture = function(self, tex) return end
+    KillTexture(_G["SpellButton"..i.."Highlight"])
   end
 
   SpellBookSkillLineTab1:ClearAllPoints()

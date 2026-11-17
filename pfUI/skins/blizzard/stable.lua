@@ -36,14 +36,15 @@ pfUI:RegisterSkin("Pet Stable Master", function ()
     SkinButton(button, nil, nil, nil, _G[button:GetName().."IconTexture"])
 
     local b = button
-    b.Enable = function()
+    -- the red "slot locked" look follows Blizzard's Enable/Disable (hooks, not replaced methods)
+    Reapply(b, "Enable", function()
       b:SetBackdropColor()
       b.locked = false
-    end
-    b.Disable = function()
+    end)
+    Reapply(b, "Disable", function()
       b:SetBackdropColor(1, .1, .1, .3)
       b.locked = true
-    end
+    end)
   end
 
   SkinButton(PetStablePurchaseButton)

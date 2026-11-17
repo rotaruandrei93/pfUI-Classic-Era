@@ -267,13 +267,13 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
         SW_BarFrame1_Selector:Hide()
 
         -- let user select mode by clicking the title
-        SW_BarFrame1_Title:HookScript("OnMouseUp", function()
+        SW_BarFrame1_Title:HookScript("OnMouseUp", pfScript("OnMouseUp", function()
           local page = SW_Settings and SW_Settings.BarFrames and SW_Settings.BarFrames.SW_BarFrame1 and SW_Settings.BarFrames.SW_BarFrame1.Selected
           if page then
             local target = (arg1 == "LeftButton") and (page + 1) or (arg1 == "RightButton") and (page - 1)
             SW_OptKey((target > SW_OPT_COUNT) and 1 or (target < 1) and SW_OPT_COUNT or target)
           end
-        end)
+        end))
       end
     }
 
@@ -888,8 +888,8 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
     -- reassign the new event handler
     for i=1,10 do
       for j=1,12 do
-        pfUI.bars[i][j]:SetScript("OnEvent", NewButtonEvent)
-        pfUI.bars[i][j]:HookScript("OnEnter", NewButtonEnter)
+        pfUI.bars[i][j]:SetScript("OnEvent", pfScript("OnEvent", NewButtonEvent))
+        pfUI.bars[i][j]:HookScript("OnEnter", pfScript("OnEnter", NewButtonEnter))
       end
     end
 
@@ -934,10 +934,10 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
 
     if pfUI.eqcompare then
       pfUI.eqcompare.HookTooltip(AtlasLootTooltip)
-      AtlasLootTooltip:HookScript("OnHide", function()
+      AtlasLootTooltip:HookScript("OnHide", pfScript("OnHide", function()
         ShoppingTooltip1:Hide()
         ShoppingTooltip2:Hide()
-      end)
+      end))
     end
   end)
 
@@ -977,12 +977,12 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
       self.skinned = true
     end
 
-    craftyskin:SetScript("OnEvent", function()
+    craftyskin:SetScript("OnEvent", pfScript("OnEvent", function()
       if this.skinned then return end
       craftyskin:Show()
-    end)
+    end))
 
-    craftyskin:SetScript("OnUpdate", function()
+    craftyskin:SetScript("OnUpdate", pfScript("OnUpdate", function()
       -- Try to identify a crafty frame. It can't be accessed directly
       -- since everything is unnamed in the addon and hidden in its local space.
 
@@ -1001,7 +1001,7 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
       end
 
       this:Hide()
-    end)
+    end))
   end)
 
   HookAddon("BetterCharacterStats", function()
@@ -1038,9 +1038,9 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
 
     if pfUI.uf.player then
       -- set tooltip function for player frame
-      pfUI.uf.player:HookScript("OnEnter", function()
+      pfUI.uf.player:HookScript("OnEnter", pfScript("OnEnter", function()
         mrpDisplayTooltip("player", "PLAYER")
-      end)
+      end))
     end
   end)
 
@@ -1064,9 +1064,9 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
     CreateBackdrop(DruidManaBar)
     CreateBackdropShadow(DruidManaBar)
 
-    DruidManaBar:SetScript("OnMouseUp", function(button)
+    DruidManaBar:SetScript("OnMouseUp", pfScript("OnMouseUp", function(button)
       f:Click(button)
-    end)
+    end))
 
     DruidManaBar:ClearAllPoints()
     DruidManaBar:SetPoint("CENTER", 0, 0)

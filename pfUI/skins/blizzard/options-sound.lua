@@ -25,10 +25,10 @@ pfUI:RegisterSkin("Options - Sound", function ()
 
   EnableMovable(SoundOptionsFrame)
 
-  SoundOptionsFrame:HookScript("OnShow", function()
+  SoundOptionsFrame:HookScript("OnShow", pfScript("OnShow", function()
     this:ClearAllPoints()
     this:SetPoint("CENTER", 0, 0)
-  end)
+  end))
 
   SoundOptionsFrameHeaderText:ClearAllPoints()
   SoundOptionsFrameHeaderText:SetPoint("TOP", 0, -10)

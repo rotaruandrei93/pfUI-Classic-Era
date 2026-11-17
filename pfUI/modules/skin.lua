@@ -13,7 +13,11 @@ pfUI:RegisterModule("skin", function ()
   DurabilityFrame:SetParent(pfUI.durability)
   DurabilityFrame:SetAllPoints(pfUI.durability)
   DurabilityFrame:SetFrameLevel(1)
-  DurabilityFrame.SetPoint = function() return end
+  -- UIParent's layout code moves it again: put it back afterwards (hook, not a replaced SetPoint)
+  Reapply(DurabilityFrame, "SetPoint", function(self)
+    self:ClearAllPoints()
+    self:SetAllPoints(pfUI.durability)
+  end)
 
   for i = 1, UIDROPDOWNMENU_MAXLEVELS do
     local list = _G["DropDownList"..i]

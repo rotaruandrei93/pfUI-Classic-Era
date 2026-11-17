@@ -33,10 +33,8 @@ pfUI:RegisterSkin("Mailbox", function ()
           StripTextures(button)
 
           SkinButton(button, nil, nil, nil, nil, true)
-          local orig = button.SetNormalTexture
-          button.SetNormalTexture = function(self, tex)
-            orig(self, tex)
-
+          -- after Blizzard sets the attachment icon (a hook, not a replaced method)
+          Reapply(button, "SetNormalTexture", function(self, tex)
             if button.item then
               HandleIcon(self, self:GetNormalTexture())
               local quality = C_Item.GetItemQuality(ItemLocation:CreateFromBagAndSlot(button.item[1], button.item[2]))
@@ -45,7 +43,7 @@ pfUI:RegisterSkin("Mailbox", function ()
             else
               self:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
             end
-          end
+          end)
         end
         SkinButton(GetNoNameObject(InboxFrame, "Button", nil, "UI-Panel-Button-Up", OPENMAIL))
         local button = GetNoNameObject(SendMailFrame, "Button", nil, "UI-Panel-Button-Up", SEND_LABEL) -- this is SendMailMailButton

@@ -30,7 +30,7 @@ pfUI:RegisterModule("xpbar", function ()
   data:RegisterEvent("PLAYER_LEVEL_UP")
   data:RegisterEvent("UPDATE_EXHAUSTION")
   data:RegisterEvent("UPDATE_FACTION")
-  data:SetScript("OnEvent", function()
+  data:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "PLAYER_ENTERING_WORLD" then
       this.starttime = GetTime()
       this.startxp = UnitXP("player") or 0
@@ -61,7 +61,7 @@ pfUI:RegisterModule("xpbar", function ()
         this.factionID = nil
       end
     end
-  end)
+  end))
 
   -- Cancel a running fade-out and show the bar at full alpha
   local function Reveal(self)
@@ -397,9 +397,9 @@ end
     b:RegisterEvent("PLAYER_LEVEL_UP")
     b:RegisterEvent("UPDATE_FACTION")
 
-    b:SetScript("OnEvent", OnEvent)
-    b:SetScript("OnEnter", OnEnter)
-    b:SetScript("OnLeave", OnLeave)
+    b:SetScript("OnEvent", pfScript("OnEvent", OnEvent))
+    b:SetScript("OnEnter", pfScript("OnEnter", OnEnter))
+    b:SetScript("OnLeave", pfScript("OnLeave", OnLeave))
     b:GetScript("OnEvent")(b)
 
     return b

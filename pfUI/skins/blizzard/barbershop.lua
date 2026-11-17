@@ -62,7 +62,7 @@ pfUI:RegisterSkin("Barbershop", function ()
   -- to prevent SetUnitDebuff crash (TargetFrame is hidden but scripts remain active)
   local savedOnEnter = {}
 
-  BarbershopFrame:HookScript("OnShow", function()
+  BarbershopFrame:HookScript("OnShow", pfScript("OnShow", function()
     for i = 1, 16 do
       local debuff = _G["TargetFrameDebuff" .. i]
       if debuff then
@@ -70,14 +70,14 @@ pfUI:RegisterSkin("Barbershop", function ()
         debuff:SetScript("OnEnter", nil)
       end
     end
-  end, LE_SCRIPT_BINDING_TYPE_INTRINSIC_PRECALL)
+  end), LE_SCRIPT_BINDING_TYPE_INTRINSIC_PRECALL)
 
-  BarbershopFrame:HookScript("OnHide", function()
+  BarbershopFrame:HookScript("OnHide", pfScript("OnHide", function()
     for i = 1, 16 do
       local debuff = _G["TargetFrameDebuff" .. i]
       if debuff and savedOnEnter[i] then
-        debuff:SetScript("OnEnter", savedOnEnter[i])
+        debuff:SetScript("OnEnter", pfScript("OnEnter", savedOnEnter[i]))
       end
     end
-  end, LE_SCRIPT_BINDING_TYPE_INTRINSIC_PRECALL)
+  end), LE_SCRIPT_BINDING_TYPE_INTRINSIC_PRECALL)
 end)

@@ -15,6 +15,22 @@ pfUI:RegisterModule("itemclick", function ()
     return AuctionFrame and AuctionFrame:IsShown() and AuctionFrameAuctions and AuctionFrameAuctions:IsShown()
   end
 
+  if pfUI_Compat114 then
+    -- 1.14: UseContainerItem is Blizzard-only and replacing it taints every bag click. The client
+    -- itself already moves a right-clicked item into the trade window and the auction sell slot;
+    -- searching the item while browsing the auction house runs after the click instead.
+    hooksecurefunc("UseContainerItem", function(bag, slot)
+      if IsShiftKeyDown() or not IsAuctionBrowsing() or not BrowseName then return end
+      local link = GetContainerItemLink(bag, slot)
+      local name = link and GetItemInfo(link)
+      if name then
+        BrowseName:SetText(name)
+        AuctionFrameBrowse_Search()
+      end
+    end)
+    return
+  end
+
   -- overwrite use/trade logic unless shift is pressed
   local pfHookUseContainerItem = _G.UseContainerItem
   function _G.UseContainerItem(bag, slot)
@@ -54,11 +70,11 @@ pfUI:RegisterModule("itemclick", function ()
 
   -- add helper text to tooltips
   local tooltip = CreateFrame("Frame", "pfItemClickHelpMessage", GameTooltip)
-  tooltip:SetScript("OnShow", function()
+  tooltip:SetScript("OnShow", pfScript("OnShow", function()
     if showHelperNextTooltip then
       GameTooltip:AddLine(T["Hold [Shift] to use item."], 0.50, 0.75, 1.00)
       GameTooltip:Show()
       showHelperNextTooltip = false
     end
-  end)
+  end))
 end)

@@ -43,10 +43,10 @@ pfUI:RegisterSkin("Dress Up Frame", function ()
   undress:SetSize(80, 22)
   undress:SetText(T["Undress"])
   undress:SetPoint("RIGHT", DressUpFrameResetButton, "LEFT", -2*bpad, 0)
-  undress:SetScript("OnClick", function()
+  undress:SetScript("OnClick", pfScript("OnClick", function()
     DressUpModel:Undress()
     PlaySound("gsTitleOptionOK")
-  end)
+  end))
   SkinButton(undress)
 
   -- one button per slot the model can undress, laid out like the paperdoll
@@ -85,9 +85,9 @@ pfUI:RegisterSkin("Dress Up Frame", function ()
       SetAllPointsOffset(button.backdrop, button, 0)
       HandleIcon(button.backdrop, button.icon)
 
-      button:SetScript("OnClick", SlotOnClick)
-      button:SetScript("OnEnter", SlotOnEnter)
-      button:SetScript("OnLeave", GameTooltip_Hide)
+      button:SetScript("OnClick", pfScript("OnClick", SlotOnClick))
+      button:SetScript("OnEnter", pfScript("OnEnter", SlotOnEnter))
+      button:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
       SetHighlight(button)
     end
   end

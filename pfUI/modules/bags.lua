@@ -31,34 +31,74 @@ pfUI:RegisterModule("bags", function ()
   -- prevent from being placed offscreen
   _G.StackSplitFrame:SetClampedToScreen(true)
 
-  -- overwrite some bag functions
-  function _G.OpenAllBags()
-    pfUI.bag.right:SetShown(not pfUI.bag.right:IsShown())
-  end
+  local CloseBlizzardBags
+  if pfUI_Compat114 then
+    -- 1.14: Blizzard's bag functions stay untouched (replacing them taints every key binding and
+    -- quest/vendor/mail path that opens bags). Its container frames keep running invisibly under a
+    -- hidden parent, and pfUI's bag follows whether any of them is open.
+    for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+      HideBlizzard(_G["ContainerFrame" .. i], true)
+    end
 
-  function _G.CloseAllBags()
-    pfUI.bag.right:Hide()
-  end
+    local syncing
+    local function BlizzardBagsOpen()
+      for i = 1, (NUM_CONTAINER_FRAMES or 13) do
+        local f = _G["ContainerFrame" .. i]
+        if f and f:IsShown() then return true end
+      end
+    end
 
-  function _G.ToggleBackpack()
-    pfUI.bag.right:SetShown(not pfUI.bag.right:IsShown())
-  end
+    local function SyncBags()
+      if syncing or not pfUI.bag.right then return end
+      syncing = true
+      pfUI.bag.right:SetShown(BlizzardBagsOpen() and true or false)
+      syncing = nil
+    end
 
-  function _G.OpenBackpack()
-    if ( pfUI.bag.right:IsShown() ) then
-      ContainerFrame1.backpackWasOpen = 1
+    for _, fn in ipairs({ "OpenAllBags", "CloseAllBags", "ToggleAllBags", "ToggleBackpack", "OpenBackpack",
+      "CloseBackpack", "ToggleBag", "OpenBag", "CloseBag" }) do
+      if _G[fn] then hooksecurefunc(fn, SyncBags) end
+    end
+
+    -- closing pfUI's bag (close button, Escape) closes Blizzard's too
+    CloseBlizzardBags = function()
+      if syncing then return end
+      syncing = true
+      CloseAllBags()
+      syncing = nil
+    end
+  else
+    -- overwrite some bag functions
+    function _G.OpenAllBags()
+      pfUI.bag.right:SetShown(not pfUI.bag.right:IsShown())
+    end
+
+    function _G.CloseAllBags()
+      pfUI.bag.right:Hide()
+    end
+
+    function _G.ToggleBackpack()
+      pfUI.bag.right:SetShown(not pfUI.bag.right:IsShown())
+    end
+
+    function _G.OpenBackpack()
+      if ( pfUI.bag.right:IsShown() ) then
+        ContainerFrame1.backpackWasOpen = 1
+        return
+      else
+        ContainerFrame1.backpackWasOpen = nil
+      end
+
+      if ( not ContainerFrame1.backpackWasOpen ) then
+        ToggleBackpack()
+      end
+    end
+
+    function _G.ToggleBag()
       return
-    else
-      ContainerFrame1.backpackWasOpen = nil
     end
 
-    if ( not ContainerFrame1.backpackWasOpen ) then
-      ToggleBackpack()
-    end
-  end
 
-  function _G.ToggleBag()
-    return
   end
 
   -- hide blizzard's bankframe
@@ -129,7 +169,7 @@ pfUI:RegisterModule("bags", function ()
     ScheduleFlush()
   end
 
-  pfUI.bag:SetScript("OnEvent", function()
+  pfUI.bag:SetScript("OnEvent", pfScript("OnEvent", function()
     ScheduleFlush()
 
     if event == "PLAYER_ENTERING_WORLD" then
@@ -192,7 +232,7 @@ pfUI:RegisterModule("bags", function ()
         pfUI.bag.right:Hide()
       end
     end
-  end)
+  end))
 
   tinsert(UISpecialFrames,"pfBag")
 
@@ -295,14 +335,14 @@ pfUI:RegisterModule("bags", function ()
       frame:EnableMouse(1)
       frame:SetMovable(1)
       frame:RegisterForDrag("LeftButton")
-      frame:SetScript("OnDragStart", function()
+      frame:SetScript("OnDragStart", pfScript("OnDragStart", function()
         this:StartMoving()
-      end)
+      end))
 
-      frame:SetScript("OnDragStop",  function()
+      frame:SetScript("OnDragStop",  pfScript("OnDragStop", function()
         this:StopMovingOrSizing()
         SaveMovable(this)
-      end)
+      end))
     end
 
     frame:EnableMouse(1)
@@ -349,7 +389,7 @@ pfUI:RegisterModule("bags", function ()
 
     local chat = pfUI.chat and ( object == "bank" and pfUI.chat.left or pfUI.chat.right) or nil
 
-    frame:SetScript("OnShow", function()
+    frame:SetScript("OnShow", pfScript("OnShow", function()
       frame.opened = true
       if C.appearance.bags.hidechat == "1" and chat and chat:IsVisible() then
         frame.chatWasOpen = true
@@ -360,9 +400,10 @@ pfUI:RegisterModule("bags", function ()
       end
       pfUI.bag:CreateBags(object)
       PlaySound("INTERFACESOUND_BACKPACKOPEN")
-    end)
+    end))
 
-    frame:SetScript("OnHide", function()
+    frame:SetScript("OnHide", pfScript("OnHide", function()
+      if CloseBlizzardBags and object ~= "bank" then CloseBlizzardBags() end
       if C.appearance.bags.hidechat == "1" and chat and frame.chatWasOpen then
         chat:Show()
         frame.chatWasOpen = false
@@ -373,7 +414,7 @@ pfUI:RegisterModule("bags", function ()
         frame.opened = nil
         pfUI.events:TriggerEvent("bag:closed", object)
       end
-    end)
+    end))
   end
 
   function pfUI.bag:UpdateBag(bag)
@@ -459,12 +500,17 @@ pfUI:RegisterModule("bags", function ()
       do
         local btn = pfUI.bags[bag].slots[slot].frame
         local bname = btn:GetName()
+        -- the template's code shows these again: textures stay blank and see-through, frames
+        -- are parked (nothing written onto them, the item button is secure)
         local function kill(t)
           if type(t) ~= "table" or not t.Hide then return end
-          if t.SetTexture then pcall(t.SetTexture, t, nil) end
-          pcall(t.SetAlpha, t, 0)
-          pcall(t.Hide, t)
-          t.Show = function() end
+          if t.SetTexture then
+            KillTexture(t)
+          elseif t.SetParent and t.GetObjectType and t:GetObjectType() ~= "AnimationGroup" then
+            HideBlizzard(t, true)
+          end
+          if t.Stop then t:Stop() end
+          t:Hide()
         end
         for _, key in ipairs({ "IconBorder", "IconOverlay", "IconOverlay2", "NewItemTexture", "BattlepayItemTexture",
           "flash", "SearchOverlay", "JunkIcon", "UpgradeIcon", "ItemContextOverlay", "ExtendedSlot" }) do
@@ -615,16 +661,16 @@ pfUI:RegisterModule("bags", function ()
           frame.bagslots.slots[slot].slot = slot
         end
 
-        frame.bagslots.slots[slot].frame:HookScript("OnEnter", function()
+        frame.bagslots.slots[slot].frame:HookScript("OnEnter", pfScript("OnEnter", function()
           for slot, f in ipairs(pfUI.bags[this.slot + 1].slots) do
             CreateBackdrop(f.frame, default_border)
             f.frame.backdrop:SetBackdropBorderColor(.2,1,.8,1)
           end
-        end)
+        end))
 
-        frame.bagslots.slots[slot].frame:HookScript("OnLeave", function()
+        frame.bagslots.slots[slot].frame:HookScript("OnLeave", pfScript("OnLeave", function()
           pfUI.bag:UpdateBag(this.slot + 1)
-        end)
+        end))
       end
 
       local left = (slot-min)*(frame.button_size/5*4+default_border*2) + default_border
@@ -655,15 +701,15 @@ pfUI:RegisterModule("bags", function ()
         frame.bagslots.buy:SetText("+")
         frame.bagslots.buy:SetTextColor(.5,.5,1,1)
         frame.bagslots.buy:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
-        frame.bagslots.buy:SetScript("OnEnter", function ()
+        frame.bagslots.buy:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.bagslots.buy:SetTextColor(1,1,1,1)
-        end)
-        frame.bagslots.buy:SetScript("OnLeave", function ()
+        end))
+        frame.bagslots.buy:SetScript("OnLeave", pfScript("OnLeave", function ()
           frame.bagslots.buy:SetTextColor(.5,.5,1,1)
-        end)
-        frame.bagslots.buy:SetScript("OnClick", function()
+        end))
+        frame.bagslots.buy:SetScript("OnClick", pfScript("OnClick", function()
          StaticPopup_Show("CONFIRM_BUY_BANK_SLOT")
-        end)
+        end))
       else
         if frame.bagslots.buy then frame.bagslots.buy:Hide() end
       end
@@ -752,17 +798,17 @@ pfUI:RegisterModule("bags", function ()
         frame.close.texture:SetPoint("TOPLEFT", frame.close, "TOPLEFT", 2, -2)
         frame.close.texture:SetPoint("BOTTOMRIGHT", frame.close, "BOTTOMRIGHT", -2, 2)
         frame.close.texture:SetVertexColor(1,.25,.25,1)
-        frame.close:SetScript("OnEnter", function ()
+        frame.close:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.close.backdrop:SetBackdropBorderColor(1,.25,.25,1)
-        end)
+        end))
 
-        frame.close:SetScript("OnLeave", function ()
+        frame.close:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.close, default_border)
-        end)
+        end))
 
-       frame.close:SetScript("OnClick", function()
+       frame.close:SetScript("OnClick", pfScript("OnClick", function()
          CloseAllBags()
-        end)
+        end))
       end
 
       -- bags button
@@ -780,25 +826,25 @@ pfUI:RegisterModule("bags", function ()
         frame.bags.texture:SetPoint("BOTTOMRIGHT", frame.bags, "BOTTOMRIGHT", -3, 1)
         frame.bags.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.bags:SetScript("OnEnter", function ()
+        frame.bags:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.bags.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.bags.texture:SetVertexColor(1,1,.25,1)
           GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
           GameTooltip:SetText(_G.TUTORIAL_TITLE10)
           GameTooltip:Show()
-        end)
+        end))
 
-        frame.bags:SetScript("OnLeave", function ()
+        frame.bags:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.bags, default_border)
           frame.bags.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.bags:SetScript("OnClick", function()
+        frame.bags:SetScript("OnClick", pfScript("OnClick", function()
           pfUI.bag.right.bagslots:SetShown(not pfUI.bag.right.bagslots:IsShown())
-        end)
+        end))
       end
 
       -- open button
@@ -816,7 +862,7 @@ pfUI:RegisterModule("bags", function ()
         frame.open.texture:SetPoint("BOTTOMRIGHT", frame.open, "BOTTOMRIGHT", -3, 1)
         frame.open.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.open:SetScript("OnEnter", function ()
+        frame.open:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.open.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.open.texture:SetVertexColor(1,1,.25,1)
           GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
@@ -828,17 +874,17 @@ pfUI:RegisterModule("bags", function ()
             GameTooltip:SetText(_G.EMPTY)
           end
           GameTooltip:Show()
-        end)
+        end))
 
-        frame.open:SetScript("OnLeave", function ()
+        frame.open:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.open, default_border)
           frame.open.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.open:SetScript("OnClick", function()
+        frame.open:SetScript("OnClick", pfScript("OnClick", function()
           -- open next container item
           local bag, slot = GetNextOpenable()
           if bag and slot then
@@ -856,7 +902,7 @@ pfUI:RegisterModule("bags", function ()
           else
             GameTooltip:SetText(_G.EMPTY)
           end
-        end)
+        end))
       end
 
       -- disenchant button
@@ -874,7 +920,7 @@ pfUI:RegisterModule("bags", function ()
         frame.disenchant.texture:SetPoint("BOTTOMRIGHT", frame.disenchant, "BOTTOMRIGHT", -3, 1)
         frame.disenchant.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.disenchant:SetScript("OnEnter", function ()
+        frame.disenchant:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.disenchant.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.disenchant.texture:SetVertexColor(1,1,.25,1)
           local id = this:GetID()
@@ -883,22 +929,22 @@ pfUI:RegisterModule("bags", function ()
             GameTooltip:SetSpellByID(id)
             GameTooltip:Show()
           end
-        end)
+        end))
 
-        frame.disenchant:SetScript("OnLeave", function ()
+        frame.disenchant:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.disenchant, default_border)
           frame.disenchant.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.disenchant:SetScript("OnClick", function()
+        frame.disenchant:SetScript("OnClick", pfScript("OnClick", function()
           local id = this:GetID()
           if id and id > 0 then
             CastSpellByName(id)
           end
-        end)
+        end))
       end
 
       -- pick lock button
@@ -916,7 +962,7 @@ pfUI:RegisterModule("bags", function ()
         frame.picklock.texture:SetPoint("BOTTOMRIGHT", frame.picklock, "BOTTOMRIGHT", -3, 1)
         frame.picklock.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.picklock:SetScript("OnEnter", function ()
+        frame.picklock:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.picklock.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.picklock.texture:SetVertexColor(1,1,.25,1)
           local id = this:GetID()
@@ -925,22 +971,22 @@ pfUI:RegisterModule("bags", function ()
             GameTooltip:SetSpellByID(id)
             GameTooltip:Show()
           end
-        end)
+        end))
 
-        frame.picklock:SetScript("OnLeave", function ()
+        frame.picklock:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.picklock, default_border)
           frame.picklock.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.picklock:SetScript("OnClick", function()
+        frame.picklock:SetScript("OnClick", pfScript("OnClick", function()
           local id = this:GetID()
           if id and id > 0 then
             CastSpellByName(id)
           end
-        end)
+        end))
       end
 
       -- key button
@@ -958,30 +1004,30 @@ pfUI:RegisterModule("bags", function ()
         frame.keys.texture:SetPoint("BOTTOMRIGHT", frame.keys, "BOTTOMRIGHT", -3, 1)
         frame.keys.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.keys:SetScript("OnEnter", function ()
+        frame.keys:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.keys.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.keys.texture:SetVertexColor(1,1,.25,1)
           GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
           GameTooltip:SetText(_G.KEYRING)
           GameTooltip:Show()
-        end)
+        end))
 
-        frame.keys:SetScript("OnLeave", function ()
+        frame.keys:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.keys, default_border)
           frame.keys.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.keys:SetScript("OnClick", function()
+        frame.keys:SetScript("OnClick", pfScript("OnClick", function()
           if not pfUI.bag.showKeyring then
             pfUI.bag.showKeyring = true
           else
             pfUI.bag.showKeyring = nil
           end
           pfUI.bag:CheckFullUpdate()
-        end)
+        end))
       end
 
       -- sort button (anchors to keys, which is the always-present leftmost
@@ -998,25 +1044,25 @@ pfUI:RegisterModule("bags", function ()
         frame.sort.texture:SetPoint("BOTTOMRIGHT", frame.sort, "BOTTOMRIGHT", -2, 2)
         frame.sort.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.sort:SetScript("OnEnter", function ()
+        frame.sort:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.sort.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.sort.texture:SetVertexColor(1,1,.25,1)
           GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
           GameTooltip:SetText(T["Sort Bags"])
           GameTooltip:Show()
-        end)
+        end))
 
-        frame.sort:SetScript("OnLeave", function ()
+        frame.sort:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.sort, default_border)
           frame.sort.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.sort:SetScript("OnClick", function()
+        frame.sort:SetScript("OnClick", pfScript("OnClick", function()
           C_Container.SortBags()
-        end)
+        end))
       end
 
       -- gold string
@@ -1026,9 +1072,9 @@ pfUI:RegisterModule("bags", function ()
         frame.gold:SetSize(200, 18)
         frame.gold:RegisterEvent("PLAYER_ENTERING_WORLD")
         frame.gold:RegisterEvent("PLAYER_MONEY")
-        frame.gold:SetScript("OnEvent", function()
+        frame.gold:SetScript("OnEvent", pfScript("OnEvent", function()
           frame.gold.text:SetText(CreateGoldString(GetMoney()))
-        end)
+        end))
 
         frame.gold.text = frame.gold.text or frame.gold:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         frame.gold.text:SetFontObject(GameFontWhite)
@@ -1058,34 +1104,34 @@ pfUI:RegisterModule("bags", function ()
         frame.search.edit:SetText(SEARCH)
         frame.search.edit:SetTextColor(.5,.5,.5,1)
 
-        frame.search.edit:SetScript("OnEditFocusGained", function()
+        frame.search.edit:SetScript("OnEditFocusGained", pfScript("OnEditFocusGained", function()
           this:SetText("")
-        end)
+        end))
 
-        frame.search.edit:SetScript("OnEditFocusLost", function()
+        frame.search.edit:SetScript("OnEditFocusLost", pfScript("OnEditFocusLost", function()
           this:SetText(SEARCH)
           C_Container.SetItemSearch("")
-        end)
+        end))
 
-        frame.search.edit:SetScript("OnTextChanged", function()
+        frame.search.edit:SetScript("OnTextChanged", pfScript("OnTextChanged", function()
           if this:GetText() == SEARCH then return end
           C_Container.SetItemSearch(this:GetText())
-        end)
+        end))
 
-        frame.search:SetScript("OnLeave", function()
+        frame.search:SetScript("OnLeave", pfScript("OnLeave", function()
           frame.search.edit:ClearFocus()
-        end)
+        end))
 
-        frame.search.edit:SetScript("OnMouseUp", function()
+        frame.search.edit:SetScript("OnMouseUp", pfScript("OnMouseUp", function()
           if arg1 == "RightButton" then
             this:ClearFocus()
           end
-        end)
+        end))
 
-        frame.search:SetScript("OnHide", function()
+        frame.search:SetScript("OnHide", pfScript("OnHide", function()
           frame.search.edit:SetText(SEARCH)
           C_Container.SetItemSearch("")
-        end)
+        end))
       end
     else
       -- bankframe
@@ -1102,17 +1148,17 @@ pfUI:RegisterModule("bags", function ()
         frame.close.texture:SetPoint("TOPLEFT", frame.close, "TOPLEFT", 2, -2)
         frame.close.texture:SetPoint("BOTTOMRIGHT", frame.close, "BOTTOMRIGHT", -2, 2)
         frame.close.texture:SetVertexColor(1,.25,.25,1)
-        frame.close:SetScript("OnEnter", function ()
+        frame.close:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.close.backdrop:SetBackdropBorderColor(1,.25,.25,1)
-        end)
+        end))
 
-        frame.close:SetScript("OnLeave", function ()
+        frame.close:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.close, default_border)
-        end)
+        end))
 
-       frame.close:SetScript("OnClick", function()
+       frame.close:SetScript("OnClick", pfScript("OnClick", function()
          CloseBankFrame()
-        end)
+        end))
       end
 
       -- bags button
@@ -1130,25 +1176,25 @@ pfUI:RegisterModule("bags", function ()
         frame.bags.texture:SetPoint("BOTTOMRIGHT", frame.bags, "BOTTOMRIGHT", -3, 1)
         frame.bags.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.bags:SetScript("OnEnter", function ()
+        frame.bags:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.bags.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.bags.texture:SetVertexColor(1,1,.25,1)
           GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
           GameTooltip:SetText(_G.TUTORIAL_TITLE10)
           GameTooltip:Show()
-        end)
+        end))
 
-        frame.bags:SetScript("OnLeave", function ()
+        frame.bags:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.bags, default_border)
           frame.bags.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.bags:SetScript("OnClick", function()
+        frame.bags:SetScript("OnClick", pfScript("OnClick", function()
           pfUI.bag.left.bagslots:SetShown(not pfUI.bag.left.bagslots:IsShown())
-        end)
+        end))
       end
 
       -- sort button (bank)
@@ -1165,25 +1211,25 @@ pfUI:RegisterModule("bags", function ()
         frame.sort.texture:SetPoint("BOTTOMRIGHT", frame.sort, "BOTTOMRIGHT", -2, 2)
         frame.sort.texture:SetVertexColor(.25,.25,.25,1)
 
-        frame.sort:SetScript("OnEnter", function ()
+        frame.sort:SetScript("OnEnter", pfScript("OnEnter", function ()
           frame.sort.backdrop:SetBackdropBorderColor(1,1,.25,1)
           frame.sort.texture:SetVertexColor(1,1,.25,1)
           GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
           GameTooltip:SetText(T["Sort Bank"])
           GameTooltip:Show()
-        end)
+        end))
 
-        frame.sort:SetScript("OnLeave", function ()
+        frame.sort:SetScript("OnLeave", pfScript("OnLeave", function ()
           CreateBackdrop(frame.sort, default_border)
           frame.sort.texture:SetVertexColor(.25,.25,.25,1)
           if GameTooltip:IsOwned(this) then
             GameTooltip:Hide()
           end
-        end)
+        end))
 
-        frame.sort:SetScript("OnClick", function()
+        frame.sort:SetScript("OnClick", pfScript("OnClick", function()
           C_Container.SortBankBags()
-        end)
+        end))
       end
     end
   end

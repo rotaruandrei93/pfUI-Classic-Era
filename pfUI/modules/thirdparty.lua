@@ -8,7 +8,7 @@ pfUI:RegisterModule("thirdparty", function()
 
   do -- addon dockframe
     pfUI.thirdparty.meters = CreateFrame("Frame")
-    pfUI.thirdparty.meters:SetScript("OnEvent", function()
+    pfUI.thirdparty.meters:SetScript("OnEvent", pfScript("OnEvent", function()
       if C.thirdparty.showmeter == "1" then
         pfUI.thirdparty.meters.state = nil
       else
@@ -17,7 +17,7 @@ pfUI:RegisterModule("thirdparty", function()
 
       pfUI.thirdparty.meters:Toggle()
       this:UnregisterAllEvents()
-    end)
+    end))
 
     pfUI.thirdparty.meters.damage = nil
     pfUI.thirdparty.meters.threat = nil
@@ -40,9 +40,9 @@ pfUI:RegisterModule("thirdparty", function()
 
         -- enable toggle event on the panel button
         if pfUI.panel then
-          pfUI.panel.right.hide:SetScript("OnClick", function()
+          pfUI.panel.right.hide:SetScript("OnClick", pfScript("OnClick", function()
             pfUI.thirdparty.meters:Toggle()
-          end)
+          end))
         end
 
         -- show/hide meter on login by default
@@ -143,22 +143,22 @@ pfUI:RegisterModule("thirdparty", function()
 
       -- Rebind bag (right) button
       local rb = pfUI.bag.right.sort
-      rb:SetScript("OnClick", bag)
-      rb:SetScript("OnEnter", function()
+      rb:SetScript("OnClick", pfScript("OnClick", bag))
+      rb:SetScript("OnEnter", pfScript("OnEnter", function()
         rb.backdrop:SetBackdropBorderColor(1,1,.25,1)
         rb.texture:SetVertexColor(1,1,.25,1)
         if bagtooltip then bagtooltip() end
-      end)
+      end))
 
       -- Rebind bank (left) button
       if pfUI.bag.left and pfUI.bag.left.sort then
         local lb = pfUI.bag.left.sort
-        lb:SetScript("OnClick", bank)
-        lb:SetScript("OnEnter", function()
+        lb:SetScript("OnClick", pfScript("OnClick", bank))
+        lb:SetScript("OnEnter", pfScript("OnEnter", function()
           lb.backdrop:SetBackdropBorderColor(1,1,.25,1)
           lb.texture:SetVertexColor(1,1,.25,1)
           if banktooltip then banktooltip() end
-        end)
+        end))
       end
     end
   end
@@ -434,9 +434,9 @@ pfUI:RegisterModule("thirdparty", function()
       frame:SetScript("OnDragStop", nil)
       frame.resizeGrip:EnableMouse(false)
       frame.resizeGrip:SetAlpha(0)
-      frame:HookScript("OnShow", function()
+      frame:HookScript("OnShow", pfScript("OnShow", function()
         if not shown then frame:Hide() end
-      end)
+      end))
       if not shown then frame:Hide() end
     end
 

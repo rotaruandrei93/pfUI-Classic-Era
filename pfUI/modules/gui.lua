@@ -45,9 +45,10 @@ pfUI:RegisterModule("gui", function ()
       end,
     }),
     -- globals that hold "1" or "0"
+    -- (1.14 keeps them in CVars: pfUI.GetUIVar / SetUIVar)
     UVAR = setmetatable({}, {
-      __index = function(_, name) return _G[name] end,
-      __newindex = function(_, name, value) _G[name] = value end,
+      __index = function(_, name) return pfUI.GetUIVar(name) end,
+      __newindex = function(_, name, value) pfUI.SetUIVar(name, value) end,
     }),
   }
 
@@ -191,7 +192,7 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui:SetPoint("CENTER", 0, 0)
   pfUI.gui:Hide()
 
-  pfUI.gui:SetScript("OnShow", function(self)
+  pfUI.gui:SetScript("OnShow", pfScript("OnShow", function(self)
     -- a plugin may have set settingChanged since
     self:UpdateReloadBanner()
 
@@ -208,21 +209,21 @@ pfUI:RegisterModule("gui", function ()
     if not current then
       self:OpenPage(order[1].id)
     end
-  end)
+  end))
 
-  pfUI.gui:SetScript("OnHide", function(self)
+  pfUI.gui:SetScript("OnHide", pfScript("OnHide", function(self)
     if ColorPickerFrame and ColorPickerFrame:IsShown() then
       ColorPickerFrame:Hide()
     end
-  end)
+  end))
 
-  pfUI.gui:SetScript("OnDragStart", function(self)
+  pfUI.gui:SetScript("OnDragStart", pfScript("OnDragStart", function(self)
     self:StartMoving()
-  end)
+  end))
 
-  pfUI.gui:SetScript("OnDragStop", function(self)
+  pfUI.gui:SetScript("OnDragStop", pfScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
-  end)
+  end))
 
   CreateBackdrop(pfUI.gui, nil, true, .85)
   CreateBackdropShadow(pfUI.gui)
@@ -252,17 +253,17 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui.close.texture:SetAllPoints(pfUI.gui.close)
   pfUI.gui.close.texture:SetVertexColor(1,.25,.25,1)
 
-  pfUI.gui.close:SetScript("OnEnter", function(self)
+  pfUI.gui.close:SetScript("OnEnter", pfScript("OnEnter", function(self)
     self.backdrop:SetBackdropBorderColor(1,.25,.25,1)
-  end)
+  end))
 
-  pfUI.gui.close:SetScript("OnLeave", function(self)
+  pfUI.gui.close:SetScript("OnLeave", pfScript("OnLeave", function(self)
     CreateBackdrop(self)
-  end)
+  end))
 
-  pfUI.gui.close:SetScript("OnClick", function(self)
+  pfUI.gui.close:SetScript("OnClick", pfScript("OnClick", function(self)
     self:GetParent():Hide()
-  end)
+  end))
 
   -- [ Reload banner ]
   -- The settings without an updater that changed since the UI loaded, with
@@ -279,7 +280,7 @@ pfUI:RegisterModule("gui", function ()
   banner.button:SetPoint("RIGHT", 0, 0)
   banner.button:SetSize(90, 16)
   banner.button:SetText(RELOADUI)
-  banner.button:SetScript("OnClick", function() ReloadUI() end)
+  banner.button:SetScript("OnClick", pfScript("OnClick", function() ReloadUI() end))
   SkinButton(banner.button)
 
   banner.text = banner:CreateFontString(nil, "ARTWORK", "GameFontWhite")
@@ -363,8 +364,8 @@ pfUI:RegisterModule("gui", function ()
       button.text:SetPoint("RIGHT", -4, 0)
       button.text:SetJustifyH("LEFT")
 
-      button:SetScript("OnMouseDown", NavButtonOnMouseDown)
-      button:SetScript("OnClick", NavButtonOnClick)
+      button:SetScript("OnMouseDown", pfScript("OnMouseDown", NavButtonOnMouseDown))
+      button:SetScript("OnClick", pfScript("OnClick", NavButtonOnClick))
     end
 
     button.node = node
@@ -411,7 +412,7 @@ pfUI:RegisterModule("gui", function ()
       -- a few blinks when a search result jumps to the row
       row.flash = row.highlight:CreateAnimationGroup()
       row.flash:SetLooping("BOUNCE")
-      row.flash:SetScript("OnLoop", StopFlash)
+      row.flash:SetScript("OnLoop", pfScript("OnLoop", StopFlash))
       local fade = row.flash:CreateAnimation("Alpha")
       fade:SetFromAlpha(1)
       fade:SetToAlpha(0)
@@ -539,16 +540,21 @@ pfUI:RegisterModule("gui", function ()
 
         -- the page fills itself the first time it shows, with `this` as
         -- its content
-        inner:SetScript("OnShow", function()
+        inner:SetScript("OnShow", pfScript("OnShow", function()
           if inner.setup then return end
           inner.setup = true
           page.populate()
           scroll:UpdateScrollChildRect()
-        end)
+        end))
       end
     end
 
     page.frame:Show()
+  end
+
+  -- every page by id (read only; used by the offline tests)
+  function pfUI.gui:GetPages()
+    return pages
   end
 
   -- Opens a page by its id, in the window, and shows the window.
@@ -776,9 +782,9 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui.unlock:SetWidth(110)
   pfUI.gui.unlock:SetHeight(25)
   pfUI.gui.unlock:SetText(T["Unlock"])
-  pfUI.gui.unlock:SetScript("OnClick", function()
+  pfUI.gui.unlock:SetScript("OnClick", pfScript("OnClick", function()
     if pfUI.unlock then pfUI.unlock:Show() end
-  end)
+  end))
   SkinButton(pfUI.gui.unlock)
 
   pfUI.gui.hoverbind = CreateFrame("Button", nil, pfUI.gui)
@@ -786,13 +792,13 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui.hoverbind:SetWidth(110)
   pfUI.gui.hoverbind:SetHeight(25)
   pfUI.gui.hoverbind:SetText(T["Hoverbind"])
-  pfUI.gui.hoverbind:SetScript("OnClick", function()
+  pfUI.gui.hoverbind:SetScript("OnClick", pfScript("OnClick", function()
     if pfUI.hoverbind then
       pfUI.hoverbind:Show()
     else
       message(T["Please enable the Hoverbind module to use this feature."])
     end
-  end)
+  end))
   SkinButton(pfUI.gui.hoverbind)
 
   pfUI.gui.share = CreateFrame("Button", nil, pfUI.gui)
@@ -800,33 +806,35 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui.share:SetWidth(110)
   pfUI.gui.share:SetHeight(25)
   pfUI.gui.share:SetText(T["Share"])
-  pfUI.gui.share:SetScript("OnClick", function()
+  pfUI.gui.share:SetScript("OnClick", pfScript("OnClick", function()
     if pfShare then
       pfShare:Show()
       pfShareExport:Click()
     else
       message(T["Please enable the Share module to share your config."])
     end
-  end)
+  end))
   SkinButton(pfUI.gui.share)
 
   -- the box shows SEARCH while empty and clears with its X; Escape and Enter
   -- leave it
-  pfUI.gui.search = CreateFrame("EditBox", "pfConfigGUISearch", pfUI.gui, "ClassicAPISearchBoxTemplate")
+  -- (1.14: the client's own SearchBoxTemplate; ClassicAPI's comes from the DLL)
+  local searchTemplate = pfUI_Compat114 and "SearchBoxTemplate" or "ClassicAPISearchBoxTemplate"
+  pfUI.gui.search = CreateFrame("EditBox", "pfConfigGUISearch", pfUI.gui, searchTemplate)
   pfUI.gui.search:SetPoint("LEFT", pfUI.gui.share, "RIGHT", 7, 0)
   pfUI.gui.search:SetPoint("TOPRIGHT", body.backdrop, "BOTTOMRIGHT", 0, -5)
   pfUI.gui.search:SetHeight(25)
   StripTextures(pfUI.gui.search, nil, "BACKGROUND")
   CreateBackdrop(pfUI.gui.search, nil, true)
 
-  pfUI.gui.search:HookScript("OnEditFocusGained", function(self)
+  pfUI.gui.search:HookScript("OnEditFocusGained", pfScript("OnEditFocusGained", function(self)
     if not self.indexed then
       BuildFramePages()
       self.indexed = true
     end
-  end)
+  end))
 
-  pfUI.gui.search:HookScript("OnTextChanged", function(self)
+  pfUI.gui.search:HookScript("OnTextChanged", pfScript("OnTextChanged", function(self)
     local text = self:GetText()
     ClearHighlights()
 
@@ -835,7 +843,7 @@ pfUI:RegisterModule("gui", function ()
     elseif searching and current then
       pfUI.gui:OpenPage(current.id)
     end
-  end)
+  end))
 
   -- make some locals available to thirdparty
   pfUI.gui.Reload = Reload

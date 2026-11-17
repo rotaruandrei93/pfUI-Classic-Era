@@ -55,9 +55,16 @@ pfUI:RegisterSkin("Quest Timer", function ()
   UpdateMovable(QuestTimerFrame, true)
   QuestTimerHeader:Hide()
 
-  -- UIParent_ManageFramePositions overwrites positions. Ignore those:
-  QuestTimerFrame._SetPoint = QuestTimerFrame.SetPoint
-  QuestTimerFrame.SetPoint = function(self, a, b, c, d, e, f)
-    if b ~= "MinimapCluster" then self:_SetPoint(a,b,c,d,e,f) end
-  end
+  -- UIParent_ManageFramePositions puts it back under the minimap: undo that right after
+  -- (a hook; a replaced SetPoint would taint the frame manager)
+  local saved = { QuestTimerFrame:GetPoint() }
+  Reapply(QuestTimerFrame, "SetPoint", function(self, a, b)
+    if b == "MinimapCluster" or b == MinimapCluster then
+      self:ClearAllPoints()
+      if saved[1] then self:SetPoint(unpack(saved)) end
+      LoadMovable(self)
+    else
+      saved = { self:GetPoint() }
+    end
+  end)
 end)

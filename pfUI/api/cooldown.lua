@@ -149,7 +149,7 @@ function pfUI.api.CreateCooldown(parent, kind, config, key, name)
   cooldown.pfCooldownKind = kind
   cooldown.pfCooldownConfig = config
   cooldown.pfCooldownKey = key
-  cooldown:SetScript("OnSizeChanged", OnSizeChanged)
+  cooldown:SetScript("OnSizeChanged", pfScript("OnSizeChanged", OnSizeChanged))
   table.insert(cooldowns, cooldown)
   SetupCooldown(cooldown)
   return cooldown

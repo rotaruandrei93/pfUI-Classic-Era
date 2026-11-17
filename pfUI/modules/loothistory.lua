@@ -47,8 +47,8 @@ pfUI:RegisterModule("loothistory", function ()
   pfUI.loothistory:SetMovable(true)
   pfUI.loothistory:EnableMouse(true)
   pfUI.loothistory:RegisterForDrag("LeftButton")
-  pfUI.loothistory:SetScript("OnDragStart", function() this:StartMoving() end)
-  pfUI.loothistory:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
+  pfUI.loothistory:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
+  pfUI.loothistory:SetScript("OnDragStop", pfScript("OnDragStop", function() this:StopMovingOrSizing() end))
   pfUI.loothistory:Hide()
 
   CreateBackdrop(pfUI.loothistory, nil, true, .75)
@@ -71,12 +71,12 @@ pfUI:RegisterModule("loothistory", function ()
   pfUI.loothistory.close.texture:SetPoint("TOPLEFT", pfUI.loothistory.close, "TOPLEFT", 4, -4)
   pfUI.loothistory.close.texture:SetPoint("BOTTOMRIGHT", pfUI.loothistory.close, "BOTTOMRIGHT", -4, 4)
   pfUI.loothistory.close.texture:SetVertexColor(1, .25, .25, 1)
-  pfUI.loothistory.close:SetScript("OnEnter", function()
+  pfUI.loothistory.close:SetScript("OnEnter", pfScript("OnEnter", function()
     CreateBackdrop(pfUI.loothistory.close)
     pfUI.loothistory.close.backdrop:SetBackdropBorderColor(1, .25, .25, 1)
-  end)
-  pfUI.loothistory.close:SetScript("OnLeave", function() CreateBackdrop(pfUI.loothistory.close) end)
-  pfUI.loothistory.close:SetScript("OnClick", function() pfUI.loothistory:Hide() end)
+  end))
+  pfUI.loothistory.close:SetScript("OnLeave", pfScript("OnLeave", function() CreateBackdrop(pfUI.loothistory.close) end))
+  pfUI.loothistory.close:SetScript("OnClick", pfScript("OnClick", function() pfUI.loothistory:Hide() end))
 
   -- clear button
   pfUI.loothistory.clear = CreateFrame("Button", nil, pfUI.loothistory, "UIPanelButtonTemplate")
@@ -84,7 +84,7 @@ pfUI:RegisterModule("loothistory", function ()
   pfUI.loothistory.clear:SetSize(60, 16)
   pfUI.loothistory.clear:SetPoint("TOPLEFT", 10, -8)
   pfUI.loothistory.clear:SetText(T["Clear"])
-  pfUI.loothistory.clear:SetScript("OnClick", function() C_LootHistory.Clear() end)
+  pfUI.loothistory.clear:SetScript("OnClick", pfScript("OnClick", function() C_LootHistory.Clear() end))
 
   -- ==========================================================================
   -- List: a row per item and, under an expanded item, a row per player
@@ -112,7 +112,7 @@ pfUI:RegisterModule("loothistory", function ()
     f.toggle = CreateFrame("Button", nil, f)
     f.toggle:SetSize(14, 14)
     f.toggle:SetPoint("LEFT", 4, 0)
-    f.toggle:SetScript("OnClick", function() ToggleExpanded(f) end)
+    f.toggle:SetScript("OnClick", pfScript("OnClick", function() ToggleExpanded(f) end))
 
     -- icon + quality-colored border
     f.iconbg = CreateFrame("Frame", nil, f)
@@ -146,19 +146,19 @@ pfUI:RegisterModule("loothistory", function ()
     f.name:SetPoint("RIGHT", f, "RIGHT", -100, 0)
     f.name:SetJustifyH("LEFT")
 
-    f:SetScript("OnEnter", function()
+    f:SetScript("OnEnter", pfScript("OnEnter", function()
       this:SetBackdropBorderColor(1, 1, 1, .08)
       if this.itemLink then
         GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink(this.itemLink)
         GameTooltip:Show()
       end
-    end)
-    f:SetScript("OnLeave", function()
+    end))
+    f:SetScript("OnLeave", pfScript("OnLeave", function()
       this:SetBackdropBorderColor(1, 1, 1, .04)
       GameTooltip:Hide()
-    end)
-    f:SetScript("OnClick", function() ToggleExpanded(f) end)
+    end))
+    f:SetScript("OnClick", pfScript("OnClick", function() ToggleExpanded(f) end))
   end
 
   -- one-time setup of a pooled player row
@@ -311,7 +311,7 @@ pfUI:RegisterModule("loothistory", function ()
     list.ScrollBox:SetDataProvider(CreateDataProvider(rows), ScrollBoxConstants.RetainScrollPosition)
   end
 
-  pfUI.loothistory:SetScript("OnShow", function() FullUpdate() end)
+  pfUI.loothistory:SetScript("OnShow", pfScript("OnShow", function() FullUpdate() end))
 
   -- ==========================================================================
   -- Events

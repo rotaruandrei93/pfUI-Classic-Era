@@ -77,7 +77,24 @@ function mock.recordError(err, tb, context)
   end
 end
 
+-- the client's "script ran too long": an instruction budget per top-level entry
+mock.depth, mock.ops = 0, 0
+local LIMIT = 4e7
+debug.sethook(function()
+  mock.ops = mock.ops + 10000
+  -- keeps failing until control is back at the top level, so inner pcalls cannot swallow it
+  if mock.ops > LIMIT then error("script ran too long", 2) end
+end, "", 10000)
+function mock.enter() if mock.depth == 0 then mock.ops = 0 end mock.depth = mock.depth + 1 end
+function mock.leave() mock.depth = mock.depth - 1 end
+
 local function safecall(context, fn, ...)
+  mock.enter()
+  local r = mock.safecall_(context, fn, ...)
+  mock.leave()
+  return r
+end
+function mock.safecall_(context, fn, ...)
   local args, n = { ... }, select("#", ...)
   local ok, err = xpcall(function() return fn(unpack(args, 1, n)) end, function(e) return { e = e, tb = debug.traceback(tostring(e), 2) } end)
   if not ok then mock.recordError(err.e, err.tb, context) end
@@ -90,7 +107,7 @@ mock.state = {
   combat = false, time = 1000, frame = 0, locale = "enUS",
   build = { "1.14.2", "42597", "Feb 8 2022", 11402 },
   cvars = {}, bindings = {}, addonsLoaded = {}, timers = {},
-  player = { name = "Tester", class = "Mage", classFile = "MAGE", race = "Human", raceFile = "Human", level = 60, guid = "Player-1-00000001", faction = "Alliance" },
+  player = { name = "Tester", class = "Shaman", classFile = "SHAMAN", race = "Human", raceFile = "Human", level = 60, guid = "Player-1-00000001", faction = "Alliance" },
 }
 local state = mock.state
 
@@ -114,10 +131,15 @@ end
 for t in pairs(WidgetAPI) do handlersOf[t] = collectH(t, {}) end
 mock.methodsOf = methodsOf
 
-local objects = setmetatable({}, { __mode = "k" })   -- object -> internal data
-local blizzard = setmetatable({}, { __mode = "k" })  -- objects created by Blizzard code / XML
-mock.objects, mock.blizzard = objects, blizzard
-local D = function(o) return objects[o] end
+-- like the client, an object is identified by the userdata in its [0] slot: Blizzard's secure
+-- code builds surrogate tables that share it (RestrictedInfrastructure)
+local byUD = {}                                      -- [0] userdata -> internal data
+local objects = setmetatable({}, { __index = function(_, o) return type(o) == "table" and byUD[rawget(o, 0)] or nil end })
+local blizzardUD = {}
+local blizzard = setmetatable({}, { __index = function(_, o) return type(o) == "table" and blizzardUD[rawget(o, 0)] or nil end,
+  __newindex = function(_, o, v) blizzardUD[rawget(o, 0)] = v end })
+mock.objects, mock.blizzard, mock.byUD = objects, blizzard, byUD
+local D = function(o) return type(o) == "table" and byUD[rawget(o, 0)] or nil end
 
 local typeMT = {}      -- type -> metatable (shared by every object of the type, like the client)
 local impl = {}        -- method implementations by name (used where the type has the method)
@@ -129,13 +151,14 @@ local protectedOps = { Show = 1, Hide = 1, SetShown = 1, SetPoint = 1, SetAllPoi
   SetFrameStrata = 1, Raise = 1, Lower = 1, RegisterForClicks = 1, SetToplevel = 1, SetMovable = 1, StartMoving = 1,
   SetUserPlaced = 1 }
 
-local function isProtectedObj(o)
+-- protected: explicitly, or implicitly through a protected descendant (like the client)
+local function isProtectedObj(o, depth)
   local d = D(o)
-  while d do
-    if d.protected then return true end
-    d = d.parent and D(d.parent)
-    if d and d.protected then return true end  -- anchoring/child of protected counts for SetPoint etc. only on itself
-    break
+  if not d then return false end
+  if d.protected then return true end
+  if (depth or 0) > 12 then return false end
+  for _, c in ipairs(d.children) do
+    if isProtectedObj(c, (depth or 0) + 1) then return true end
   end
   return false
 end
@@ -157,8 +180,9 @@ end
 local function newObject(otype, name, parent, isBlizzard)
   local mt = typeMT[otype]
   if not mt then error("Unknown frame type '" .. tostring(otype) .. "'", 3) end
-  local o = setmetatable({ [0] = true }, mt)
-  objects[o] = { type = otype, name = name, parent = nil, children = {}, regions = {}, points = {}, scripts = {},
+  local ud = newproxy()
+  local o = setmetatable({ [0] = ud }, mt)
+  byUD[ud] = { obj = o, type = otype, name = name, parent = nil, children = {}, regions = {}, points = {}, scripts = {},
     shown = true, w = 0, h = 0, alpha = 1, scale = 1, strata = "MEDIUM", level = 0, events = {}, attrs = {},
     enabled = true, text = nil, value = 0, min = 0, max = 0, checked = false, id = 0, mouse = false }
   if isBlizzard then blizzard[o] = true end
@@ -218,7 +242,7 @@ local function fireShowHide(o, script, visited)
   -- OnShow/OnHide reach the frame and its visible descendants
   local d = D(o)
   if not d or not d.shown then return end
-  if d.scripts[script] then mock.RunScript(o, script) end
+  mock.RunScript(o, script)
   for _, c in ipairs(d.children) do fireShowHide(c, script) end
 end
 function impl:Show()
@@ -313,11 +337,13 @@ function impl:HookScript(name, fn)
   if old then d.scripts[name] = function(...) old(...); return fn(...) end else d.scripts[name] = fn end
 end
 function impl:RegisterEvent(e)
+  if not mock.events[e] and not fromAddon() then mock.events[e] = true end
   if not mock.events[e] then error(("%s:RegisterEvent(): Attempt to register unknown event \"%s\""):format(D(self).type, tostring(e)), 2) end
   D(self).events[e] = true; mock.eventFrames[self] = true
 end
 function impl:RegisterUnitEvent(e, ...) return impl.RegisterEvent(self, e) end
 function impl:UnregisterEvent(e)
+  if not mock.events[e] and not fromAddon() then mock.events[e] = true end
   if not mock.events[e] then error(("%s:UnregisterEvent(): Attempt to unregister unknown event \"%s\""):format(D(self).type, tostring(e)), 2) end
   D(self).events[e] = nil
 end
@@ -384,6 +410,10 @@ function impl:CreateAnimation(atype, name, template)
   if atype == "" then atype = "Animation" end
   local a = newObject(atype, name, nil); D(a).isRegion = true; D(a).group = self; table.insert(D(self).anims, a); return a
 end
+function impl:GetProgress() return 0 end
+function impl:GetSmoothProgress() return 0 end
+function impl:GetElapsed() return 0 end
+function impl:GetLooping() return "NONE" end
 function impl:GetAnimations() return unpack(D(self).anims or {}) end
 function impl:Play() D(self).playing = true end
 function impl:Stop() D(self).playing = false end
@@ -517,7 +547,7 @@ function impl:GetVerticalScrollRange() return D(self).vrange or 0 end
 function impl:GetHorizontalScrollRange() return 0 end
 function impl:GetVerticalScroll() return D(self).vscroll or 0 end
 function impl:GetHorizontalScroll() return 0 end
-function impl:SetVerticalScroll(v) D(self).vscroll = v; mock.RunScript(self, "OnVerticalScroll", v) end
+function impl:SetVerticalScroll(v) if D(self).vscroll == v then return end D(self).vscroll = v; mock.RunScript(self, "OnVerticalScroll", v) end
 function impl:UpdateScrollChildRect() end
 -- edit box
 function impl:SetAutoFocus(v) D(self).autofocus = v end
@@ -619,8 +649,22 @@ function mock.RunScript(o, name, ...)
   local d = D(o)
   if not d then return end
   local fn = d.scripts[name]
+  local intr = d.intrinsic and d.intrinsic[name]
+  if intr then
+    local pre, post, main = intr.precall, intr.postcall, fn
+    fn = function(...)
+      if pre then pre(...) end
+      if main then main(...) end
+      if post then post(...) end
+    end
+  end
   if not fn then return end
-  return safecall((d.name or d.type) .. ":" .. name, fn, o, ...)
+  d.running = d.running or {}
+  if (d.running[name] or 0) >= 3 then return end  -- mock frames have no real sizes; stop layout recursion
+  d.running[name] = (d.running[name] or 0) + 1
+  local r = safecall((d.name or d.type) .. ":" .. name, fn, o, ...)
+  d.running[name] = d.running[name] - 1
+  return r
 end
 
 -- ---------------------------------------------------------------- XML
@@ -714,12 +758,19 @@ local function applyNode(o, node, isTemplate)
   for _, c in ipairs(node.ch or {}) do mock.Instantiate(c, o) end
   if node.sc then
     for _, s in ipairs(node.sc) do
-      local sname, method, func, body, inherit = s[1], s[2], s[3], s[4], s[5]
+      local sname, method, func, body, inherit, order = s[1], s[2], s[3], s[4], s[5], s[6]
+      -- an intrinsic's handlers always run around the frame's own (default: before it)
+      if node.intr and not order then order = "precall" end
       local fn
       if method then fn = function(self, ...) local f = self[method]; if f then return f(self, ...) end end
       elseif func then fn = function(...) local f = REAL_G[func]; if f then return f(...) end end
       elseif body and body ~= "" then fn = compileHandler(sname, body, d.name or node.n) end
-      if fn and handlersOf[d.type] and handlersOf[d.type][sname] then
+      if fn and order and handlersOf[d.type] and handlersOf[d.type][sname] then
+        -- intrinsic handlers run before/after whatever script the frame has, SetScript included
+        d.intrinsic = d.intrinsic or {}
+        d.intrinsic[sname] = d.intrinsic[sname] or {}
+        d.intrinsic[sname][order] = fn
+      elseif fn and handlersOf[d.type] and handlersOf[d.type][sname] then
         local old = d.scripts[sname]
         if old and inherit == "prepend" then local new = fn; fn = function(...) new(...); return old(...) end
         elseif old and inherit == "append" then local new = fn; fn = function(...) old(...); return new(...) end end
@@ -759,7 +810,7 @@ end
 mock.baseType = baseType
 
 function mock.Instantiate(node, parent)
-  if node.v then
+  if node.v or node.intr then
     if node.n then mock.templates[node.n] = node end
     if node.intr then mock.intrinsics[node.n] = node end
     return
@@ -789,8 +840,13 @@ function mock.Instantiate(node, parent)
   local queue = onLoadQueue
   local mine = not queue
   if mine then onLoadQueue = {} end
-  applyNode(o, node, false)
-  if d.scripts.OnLoad then table.insert(onLoadQueue, o) end
+  local ok, err = pcall(applyNode, o, node, false)
+  if not ok then
+    -- the queue must not outlive the failed frame, or no later OnLoad would run
+    if mine then onLoadQueue = nil end
+    error(err, 0)
+  end
+  if d.scripts.OnLoad or (d.intrinsic and d.intrinsic.OnLoad) then table.insert(onLoadQueue, o) end
   if mine then
     local q = onLoadQueue; onLoadQueue = nil
     for _, f in ipairs(q) do mock.RunScript(f, "OnLoad") end
@@ -816,13 +872,13 @@ function mock.CreateFrame(otype, name, parent, templates, id)
   if intr then applyNode(o, intr, true) end
   if templates then
     local ok, err = pcall(mock.ApplyTemplates, o, templates)
-    if not ok then onLoadQueue = mine and nil or onLoadQueue; error(err, 2) end
+    if not ok then if mine then onLoadQueue = nil end error(err, 2) end
     for _, tn in ipairs(splitList(templates)) do
       if tn:find("^Secure") or tn:find("Secure") then D(o).protected = true end
     end
   end
   if id then D(o).id = id end
-  if D(o).scripts.OnLoad then table.insert(onLoadQueue, o) end
+  if D(o).scripts.OnLoad or (D(o).intrinsic and D(o).intrinsic.OnLoad) then table.insert(onLoadQueue, o) end
   if mine then
     local q = onLoadQueue; onLoadQueue = nil
     for _, f in ipairs(q) do mock.RunScript(f, "OnLoad") end
@@ -857,8 +913,8 @@ function mock.Tick(n, dt)
     end
     for _, t in ipairs(due) do safecall("C_Timer", t.fn, t.handle) end
     local list = {}
-    for o, d in pairs(objects) do
-      if d.scripts.OnUpdate and isShownChain(o) then list[#list + 1] = o end
+    for _, d in pairs(byUD) do
+      if (d.scripts.OnUpdate or (d.intrinsic and d.intrinsic.OnUpdate)) and isShownChain(d.obj) then list[#list + 1] = d.obj end
     end
     for _, o in ipairs(list) do mock.RunScript(o, "OnUpdate", dt) end
   end

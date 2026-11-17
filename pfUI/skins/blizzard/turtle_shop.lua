@@ -67,7 +67,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- ============================================================
   SkinEntryFrames()
 
-  ShopFrame:HookScript("OnShow", SkinEntryFrames)
+  ShopFrame:HookScript("OnShow", pfScript("OnShow", SkinEntryFrames))
 
   -- ============================================================
   --  ShopDressUpFrame

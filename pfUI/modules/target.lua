@@ -29,11 +29,11 @@ pfUI:RegisterModule("target", function ()
     f.text:Hide()
 
     local lastCheck = 0
-    f:SetScript("OnUpdate", function()
+    f:SetScript("OnUpdate", pfScript("OnUpdate", function()
       if GetTime() - lastCheck < interval then return end
       lastCheck = GetTime()
       update(this.text)
-    end)
+    end))
     return f
   end
 
@@ -107,7 +107,7 @@ pfUI:RegisterModule("target", function ()
       f.text:SetPoint("CENTER", f, "CENTER")
 
       local lastCheck = 0
-      f:SetScript("OnUpdate", function()
+      f:SetScript("OnUpdate", pfScript("OnUpdate", function()
         if GetTime() - lastCheck < 0.05 then return end
         lastCheck = GetTime()
         if not UpdateDistance(this.text) then
@@ -115,7 +115,7 @@ pfUI:RegisterModule("target", function ()
           this.text:SetText("--")
         end
         this.text:SetAlpha(UnitInLineOfSight("target") == false and 0.5 or 1.0)
-      end)
+      end))
 
       local function UpdateShown() f:SetShown(UnitExists("target")) end
       pfUI.events:RegisterFrameEventAndCallback("PLAYER_TARGET_CHANGED", UpdateShown)

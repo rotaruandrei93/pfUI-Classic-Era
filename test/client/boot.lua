@@ -43,6 +43,7 @@ end
 local function runItems(u, root, envFor, addonName, addonTable)
   for _, it in ipairs(u.items) do
     local kind, val = it[1], it[2]
+    if os.getenv("TRACE") then io.stderr:write("[load] ", tostring(kind == "xml" and ("xml " .. tostring(val.n)) or val):sub(1, 80), "\n") end
     if kind == "lua" then
       local path = root .. "/" .. val
       local fn, err = loadfile(path)
@@ -50,6 +51,7 @@ local function runItems(u, root, envFor, addonName, addonTable)
         mock.recordError(err, err, "load " .. val)
       else
         if envFor then setfenv(fn, envFor) end
+        mock.ops = 0
         local ok, e = xpcall(function() return fn(addonName, addonTable) end, function(e) return { e = e, tb = debug.traceback(tostring(e), 2) } end)
         if not ok then mock.recordError(e.e, e.tb, "load " .. val) end
       end
@@ -87,6 +89,9 @@ end
 loadUnit("FrameXML")
 for _, u in ipairs(units) do if u.name ~= "FrameXML" and not u.lod then loadUnit(u.name) end end
 mock.notes.blizzardBootErrors = mock.blzErrors
+-- set by ChatFrame1's OnLoad in the client, which the mock cannot run completely
+if not G.DEFAULT_CHAT_FRAME then G.DEFAULT_CHAT_FRAME = G.ChatFrame1 end
+if not G.SELECTED_CHAT_FRAME then G.SELECTED_CHAT_FRAME = G.ChatFrame1 end
 
 -- ---------------------------------------------------------------- addon (pfUI)
 local blzKeys = {}
@@ -122,7 +127,7 @@ G.getfenv = function(f) local e = getfenv_(type(f) == "number" and (f == 0 and 0
 
 local addonRoot = "Interface/AddOns/pfUI"
 local pf = dofile(gen .. "/pfui.lua")[1]
-local a = { name = "pfUI", title = "pfUI", lod = false, security = "INSECURE", loaded = true }
+local a = { name = "pfUI", title = "pfUI", lod = false, security = "INSECURE", loaded = true, toc = addonRoot .. "/pfUI.toc" }
 mock.addonList[#mock.addonList + 1] = a; mock.addonByName.pfUI = a
 -- loadfile chunk names must contain AddOns/pfUI/ so errors are attributed to the addon
 local realLoadfile = loadfile
@@ -136,6 +141,26 @@ mock.FireEvent("PLAYER_LOGIN")
 mock.FireEvent("PLAYER_ENTERING_WORLD", true, false)
 mock.FireEvent("UPDATE_BINDINGS")
 mock.Tick(30)
+
+-- every name the running client + compat layer + pfUI environment define (for tools/apicheck.py)
+if os.getenv("DUMP_NAMES") then
+  local out = assert(io.open(os.getenv("DUMP_NAMES"), "w"))
+  local seen = {}
+  local function emit(n) if not seen[n] then seen[n] = true; out:write(n, "\n") end end
+  local function dumpTable(prefix, t, depth)
+    for k, v in pairs_(t) do
+      if type(k) == "string" then
+        emit(prefix .. k)
+        if type(v) == "table" and depth > 0 and not mock.D(v) and (k:find("^C_") or k:find("Util$") or k:find("Mixin$") or prefix == "Enum." or k == "Enum") then
+          dumpTable(prefix .. k .. ".", v, depth - 1)
+        end
+      end
+    end
+  end
+  dumpTable("", G, 2)
+  if G.pfUI and G.pfUI.env then for k in pairs_(G.pfUI.env) do if type(k) == "string" then emit(k) end end end
+  out:close()
+end
 
 if scenario then assert(loadfile(scenario))(mock) end
 
@@ -152,6 +177,13 @@ for _, e in ipairs(errs) do
   print(("  [%dx] %s"):format(e.count, e.err))
   print("        in " .. tostring(e.context))
   if os.getenv("TB") then print(e.tb) end
+end
+local log = G.pfUI and G.pfUI.loadlog
+if log then
+  local failed = {}
+  for _, k in ipairs(log.order) do if log.status[k] ~= "ok" then failed[#failed + 1] = k end end
+  print(("== pfUI modules/skins that failed to load: %d of %d"):format(#failed, #log.order))
+  for _, k in ipairs(failed) do print("  " .. k .. ": " .. tostring(log.status[k]):match("^[^\n]*")) end
 end
 local bl = sortedValues(mock.blocked)
 print(("== protected frame changes during combat from pfUI: %d"):format(#bl))

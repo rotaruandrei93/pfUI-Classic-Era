@@ -16,10 +16,10 @@ pfUI:RegisterSkin("Game Menu", function ()
   local pfUIButton = CreateFrame("Button", "GameMenuButtonPFUI", GameMenuFrame, "GameMenuButtonTemplate")
   pfUIButton:SetPoint("TOP", 0, -10)
   pfUIButton:SetText(T["|cff33ffccpf|cffffffffUI|cffcccccc Config"])
-  pfUIButton:SetScript("OnClick", function()
+  pfUIButton:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.gui:Show()
     HideUIPanel(GameMenuFrame)
-  end)
+  end))
 
   if not AddGameMenuButton(pfUIButton, true) then
     local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
@@ -37,5 +37,5 @@ pfUI:RegisterSkin("Game Menu", function ()
   end
 
   SkinMenuButtons()
-  GameMenuFrame:HookScript("OnShow", SkinMenuButtons)
+  GameMenuFrame:HookScript("OnShow", pfScript("OnShow", SkinMenuButtons))
 end)

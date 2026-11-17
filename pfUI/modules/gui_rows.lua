@@ -157,8 +157,8 @@ function TextRowMixin:OnLoad()
   input:SetJustifyH("RIGHT")
 
   local row = self
-  input:SetScript("OnEscapePressed", function() row.input:ClearFocus() end)
-  input:SetScript("OnTextChanged", function() row:OnTextChanged() end)
+  input:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function() row.input:ClearFocus() end))
+  input:SetScript("OnTextChanged", pfScript("OnTextChanged", function() row:OnTextChanged() end))
 end
 
 function TextRowMixin:Refresh()
@@ -193,13 +193,22 @@ function CheckboxRowMixin:OnLoad()
   HideShadow(input)
 
   local row = self
-  input:SetScript("OnClick", function()
+  input:SetScript("OnClick", pfScript("OnClick", function()
     row:SetValue(row.input:GetChecked() and "1" or "0")
-  end)
+  end))
 end
 
 function CheckboxRowMixin:Refresh()
   self.input:SetChecked(self:GetValue() == "1")
+end
+
+-- 1.14 has no DropdownButton widget, and its XML loader drops the template's
+-- <DropdownButton> element: the row's dropdown is built in Lua there
+-- (compat/menu114.lua builds CreateFrame("DropdownButton", ..., "pfUIDropdownTemplate")).
+local function EnsureDropdown(row, place)
+  if row.input then return end
+  row.input = CreateFrame("DropdownButton", nil, row, "pfUIDropdownTemplate")
+  place(row.input)
 end
 
 -- [ pfUIConfigDropdownRowMixin ]
@@ -209,6 +218,7 @@ _G.pfUIConfigDropdownRowMixin = DropdownRowMixin
 
 function DropdownRowMixin:OnLoad()
   RowMixin.OnLoad(self)
+  EnsureDropdown(self, function(input) input:SetPoint("RIGHT", self, "RIGHT", 0, 0) end)
   self.input:SetWidth(180)
 
   local row = self
@@ -262,7 +272,7 @@ function ColorRowMixin:OnLoad()
   color.prev:SetAllPoints(color)
 
   local row = self
-  color:SetScript("OnClick", function() row:OpenColorPicker() end)
+  color:SetScript("OnClick", pfScript("OnClick", function() row:OpenColorPicker() end))
 end
 
 function ColorRowMixin:Refresh()
@@ -322,11 +332,12 @@ function ListRowMixin:OnLoad()
   RowMixin.OnLoad(self)
   SkinListButton(self.del, "-", 1, .5, .5)
   SkinListButton(self.add, "+", .5, 1, .5)
+  EnsureDropdown(self, function(input) input:SetPoint("RIGHT", self.add, "LEFT", -2, 0) end)
   self.input:SetWidth(140)
 
   local row = self
-  self.del:SetScript("OnClick", function() row:RemoveSelected() end)
-  self.add:SetScript("OnClick", function() row:AddEntry() end)
+  self.del:SetScript("OnClick", pfScript("OnClick", function() row:RemoveSelected() end))
+  self.add:SetScript("OnClick", pfScript("OnClick", function() row:AddEntry() end))
 
   local function IsSelected(index)
     return index == row.selected
@@ -402,7 +413,7 @@ function ButtonsRowMixin:Init(setting)
 
     button:SetText(data[1])
     button:SetTextColor(1,1,1,1)
-    button:SetScript("OnClick", data[2])
+    button:SetScript("OnClick", pfScript("OnClick", data[2]))
     button:Show()
   end
 

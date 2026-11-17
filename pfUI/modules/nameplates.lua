@@ -845,7 +845,7 @@ pfUI:RegisterModule("nameplates", function ()
     driver:Show()
   end
 
-  driver:SetScript("OnUpdate", function()
+  driver:SetScript("OnUpdate", pfScript("OnUpdate", function()
     local now = GetTime()
     for plate in pairs(zooming) do
       local f = (now - plate.zoomStart) / ZOOM_TIME
@@ -856,7 +856,7 @@ pfUI:RegisterModule("nameplates", function ()
       SetZoom(plate, plate.zoomIn and f or 1 - f)
     end
     if not next(zooming) then this:Hide() end
-  end)
+  end))
 
   -- ============================================================================
   -- Castbars: the bar's timer and its text binding follow the cast's duration
@@ -1152,7 +1152,7 @@ pfUI:RegisterModule("nameplates", function ()
     -- subscription: the event arrives only at the plate it concerns, and
     -- `this` is already that plate. Bind points the registration at the new
     -- token; Unbind drops it.
-    nameplate:SetScript("OnEvent", OnPlateEvent)
+    nameplate:SetScript("OnEvent", pfScript("OnEvent", OnPlateEvent))
 
     -- Blank the engine's drawing. Its regions come in creation order: border,
     -- glow, name, level, skull, raid icon -- the raid icon is the one kept.
@@ -1246,17 +1246,17 @@ pfUI:RegisterModule("nameplates", function ()
       local castbar = CreateFrame("StatusBar", nil, nameplate.health)
       castbar:Hide()
 
-      castbar:SetScript("OnShow", function()
+      castbar:SetScript("OnShow", pfScript("OnShow", function()
         if cfg.debuffbottom then
           nameplate.debuffs[1]:SetPoint("TOPLEFT", this, "BOTTOMLEFT", 0, -4)
         end
-      end)
+      end))
 
-      castbar:SetScript("OnHide", function()
+      castbar:SetScript("OnHide", pfScript("OnHide", function()
         if cfg.debuffbottom then
           nameplate.debuffs[1]:SetPoint("TOPLEFT", this:GetParent(), "BOTTOMLEFT", 0, -4)
         end
-      end)
+      end))
 
       castbar.text = castbar:CreateFontString("Status", "OVERLAY", "GameFontNormal")
       castbar.text:SetPoint("RIGHT", castbar, "LEFT", -4, 0)
@@ -1281,7 +1281,7 @@ pfUI:RegisterModule("nameplates", function ()
     end
 
     parent.nameplate = nameplate
-    parent:HookScript("OnShow", OnEngineShow)
+    parent:HookScript("OnShow", pfScript("OnShow", OnEngineShow))
 
     nameplates.OnConfigChange(parent)
   end
@@ -1377,8 +1377,8 @@ pfUI:RegisterModule("nameplates", function ()
     -- one under the mouse; right mouse-look on whichever takes the clicks
     local clicker = cfg.useoverlay and nameplate or parent
     local other = cfg.useoverlay and parent or nameplate
-    nameplate:SetScript("OnClick", cfg.useoverlay and OverlayClick or nil)
-    clicker:SetScript("OnMouseDown", cfg.rightclick and nameplates.mouselook.OnMouseDown or nil)
+    nameplate:SetScript("OnClick", pfScript("OnClick", cfg.useoverlay and OverlayClick or nil))
+    clicker:SetScript("OnMouseDown", pfScript("OnMouseDown", cfg.rightclick and nameplates.mouselook.OnMouseDown or nil))
     other:SetScript("OnMouseDown", nil)
 
     ApplyFrameLayout(parent)
@@ -1679,9 +1679,9 @@ pfUI:RegisterModule("nameplates", function ()
     end
   end
 
-  nameplates:SetScript("OnEvent", function()
+  nameplates:SetScript("OnEvent", pfScript("OnEvent", function()
     events[event](arg1)
-  end)
+  end))
 
   -- ============================================================================
   -- Right-click mouselook

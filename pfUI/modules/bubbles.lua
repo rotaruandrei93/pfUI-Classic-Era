@@ -50,9 +50,9 @@ pfUI:RegisterModule("bubbles", function ()
 
           pfUI.bubbles:ProcessBubble(f)
 
-          f:SetScript("OnShow", function()
+          f:SetScript("OnShow", pfScript("OnShow", function()
             pfUI.bubbles:ProcessBubble(this)
-          end)
+          end))
         end
     end
   end
@@ -60,5 +60,5 @@ pfUI:RegisterModule("bubbles", function ()
   -- Bubble frames are attached to WorldFrame after the chat event fires, so
   -- the scan waits a frame, and runs once for all of that frame's messages.
   pfUI.bubbles:SetDirtyMethod(pfUI.bubbles.ScanBubbles)
-  pfUI.bubbles:SetScript("OnEvent", pfUI.bubbles.MarkDirty)
+  pfUI.bubbles:SetScript("OnEvent", pfScript("OnEvent", pfUI.bubbles.MarkDirty))
 end)

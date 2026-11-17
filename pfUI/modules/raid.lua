@@ -211,7 +211,7 @@ pfUI:RegisterModule("raid", function ()
   pfUI.uf.raid:RegisterEvent("VARIABLES_LOADED")
   pfUI.uf.raid:RegisterEvent("UNIT_PET")
   pfUI.uf.raid:RegisterEvent("PLAYER_REGEN_ENABLED")
-  pfUI.uf.raid:SetScript("OnEvent", function()
+  pfUI.uf.raid:SetScript("OnEvent", pfScript("OnEvent", function()
     -- 1.14: the frames are secure and cannot be re-assigned or moved in combat;
     -- whatever was skipped is done when the fight ends
     if event == "PLAYER_REGEN_ENABLED" then
@@ -233,7 +233,7 @@ pfUI:RegisterModule("raid", function ()
     end
     -- Debounce: delay update by 0.5s to batch rapid roster changes (mass swaps)
     this:QueueUpdate(.5)
-  end)
+  end))
 
   function pfUI.uf.raid:UpdateRoster()
     if InCombatLockdown and InCombatLockdown() then

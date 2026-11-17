@@ -35,14 +35,14 @@ pfUI:RegisterModule("afkcam", function ()
     if IsChatAFK() then SendChatMessage("", "AFK") end
     afkcam:stop()
   end
-  overlay:SetScript("OnMouseUp", Wake)
-  overlay:SetScript("OnShow", function()
+  overlay:SetScript("OnMouseUp", pfScript("OnMouseUp", Wake))
+  overlay:SetScript("OnShow", pfScript("OnShow", function()
     this:EnableKeyboard(true)
-  end)
-  overlay:SetScript("OnHide", function()
+  end))
+  overlay:SetScript("OnHide", pfScript("OnHide", function()
     this:EnableKeyboard(false)
-  end)
-  overlay:SetScript("OnKeyUp", Wake)
+  end))
+  overlay:SetScript("OnKeyUp", pfScript("OnKeyUp", Wake))
   overlay:Hide()
 
   local chat = CreateFrame("ScrollingMessageFrame", "pfAFKCamChat", overlay)
@@ -55,7 +55,7 @@ pfUI:RegisterModule("afkcam", function ()
   chat:SetFading(false)
   chat:SetJustifyH("LEFT")
   chat:SetFont(pfUI.font_default, C.global.font_size + 1, "OUTLINE")
-  chat:SetScript("OnEvent", function()
+  chat:SetScript("OnEvent", pfScript("OnEvent", function()
     if not this:IsVisible() then return end
     local info = _G.ChatTypeInfo[string.gsub(event,"CHAT_MSG_","")]
     if not info then return end
@@ -72,13 +72,13 @@ pfUI:RegisterModule("afkcam", function ()
     end
     msg = string.format("%s|cffffffff:|r %s",author,arg1)
     this:AddMessage(msg, info.r, info.g, info.b, 1.0)
-  end)
+  end))
   for _,ctype in ipairs(social_chats) do
     chat:RegisterEvent(ctype)
   end
-  chat:SetScript("OnMouseWheel",function()
+  chat:SetScript("OnMouseWheel",pfScript("OnMouseWheel", function()
     this:ScrollByAmount(arg1)
-  end)
+  end))
   overlay.chat = chat
 
   afkcam.overlay = overlay
@@ -89,7 +89,7 @@ pfUI:RegisterModule("afkcam", function ()
   clock.time:SetFont(pfUI.media["font:Hooge.ttf"], 32, "THICKOUTLINE")
   clock.time:SetJustifyH("CENTER")
   clock.time:SetPoint("TOP", 0, -10)
-  clock:SetScript("OnUpdate", function()
+  clock:SetScript("OnUpdate", pfScript("OnUpdate", function()
     local fmt
     if C.global.twentyfour == "0" then
       fmt = "%I|cff33ffcc:|r%M %p"
@@ -98,7 +98,7 @@ pfUI:RegisterModule("afkcam", function ()
     end
     local time = C.global.servertime == "1" and date(fmt, GetServerEpoch()) or date(fmt)
     clock.time:SetText(time)
-  end)
+  end))
 
   function afkcam:start()
     if afkcam._spinning then return end
@@ -140,11 +140,11 @@ pfUI:RegisterModule("afkcam", function ()
   delay:Hide()
 
   delay:RegisterEvent("AUCTION_ITEM_LIST_UPDATE")
-  delay:SetScript("OnEvent", function()
+  delay:SetScript("OnEvent", pfScript("OnEvent", function()
     this.delay = GetTime() + 10
-  end)
+  end))
 
-  delay:SetScript("OnUpdate", function()
+  delay:SetScript("OnUpdate", pfScript("OnUpdate", function()
     if ( this.tick or 0) > GetTime() then return else this.tick = GetTime() + 1 end
 
     local cast = C_Spell.UnitCastingInfo("player") or C_Spell.UnitChannelInfo("player")
@@ -158,9 +158,9 @@ pfUI:RegisterModule("afkcam", function ()
       afkcam:start()
       this:Hide()
     end
-  end)
+  end))
 
-  afkcam:SetScript("OnEvent", function()
+  afkcam:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "PLAYER_FLAGS_CHANGED" then
       if UnitIsAFK('player') then
         delay:Show()
@@ -174,7 +174,7 @@ pfUI:RegisterModule("afkcam", function ()
         this:stop()
       end
     end
-  end)
+  end))
 
   afkcam:RegisterEvent("PLAYER_FLAGS_CHANGED")
   afkcam:RegisterEvent("PLAYER_REGEN_DISABLED")

@@ -91,7 +91,7 @@ pfUI_Compat114_Required = {
   "C_Spell.CastingInfo",
   "C_Spell.GetSchoolString",
   "C_Spell.GetSpellCooldown",
-  "C_Spell.GetSpellEffectInfo",
+
   "C_Spell.GetSpellInfo",
   "C_Spell.GetSpellName",
   "C_Spell.GetSpellPowerCost",

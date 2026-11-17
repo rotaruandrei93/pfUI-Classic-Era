@@ -20,17 +20,20 @@ RACE_ICON_TCOORDS = RACE_ICON_TCOORDS or {
 	["ORC_FEMALE"]		= {0.75, 1.0, 0.75, 1.0},
 };
 
-CLASS_ICON_TCOORDS = CLASS_ICON_TCOORDS or {
-	["WARRIOR"]	= {0, 0.25, 0, 0.25},
-	["MAGE"]	= {0.25, 0.49609375, 0, 0.25},
-	["ROGUE"]	= {0.49609375, 0.7421875, 0, 0.25},
-	["DRUID"]	= {0.7421875, 0.98828125, 0, 0.25},
-	["HUNTER"]	= {0, 0.25, 0.25, 0.5},
-	["SHAMAN"]	= {0.25, 0.49609375, 0.25, 0.5},
-	["PRIEST"]	= {0.49609375, 0.7421875, 0.25, 0.5},
-	["WARLOCK"]	= {0.7421875, 0.98828125, 0.25, 0.5},
-	["PALADIN"]	= {0, 0.25, 0.5, 0.75}
-};
+-- only when the client has none (assigning the existing global again would still taint it)
+if not CLASS_ICON_TCOORDS then
+  CLASS_ICON_TCOORDS = {
+  	["WARRIOR"]	= {0, 0.25, 0, 0.25},
+  	["MAGE"]	= {0.25, 0.49609375, 0, 0.25},
+  	["ROGUE"]	= {0.49609375, 0.7421875, 0, 0.25},
+  	["DRUID"]	= {0.7421875, 0.98828125, 0, 0.25},
+  	["HUNTER"]	= {0, 0.25, 0.25, 0.5},
+  	["SHAMAN"]	= {0.25, 0.49609375, 0.25, 0.5},
+  	["PRIEST"]	= {0.49609375, 0.7421875, 0.25, 0.5},
+  	["WARLOCK"]	= {0.7421875, 0.98828125, 0.25, 0.5},
+  	["PALADIN"]	= {0, 0.25, 0.5, 0.75}
+  };
+end
 
 -- Vendor-buy prices for the stock 1.12 item set. Pulled in by init\stock.xml,
 -- so pfUI_ClassicAPI.toc only: Turtle has its own list in

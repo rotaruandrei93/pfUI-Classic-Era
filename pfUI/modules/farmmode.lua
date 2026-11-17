@@ -39,7 +39,7 @@ pfUI:RegisterModule("farmmode", function ()
   pfUI.farmmap:EnableMouse(1)
   pfUI.farmmap:EnableMouseWheel(1)
   pfUI.farmmap:RegisterForDrag("LeftButton")
-  pfUI.farmmap:SetScript("OnMouseWheel", function()
+  pfUI.farmmap:SetScript("OnMouseWheel", pfScript("OnMouseWheel", function()
     if IsControlKeyDown() then
       local adjust = (arg1 > 0 and 10 or -10)
       local width, height = this:GetSize()
@@ -52,18 +52,18 @@ pfUI:RegisterModule("farmmode", function ()
     else
       if(arg1 > 0) then Minimap_ZoomIn() else Minimap_ZoomOut() end
     end
-  end)
+  end))
 
-  pfUI.farmmap:SetScript("OnDragStart", function()
+  pfUI.farmmap:SetScript("OnDragStart", pfScript("OnDragStart", function()
     this:StartMoving()
-  end)
+  end))
 
-  pfUI.farmmap:SetScript("OnDragStop",  function()
+  pfUI.farmmap:SetScript("OnDragStop",  pfScript("OnDragStop", function()
     this:StopMovingOrSizing()
     SaveMovable(this)
-  end)
+  end))
 
-  pfUI.farmmap:SetScript("OnUpdate", function()
+  pfUI.farmmap:SetScript("OnUpdate", pfScript("OnUpdate", function()
     if not Minimap:IsShown() then return end
 
     Minimap:Hide()
@@ -93,9 +93,9 @@ pfUI:RegisterModule("farmmode", function ()
 
     -- refresh minimap content
     UpdateMinimap()
-  end)
+  end))
 
-  pfUI.farmmap:SetScript("OnHide", function()
+  pfUI.farmmap:SetScript("OnHide", pfScript("OnHide", function()
     ShowUIPanel(Minimap)
 
     -- move existing nodes to new minimap
@@ -123,7 +123,7 @@ pfUI:RegisterModule("farmmode", function ()
 
     -- refresh minimap content
     UpdateMinimap()
-  end)
+  end))
 
   if pfUI.minimap then
     pfUI.farmmap.button = CreateFrame("Button", "pfFarmMapButton", pfUI.minimap)
@@ -131,7 +131,7 @@ pfUI:RegisterModule("farmmode", function ()
     pfUI.farmmap.button:SetPoint("TOPLEFT", pfUI.minimap, "TOPLEFT", 0, 0)
     pfUI.farmmap.button:SetPoint("BOTTOMRIGHT", pfUI.minimap, "BOTTOMRIGHT", 0, 0)
     pfUI.farmmap.button:SetFrameStrata("MEDIUM")
-    pfUI.farmmap.button:SetScript("OnClick", ToggleFarmMode)
+    pfUI.farmmap.button:SetScript("OnClick", pfScript("OnClick", ToggleFarmMode))
 
     pfUI.farmmap.button.txt = pfUI.farmmap.button:CreateFontString("pfFarmMapText", "LOW", "GameFontWhite")
     pfUI.farmmap.button.txt:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")

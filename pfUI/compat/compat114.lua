@@ -98,6 +98,18 @@ compat.fullAuraUpdate = { isFullUpdate = true }
 if not _G.pfUI_Compat114_NoScriptShim then
   local wrapped = setmetatable({}, { __mode = "k" })  -- wrapper -> original
 
+  -- Handlers run protected so this/event/arg1 are restored even when one fails (a nested
+  -- handler's error used to leave them pointing at its frame). The error is passed on with the
+  -- stack of the failing handler attached; a plain pcall + rethrow would only show this file.
+  local function tracer(e)
+    local stack = _G.debugstack and _G.debugstack(2) or (debug and debug.traceback and debug.traceback("", 2)) or ""
+    return tostring(e) .. "\n" .. stack
+  end
+  local function invoke(fn, ...)
+    local n, args = select("#", ...), { ... }
+    return xpcall(function() return fn(unpack(args, 1, n)) end, tracer)
+  end
+
   local function wrapEvent(fn)
     local function w(self, ev, ...)
       if self == nil then return fn(self, ev, ...) end
@@ -129,7 +141,7 @@ if not _G.pfUI_Compat114_NoScriptShim then
       local a1, a2, a3, a4, a5, a6, a7, a8, a9 = arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
       this, event = self, ev
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = ...
-      local ok, r1, r2 = pcall(fn, self, ev, ...)
+      local ok, r1, r2 = invoke(fn, self, ev, ...)
       this, event = s0, s1
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = a1, a2, a3, a4, a5, a6, a7, a8, a9
       if not ok then error(r1, 0) end
@@ -161,7 +173,7 @@ if not _G.pfUI_Compat114_NoScriptShim then
       local a1, a2, a3, a4, a5, a6, a7, a8, a9 = arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
       this = self
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = ...
-      local ok, r1, r2 = pcall(fn, self, ...)
+      local ok, r1, r2 = invoke(fn, self, ...)
       this = s0
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = a1, a2, a3, a4, a5, a6, a7, a8, a9
       if not ok then error(r1, 0) end
@@ -233,6 +245,10 @@ if not _G.pfUI_Compat114_NoScriptShim then
   end
   compat.ShimFrame = shim
 
+  -- pfScript(name, fn): the handler with this/event/arg1..9 set while it runs. pfUI passes every
+  -- handler through it at the call site (tools/wrapscripts.py), so Blizzard frames are never patched.
+  compat.WrapScript = function(name, fn) return wrap(name, fn) end
+
   -- pfUI.env.CreateFrame
   compat.CreateFrame = function(...)
     -- the retail dropdown widget is built by compat/menu114.lua
@@ -268,29 +284,9 @@ if not _G.pfUI_Compat114_NoScriptShim then
     return f
   end
 
-  -- existing, unprotected Blizzard frames pfUI hooks by global name
-  local function scan(force)
-    for _, v in pairs(_G) do
-      pcall(function()
-        if force and shimmed[v] then
-          if compat.onShim then compat.onShim(v) end
-        elseif type(v) == "table" and not shimmed[v] and v.GetObjectType and v.SetScript then
-          local prot = v.IsProtected and v:IsProtected()
-          local forb = v.IsForbidden and v:IsForbidden()
-          if not prot and not forb then shim(v) end
-        end
-      end)
-    end
-  end
-  compat.ScanFrames = scan
-  scan()
-  pcall(function()
-    local lf = CreateFrame("Frame")
-    lf:RegisterEvent("ADDON_LOADED")
-    lf:SetScript("OnEvent", function(_, _, name)
-      if type(name) == "string" and name:find("^Blizzard_") then scan() end
-    end)
-  end)
+  -- Blizzard frames are left alone: writing SetScript/HookScript/RegisterEvent onto them made
+  -- Blizzard's own calls run addon code (taint). pfUI wraps its handlers with pfScript instead.
+  compat.ScanFrames = function() end
 
   local types = {
     "Frame", "Button", "CheckButton", "StatusBar", "Slider", "EditBox",
@@ -623,7 +619,8 @@ do
   fill(CS, "CastingInfo", _G.CastingInfo or function() return UnitCastingInfo("player") end)
 
   fill(CS, "IsNextMeleeSpell", function() return false end)
-  fill(CS, "GetSpellEffectInfo", function() return nil end)
+  -- (no GetSpellEffectInfo stub: a nil-returning one hid the totem bar; totems.lua reads the
+  -- spellbook the 1.14 way instead)
   fill(CS, "GetSpellReagents", function() return nil end)
 end
 

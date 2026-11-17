@@ -8,28 +8,36 @@ pfUI:RegisterModule("chat", function ()
   -- that isn't tabbed while the interface is hidden. With this hook we prevent the original
   -- 'FloatingChatFrame_Update' function from being called during that time.
 
-  local HookFloatingChatFrame_Update = _G.FloatingChatFrame_Update
-  _G.FloatingChatFrame_Update = function(id, onUpdateEvent)
-    if not UIParent:IsShown() then return end
-    HookFloatingChatFrame_Update(id, onUpdateEvent)
-  end
+  -- 1.14: FloatingChatFrame_Update / CHAT_FONT_HEIGHTS belong to Blizzard's chat code (FCF);
+  -- replacing them taints chat, so they stay untouched there. Not verified in game: whether
+  -- 1.14's GetChatWindowInfo still reports undocked windows as hidden during Alt+Z.
+  if not pfUI_Compat114 then
+    local HookFloatingChatFrame_Update = _G.FloatingChatFrame_Update
+    _G.FloatingChatFrame_Update = function(id, onUpdateEvent)
+      if not UIParent:IsShown() then return end
+      HookFloatingChatFrame_Update(id, onUpdateEvent)
+    end
 
-  _G.CHAT_FONT_HEIGHTS = { 8, 10, 12, 14, 16, 18, 20 }
+    _G.CHAT_FONT_HEIGHTS = { 8, 10, 12, 14, 16, 18, 20 }
+  end
 
   -- add dropdown menu button to ignore player
-  UnitPopupButtons["IGNORE_PLAYER"] = { text = IGNORE_PLAYER, dist = 0 }
-  for index,value in ipairs(UnitPopupMenus["FRIEND"]) do
-    if value == "GUILD_LEAVE" then
-      table.insert(UnitPopupMenus["FRIEND"], index+1, "IGNORE_PLAYER")
+  -- (1.14: native, the FRIEND menu has IGNORE; editing UnitPopupMenus would taint the unit menus)
+  if not pfUI_Compat114 then
+    UnitPopupButtons["IGNORE_PLAYER"] = { text = IGNORE_PLAYER, dist = 0 }
+    for index,value in ipairs(UnitPopupMenus["FRIEND"]) do
+      if value == "GUILD_LEAVE" then
+        table.insert(UnitPopupMenus["FRIEND"], index+1, "IGNORE_PLAYER")
+      end
     end
-  end
 
-  hooksecurefunc("UnitPopup_OnClick", function(self)
-    if this.value == "IGNORE_PLAYER" then
-      local menu = GetDropDownInitMenu()
-      if menu and menu.name then AddIgnore(menu.name) end
-    end
-  end)
+    hooksecurefunc("UnitPopup_OnClick", function(self)
+      if this.value == "IGNORE_PLAYER" then
+        local menu = GetDropDownInitMenu()
+        if menu and menu.name then AddIgnore(menu.name) end
+      end
+    end)
+  end
 
   -- [ Chat Panel Colors ]
   -- The panels normally inherit pfUI's global appearance theme; custom colors let chat
@@ -59,7 +67,7 @@ pfUI:RegisterModule("chat", function ()
   pfUI.chat.left:SetWidth(C.chat.left.width)
   pfUI.chat.left:SetHeight(C.chat.left.height)
   pfUI.chat.left:SetPoint("BOTTOMLEFT", 2*default_border,2*default_border)
-  pfUI.chat.left:SetScript("OnShow", function() pfUI.chat:RefreshChat() end)
+  pfUI.chat.left:SetScript("OnShow", pfScript("OnShow", function() pfUI.chat:RefreshChat() end))
   UpdateMovable(pfUI.chat.left)
   ApplyPanelColors(pfUI.chat.left)
   if C.chat.global.frameshadow == "1" then
@@ -163,7 +171,7 @@ pfUI:RegisterModule("chat", function ()
   pfUI.chat.right:SetWidth(C.chat.right.width)
   pfUI.chat.right:SetHeight(C.chat.right.height)
   pfUI.chat.right:SetPoint("BOTTOMRIGHT", -2*default_border,2*default_border)
-  pfUI.chat.right:SetScript("OnShow", function() pfUI.chat:RefreshChat() end)
+  pfUI.chat.right:SetScript("OnShow", pfScript("OnShow", function() pfUI.chat:RefreshChat() end))
   UpdateMovable(pfUI.chat.right)
   ApplyPanelColors(pfUI.chat.right)
   if C.chat.global.frameshadow == "1" then
@@ -287,8 +295,8 @@ pfUI:RegisterModule("chat", function ()
     end
 
     local hover = EnableHover(chat, docked)
-    hover:SetScript("OnEnter", TabsHover)
-    hover:SetScript("OnLeave", TabsHover)
+    hover:SetScript("OnEnter", pfScript("OnEnter", TabsHover))
+    hover:SetScript("OnLeave", pfScript("OnLeave", TabsHover))
     pfUI.chat:UpdateTabs(chat)
   end
 
@@ -310,7 +318,9 @@ pfUI:RegisterModule("chat", function ()
     CreateBackdrop(VoiceMacroMenu)
 
     -- the combatlog module's quick button bar sits above the docked log
-    local combatlogpanel = (ChatFrame2.CombatLogQuickButtonFrame and ChatFrame2.CombatLogQuickButtonFrame:GetHeight() or 0)
+    -- (1.14: the native Blizzard_CombatLog bar, CombatLogQuickButtonFrame_Custom)
+    local quickbar = ChatFrame2.CombatLogQuickButtonFrame or _G.CombatLogQuickButtonFrame_Custom
+    local combatlogpanel = (quickbar and quickbar:GetHeight() or 0)
 
     for i=1, NUM_CHAT_WINDOWS do
       local frame = _G["ChatFrame"..i]
@@ -330,23 +340,16 @@ pfUI:RegisterModule("chat", function ()
       end
 
 
-      if not frame.pfStartMoving then
-        frame.pfStartMoving = frame.StartMoving
-        frame.StartMoving = function(a1)
-          pfUI.chat.hideLock = true
-          frame.pfStartMoving(a1)
-        end
-      end
+      -- hooks, not replaced methods: FCF moves these frames from Blizzard code
+      Reapply(frame, "StartMoving", function()
+        pfUI.chat.hideLock = true
+      end)
 
-      if not frame.pfStopMovingOrSizing then
-        frame.pfStopMovingOrSizing = frame.StopMovingOrSizing
-        frame.StopMovingOrSizing = function(a1)
-          frame.pfStopMovingOrSizing(a1)
-          -- unlocked first, so the refresh sets the tab bars for the cursor
-          pfUI.chat.hideLock = false
-          pfUI.chat.RefreshChat()
-        end
-      end
+      Reapply(frame, "StopMovingOrSizing", function()
+        -- unlocked first, so the refresh sets the tab bars for the cursor
+        pfUI.chat.hideLock = false
+        pfUI.chat.RefreshChat()
+      end)
 
       if C.chat.global.fadeout == "1" then
         frame:SetFading(true)
@@ -455,7 +458,7 @@ pfUI:RegisterModule("chat", function ()
       if C.chat.global.chatflash == "1" then
         _G["ChatFrame" .. i .. "TabFlash"]:SetAllPoints(_G["ChatFrame" .. i .. "TabText"])
       else
-        _G["ChatFrame" .. i .. "TabFlash"].Show = function() return end
+        HideBlizzard(_G["ChatFrame" .. i .. "TabFlash"])
       end
 
       local class = UnitClassBase("player")
@@ -468,7 +471,7 @@ pfUI:RegisterModule("chat", function ()
       end
 
       frame:EnableMouseWheel(true)
-      frame:SetScript("OnMouseWheel", ChatOnMouseWheel)
+      frame:SetScript("OnMouseWheel", pfScript("OnMouseWheel", ChatOnMouseWheel))
     end
 
 
@@ -579,7 +582,7 @@ pfUI:RegisterModule("chat", function ()
     pfUI.chat:RefreshChat()
   end
 
-  pfUI.chat:SetScript("OnEvent", function()
+  pfUI.chat:SetScript("OnEvent", pfScript("OnEvent", function()
     -- restore legacy chat windows stuck at 0 alpha before anything reads it
     pfUI.chat:MigrateBackgroundAlpha()
 
@@ -592,31 +595,29 @@ pfUI:RegisterModule("chat", function ()
     if C.chat.right.enable == "0" then
       pfUI.chat.right:Hide()
     end
-  end)
+  end))
 
+  -- FCF fades the tabs: their alpha is put back right after (a hook, not a replaced SetAlpha)
   local function SkipFading(self, alpha)
     UIFrameFadeRemoveFrame(self)
     if SELECTED_CHAT_FRAME:GetID() == self:GetID() then
-      self:_SetAlpha(1)
+      self:SetAlpha(1)
     else
-      self:_SetAlpha(0.5)
+      self:SetAlpha(0.5)
     end
   end
 
   for i=1, NUM_CHAT_WINDOWS do
     -- ChatFrame_OnUpdate only blinks the flash of the bottom button hidden
     -- below; the lines fade in the engine's own update
-    _G["ChatFrame" .. i]:SetScript("OnUpdate", nil)
+    -- (1.14: left alone, Blizzard's handler stays; the button it blinks is parked below)
+    if not pfUI_Compat114 then _G["ChatFrame" .. i]:SetScript("OnUpdate", nil) end
     -- 1.14 moved the scroll buttons into ChatFrameNButtonFrame
     for _, bname in ipairs({ "UpButton", "DownButton", "BottomButton" }) do
       local b = _G["ChatFrame" .. i .. bname] or _G["ChatFrame" .. i .. "ButtonFrame" .. bname]
-      if b then
-        b:Hide()
-        b.Show = function() return end
-      end
+      if b then HideBlizzard(b) end
     end
-    _G["ChatFrame" .. i .. "Tab"]._SetAlpha = _G["ChatFrame" .. i .. "Tab"].SetAlpha
-    _G["ChatFrame" .. i .. "Tab"].SetAlpha = SkipFading
+    Reapply(_G["ChatFrame" .. i .. "Tab"], "SetAlpha", SkipFading)
   end
 
   pfUI.chat.editbox = CreateFrame("Frame", "pfChatInputBox", UIParent)
@@ -643,7 +644,7 @@ pfUI:RegisterModule("chat", function ()
   local pfChatArrangeFrame = CreateFrame("Frame", "pfChatArrange", UIParent)
   pfChatArrangeFrame:RegisterEvent("CVAR_UPDATE")
   pfChatArrangeFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-  pfChatArrangeFrame:SetScript("OnEvent", function()
+  pfChatArrangeFrame:SetScript("OnEvent", pfScript("OnEvent", function()
     pfUI.chat.editbox:ClearAllPoints()
 
     local anchor = pfUI.chat.left
@@ -663,7 +664,7 @@ pfUI:RegisterModule("chat", function ()
     end
 
     UpdateMovable(pfUI.chat.editbox)
-  end)
+  end))
 
 
   -- 1.14's chat code finds its chat frame through the edit box's parent, so the box keeps its
@@ -683,7 +684,7 @@ pfUI:RegisterModule("chat", function ()
 
   -- Safety net for 1.14: runs after Blizzard's own Enter handler. When that handler did not send
   -- (box still open with text), send plain text ourselves and say what state the box was in.
-  ChatFrameEditBox:HookScript("OnEnterPressed", function(self)
+  ChatFrameEditBox:HookScript("OnEnterPressed", pfScript("OnEnterPressed", function(self)
     self = self or this
     local text = self:GetText()
     if not self:IsShown() or not text or text == "" then return end
@@ -704,23 +705,23 @@ pfUI:RegisterModule("chat", function ()
         DEFAULT_CHAT_FRAME:AddMessage("|cffff9900pfUI chat:|r SendChatMessage failed: " .. tostring(err))
       end
     end
-  end)
+  end))
 
   if C.chat.text.mouseover == "1" then
     for i=1, NUM_CHAT_WINDOWS do
       local frame = _G["ChatFrame" .. i]
-      frame:SetScript("OnHyperlinkEnter", function()
+      frame:SetScript("OnHyperlinkEnter", pfScript("OnHyperlinkEnter", function()
         local _, _, linktype = string.find(arg1, "^(.-):(.+)$")
         if linktype == "item" then
           GameTooltip:SetOwner(this, "ANCHOR_CURSOR")
           GameTooltip:SetHyperlink(arg1)
           GameTooltip:Show()
         end
-      end)
+      end))
 
-      frame:SetScript("OnHyperlinkLeave", function()
+      frame:SetScript("OnHyperlinkLeave", pfScript("OnHyperlinkLeave", function()
         GameTooltip:Hide()
-      end)
+      end))
     end
   end
 
@@ -739,6 +740,52 @@ pfUI:RegisterModule("chat", function ()
 
   -- shorten chat channel indicators
   local default = " " .. "%s" .. "|r:" .. "\32"
+
+  -- 1.14: the CHAT_*_GET strings belong to Blizzard's chat code and stay untouched (writing
+  -- them taints it). The same short tags are put into each line by AddMessage below instead.
+  -- [chat group of the sender link] = { { Blizzard string, pfUI tag }, ... }, most specific first
+  local shorttags = {
+    SAY = { { "CHAT_SAY_GET", left .. "S" .. right .. " " } },
+    YELL = { { "CHAT_YELL_GET", left .. "Y" .. right .. " " } },
+    GUILD = { { "CHAT_GUILD_GET", left .. "G" .. right .. " " } },
+    OFFICER = { { "CHAT_OFFICER_GET", left .. "O" .. right .. " " } },
+    PARTY = { { "CHAT_PARTY_LEADER_GET", left .. "P" .. right .. " " }, { "CHAT_PARTY_GET", left .. "P" .. right .. " " } },
+    RAID = { { "CHAT_RAID_LEADER_GET", left .. "RL" .. right .. " " }, { "CHAT_RAID_GET", left .. "R" .. right .. " " } },
+    RAID_WARNING = { { "CHAT_RAID_WARNING_GET", left .. "RW" .. right .. " " } },
+    INSTANCE_CHAT = { { "CHAT_INSTANCE_CHAT_LEADER_GET", left .. "BL" .. right .. " " }, { "CHAT_INSTANCE_CHAT_GET", left .. "BG" .. right .. " " } },
+    BATTLEGROUND = { { "CHAT_BATTLEGROUND_LEADER_GET", left .. "BL" .. right .. " " }, { "CHAT_BATTLEGROUND_GET", left .. "BG" .. right .. " " } },
+  }
+  if C.chat.global.whispermod == "1" then
+    shorttags.WHISPER = { { "CHAT_WHISPER_INFORM_GET", "[W] " }, { "CHAT_WHISPER_GET", wcol .. "[W] " } }
+  end
+  for _, list in pairs(shorttags) do
+    for _, entry in ipairs(list) do
+      local fmt = _G[entry[1]]
+      if type(fmt) == "string" then
+        entry.prefix, entry.suffix = fmt:match("^(.-)%%s(.*)$")
+      end
+    end
+  end
+
+  -- [ ShortenChannelTag ]
+  -- 1.14: rewrites "[Guild] Name: " (Blizzard's string around the sender link) into pfUI's
+  -- short tag. The sender link carries the chat group: |Hplayer:name:lineID:group:target|h
+  local function ShortenChannelTag(text, group)
+    local list = group and shorttags[group]
+    if not list then return text end
+    local _, linkEnd = text:find("|Hplayer:[^|]*|h.-|h")
+    if not linkEnd then return text end
+    for _, entry in ipairs(list) do
+      local prefix, suffix = entry.prefix, entry.suffix
+      if prefix and text:sub(1, #prefix) == prefix and text:sub(linkEnd + 1, linkEnd + #suffix) == suffix then
+        return entry[2] .. text:sub(#prefix + 1, linkEnd) .. "|r: " .. text:sub(linkEnd + #suffix + 1)
+      end
+    end
+    return text
+  end
+  pfUI.chat.ShortenChannelTag = ShortenChannelTag
+
+  if not pfUI_Compat114 then
   _G.CHAT_CHANNEL_GET = "%s" .. "|r:" .. "\32"
   _G.CHAT_GUILD_GET = left .. "G" .. right .. default
   _G.CHAT_OFFICER_GET = left .. "O" .. right .. default
@@ -754,6 +801,7 @@ pfUI:RegisterModule("chat", function ()
   if C.chat.global.whispermod == "1" then
     _G.CHAT_WHISPER_GET = wcol .. '[W]' .. default
     _G.CHAT_WHISPER_INFORM_GET = '[W]' .. default
+  end
   end
 
   local r,g,b,a = GetStringColor(C.chat.text.timecolor)
@@ -844,6 +892,17 @@ pfUI:RegisterModule("chat", function ()
     -- that don't come from one (system text, addon output, history)
     local event, _, sender, _, _, _, _, _, _, _, _, lineID, guid = GetChatEvent()
 
+    -- 1.14 has no GetCurrentChatEvent: the sender link names the sender, line and chat group
+    local group
+    if not event then
+      local data = text:match("|Hplayer:([^|]*)|h")
+      if data then
+        local name, id, chatGroup = strsplit(":", data)
+        sender, lineID, group = name, tonumber(id), chatGroup ~= "0" and chatGroup or nil
+        event = group and ("CHAT_MSG_" .. group) or nil
+      end
+    end
+
     -- text emotes all have line 0
     if lineID and lineID ~= 0 and lineID == lastLineID and text == lastText then
       return frame:HookAddMessage(lastResult, ...)
@@ -858,6 +917,11 @@ pfUI:RegisterModule("chat", function ()
       text = gsub(text, "{CLINK:enchant:(%x+):([%d-]-):([^}]-)}", "|c%1|Henchant:%2|h[%3]|h|r")
       text = gsub(text, "{CLINK:spell:(%x+):([%d-]-):([^}]-)}", "|c%1|Hspell:%2|h[%3]|h|r")
       text = gsub(text, "{CLINK:quest:(%x+):([%d-]-):([%d-]-):([^}]-)}", "|c%1|Hquest:%2:%3|h[%4]|h|r")
+    end
+
+    -- short channel tags (1.14, see ShortenChannelTag)
+    if pfUI_Compat114 and group then
+      text = ShortenChannelTag(text, group)
     end
 
     -- detect urls; every pattern needs a dot between name characters or a "://"
@@ -988,7 +1052,9 @@ pfUI:RegisterModule("chat", function ()
   end
 
   -- create playerlinks on shift-click
-  if C.chat.text.playerlinks == "1" then
+  -- (1.14: SetItemRef is Blizzard's; replacing it taints every chat link. Shift-clicking a name
+  -- there inserts the name into the edit box natively.)
+  if C.chat.text.playerlinks == "1" and not pfUI_Compat114 then
     local pfHookSetItemRef = SetItemRef
     _G.SetItemRef = function(link, text, button)
       if ( strsub(link, 1, 6) == "player" ) then

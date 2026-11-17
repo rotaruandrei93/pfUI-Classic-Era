@@ -34,15 +34,15 @@ pfUI:RegisterModule("hoverbind", function ()
   pfUI.hoverbind.edit.tex = pfUI.hoverbind.edit:CreateTexture("pfKeyBindShade", "BACKGROUND")
   pfUI.hoverbind.edit.tex:SetAllPoints(pfUI.hoverbind.edit)
   pfUI.hoverbind.edit.tex:SetColorTexture(0,0,0,.5)
-  pfUI.hoverbind.edit:SetScript("OnClick", function()
+  pfUI.hoverbind.edit:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.hoverbind:Hide()
-  end)
+  end))
 
-  pfUI.hoverbind:SetScript("OnMouseUp",function(...)
+  pfUI.hoverbind:SetScript("OnMouseUp",pfScript("OnMouseUp", function(...)
     pfUI.hoverbind:Hide()
-  end)
+  end))
 
-  pfUI.hoverbind:SetScript("OnShow", function()
+  pfUI.hoverbind:SetScript("OnShow", pfScript("OnShow", function()
     if pfUI.bars then
       pfUI.bars:UpdateGrid(1)
       pfUI.bars:UpdateGrid(1, "PET")
@@ -56,9 +56,9 @@ pfUI:RegisterModule("hoverbind", function ()
 
     local txt = T["|cff33ffccKeybind Mode|r\nThis mode allows you to bind keyboard shortcuts to your actionbars.\nBy hovering a button with your cursor and pressing a key, the key will be assigned to that button.\nHit Escape on a button to remove bindings.\n\nPress Escape or click on an empty area to leave the keybind mode."]
     CreateInfoBox(txt, 30,  pfUI.hoverbind.edit)
-  end)
+  end))
 
-  pfUI.hoverbind:SetScript("OnHide",function()
+  pfUI.hoverbind:SetScript("OnHide",pfScript("OnHide", function()
     if pfUI.bars then
       pfUI.bars:UpdateGrid(0)
       pfUI.bars:UpdateGrid(0, "PET")
@@ -66,7 +66,7 @@ pfUI:RegisterModule("hoverbind", function ()
     pfUI.hoverbind:HideHoverbindFrames()
     pfUI.hoverbind.edit:Hide()
     pfUI.gui:Show()
-  end)
+  end))
 
   -- the readable name of a binding command: its BINDING_NAME_, or the spell,
   -- item or macro a direct-action command names
@@ -163,11 +163,11 @@ pfUI:RegisterModule("hoverbind", function ()
     frame:SetShown(self:IsShown())
     frame.button = button
 
-    frame:SetScript("OnKeyUp", keyHandler)
-    frame:SetScript("OnMouseUp", mouseHandler)
-    frame:SetScript("OnMouseWheel", wheelHandler)
-    frame:SetScript("OnEnter", HoverEnter)
-    frame:SetScript("OnLeave", HoverLeave)
+    frame:SetScript("OnKeyUp", pfScript("OnKeyUp", keyHandler))
+    frame:SetScript("OnMouseUp", pfScript("OnMouseUp", mouseHandler))
+    frame:SetScript("OnMouseWheel", pfScript("OnMouseWheel", wheelHandler))
+    frame:SetScript("OnEnter", pfScript("OnEnter", HoverEnter))
+    frame:SetScript("OnLeave", pfScript("OnLeave", HoverLeave))
 
     table.insert(self.frames, frame)
   end
@@ -197,8 +197,8 @@ pfUI:RegisterModule("hoverbind", function ()
     end
   end
 
-  pfUI.hoverbind:SetScript("OnEvent",function()
+  pfUI.hoverbind:SetScript("OnEvent",pfScript("OnEvent", function()
     -- disable hoverbind so player gets back control of their keyboard to fight
     pfUI.hoverbind:Hide()
-  end)
+  end))
 end)

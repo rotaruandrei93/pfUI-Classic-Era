@@ -204,13 +204,13 @@ pfUI:RegisterModule("buffwatch", function ()
     frame.stacks:SetJustifyV("CENTER")
 
     frame.parent = parent
-    frame:SetScript("OnShow", StatusBarOnShow)
-    frame:SetScript("OnHide", StatusBarOnHide)
+    frame:SetScript("OnShow", pfScript("OnShow", StatusBarOnShow))
+    frame:SetScript("OnHide", pfScript("OnHide", StatusBarOnHide))
 
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    frame:SetScript("OnClick", StatusBarOnClick)
-    frame:SetScript("OnEnter", StatusBarOnEnter)
-    frame:SetScript("OnLeave", StatusBarOnLeave)
+    frame:SetScript("OnClick", pfScript("OnClick", StatusBarOnClick))
+    frame:SetScript("OnEnter", pfScript("OnEnter", StatusBarOnEnter))
+    frame:SetScript("OnLeave", pfScript("OnLeave", StatusBarOnLeave))
 
     CreateBackdrop(frame)
     CreateBackdropShadow(frame)
@@ -424,7 +424,7 @@ pfUI:RegisterModule("buffwatch", function ()
     frame:RegisterUnitEvent("UNIT_AURA_DELTA", frame.unit)
     frame:RegisterEvent("PLAYER_ENTERING_WORLD")
     if frame.unit == "target" then frame:RegisterEvent("PLAYER_TARGET_CHANGED") end
-    frame:SetScript("OnEvent", frame.Refresh)
+    frame:SetScript("OnEvent", pfScript("OnEvent", frame.Refresh))
     table.insert(watched, frame)
 
     -- the first read waits until the caller has configured the frame

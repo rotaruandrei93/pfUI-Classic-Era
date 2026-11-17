@@ -64,7 +64,7 @@ pfUI:RegisterModule("panel", function()
       widget.timerFrame.text:SetFontObject(GameFontWhite)
       widget.timerFrame.text:SetFont(font, font_size, "OUTLINE")
       widget.timerFrame.text:SetAllPoints(widget.timerFrame)
-      widget.timerFrame:SetScript("OnUpdate", function()
+      widget.timerFrame:SetScript("OnUpdate", pfScript("OnUpdate", function()
           if not widget.timerFrame.Snapshot then widget.timerFrame.Snapshot = GetTime() end
           widget.timerFrame.curTime = SecondsToTime(floor(GetTime() - widget.timerFrame.Snapshot))
           if widget.timerFrame.curTime ~= "" then
@@ -72,14 +72,14 @@ pfUI:RegisterModule("panel", function()
           else
             widget.timerFrame.text:SetText("|cffff3333 --- " .. T["NEW TIMER"] .. " ---")
           end
-        end)
+        end))
 
       -- Combat Timer
       widget.combat = CreateFrame("Frame", "pfUICombatTimer", UIParent)
       widget.combat:RegisterEvent("PLAYER_ENTERING_WORLD")
       widget.combat:RegisterEvent("PLAYER_REGEN_ENABLED")
       widget.combat:RegisterEvent("PLAYER_REGEN_DISABLED")
-      widget.combat:SetScript("OnEvent", function()
+      widget.combat:SetScript("OnEvent", pfScript("OnEvent", function()
         if event == "PLAYER_REGEN_DISABLED" then
           if UnitAffectingCombat("player") and not this.combat then
             this.combat = GetTime()
@@ -95,7 +95,7 @@ pfUI:RegisterModule("panel", function()
         elseif event == "PLAYER_ENTERING_WORLD" then
           pfUI.panel:OutputPanel("combat", COMBAT_LABEL .. ": " .. NOT_APPLICABLE)
         end
-      end)
+      end))
       C_Timer.NewTicker(1, function()
         if widget.combat.combat then
           pfUI.panel:OutputPanel("combat", "|cffffaaaa" .. SecondsToTime(ceil(GetTime() - widget.combat.combat)))
@@ -208,7 +208,7 @@ pfUI:RegisterModule("panel", function()
       local curexp, difexp, maxexp, remexp, oldexp, remstring
       widget:RegisterEvent("PLAYER_ENTERING_WORLD")
       widget:RegisterEvent("PLAYER_XP_UPDATE")
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         if UnitLevel("player") < _G.MAX_PLAYER_LEVEL then
           curexp = UnitXP("player")
           if oldexp ~= nil then
@@ -235,14 +235,14 @@ pfUI:RegisterModule("panel", function()
         else
           pfUI.panel:OutputPanel("exp", T["Exp"] .. ": " .. NOT_APPLICABLE)
         end
-      end)
+      end))
     end
 
     do -- Bagspace
       local widget = CreateFrame("Frame", "pfPanelWidgetBag", UIParent)
       widget:RegisterEvent("PLAYER_ENTERING_WORLD")
       widget:RegisterEvent("BAG_UPDATE_DELAYED")
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         local maxslots = 0
         local usedslots = 0
 
@@ -260,7 +260,7 @@ pfUI:RegisterModule("panel", function()
         end
         local freeslots = maxslots - usedslots
         pfUI.panel:OutputPanel("bagspace", freeslots .. " (" .. usedslots .. "/" .. maxslots .. ")", nil, OpenAllBags)
-      end)
+      end))
     end
 
     do -- Gold
@@ -314,7 +314,7 @@ pfUI:RegisterModule("panel", function()
         GameTooltip:AddLine(T["Shift-Click to reset all money totals"], .5, .5, .5, 1)
         GameTooltip:Show()
       end
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         local realm = GetRealmName()
         local unit  = UnitName("player")
         local money = GetMoney()
@@ -327,7 +327,7 @@ pfUI:RegisterModule("panel", function()
         pfUI_cache["gold"][realm][unit] = money
 
         pfUI.panel:OutputPanel("gold", goldstr, widget.Tooltip, widget.Click)
-      end)
+      end))
     end
 
     do -- Friends
@@ -358,10 +358,10 @@ pfUI:RegisterModule("panel", function()
         GameTooltip:Show()
       end
       widget.Click = function() ToggleFriendsFrame(1) end
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         local online = C_FriendList.GetNumOnlineFriends()
         pfUI.panel:OutputPanel("friends", FRIENDS .. ": " .. online, widget.Tooltip, widget.Click)
-      end)
+      end))
     end
 
     do -- Guild
@@ -422,7 +422,7 @@ pfUI:RegisterModule("panel", function()
         GameTooltip:Show()
       end
       widget.Click = function() ToggleFriendsFrame(3) end
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         if IsInGuild() then
           local count = 0
           for i = 1, GetNumGuildMembers() do
@@ -434,7 +434,7 @@ pfUI:RegisterModule("panel", function()
         else
           pfUI.panel:OutputPanel("guild", GUILD .. ": " .. NOT_APPLICABLE, widget.Tooltip, widget.Click)
         end
-      end)
+      end))
 
       C_Timer.NewTicker(60, function()
         if IsInGuild() then GuildRoster() end
@@ -484,7 +484,7 @@ pfUI:RegisterModule("panel", function()
           GameTooltip:Show()
         end
       end
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         local totalCurr, totalMax = 0, 0
         for id = INVSLOT_FIRST_EQUIPPED, INVSLOT_LAST_EQUIPPED do
           local cur, max = GetInventoryItemDurability(id)
@@ -496,7 +496,7 @@ pfUI:RegisterModule("panel", function()
         local armorPercent = totalMax > 0 and floor(totalCurr / totalMax * 100) or 100
 
         pfUI.panel:OutputPanel("durability", armorPercent .. "% " .. ARMOR, widget.Tooltip, widget.Click)
-      end)
+      end))
     end
 
     do -- Zone
@@ -522,9 +522,9 @@ pfUI:RegisterModule("panel", function()
       widget.Click = function()
         WorldMapFrame:SetShown(not WorldMapFrame:IsShown())
       end
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         pfUI.panel:OutputPanel("zone", GetMinimapZoneText(), widget.Tooltip, widget.Click)
-      end)
+      end))
     end
 
     do -- Ammo
@@ -542,13 +542,13 @@ pfUI:RegisterModule("panel", function()
           GameTooltip:Show()
         end
       end
-      widget:SetScript("OnEvent", function()
+      widget:SetScript("OnEvent", pfScript("OnEvent", function()
         if not GetInventoryItemQuality("player", 0) then
           pfUI.panel:OutputPanel("ammo", AMMOSLOT .. ": -")
         else
           pfUI.panel:OutputPanel("ammo", AMMOSLOT .. ": " .. GetInventoryItemCount("player", 0), tooltip)
         end
-      end)
+      end))
     end
 
   
@@ -557,9 +557,9 @@ pfUI:RegisterModule("panel", function()
       local hearth = CreateFrame("Frame", "pfPanelBindLocation", UIParent)
       hearth:RegisterEvent("PLAYER_ENTERING_WORLD")
       hearth:RegisterEvent("HEARTHSTONE_BOUND")
-      hearth:SetScript("OnEvent", function()
+      hearth:SetScript("OnEvent", pfScript("OnEvent", function()
         pfUI.panel:OutputPanel("bindlocation", T["Hearthstone"] .. ": " .. (GetBindLocation() or T["Not Set"]))
-      end)
+      end))
 
       local itemIDs = {
         soulshard = 6265,
@@ -582,9 +582,9 @@ pfUI:RegisterModule("panel", function()
         local widget = CreateFrame("Frame", "pfPanelWidgetSoulshard", UIParent)
         widget:RegisterEvent("PLAYER_ENTERING_WORLD")
         widget:RegisterEvent("BAG_UPDATE_DELAYED")
-        widget:SetScript("OnEvent", function()
+        widget:SetScript("OnEvent", pfScript("OnEvent", function()
             AddItemToPanel("soulshard")
-        end)
+        end))
       end
 
       if class == "ROGUE" then
@@ -592,25 +592,25 @@ pfUI:RegisterModule("panel", function()
         local widget = CreateFrame("Frame", "pfPanelFlashPowder", UIParent)
         widget:RegisterEvent("PLAYER_ENTERING_WORLD")
         widget:RegisterEvent("BAG_UPDATE_DELAYED")
-        widget:SetScript("OnEvent", function()
+        widget:SetScript("OnEvent", pfScript("OnEvent", function()
             AddItemToPanel("flashpowder")
-        end)
+        end))
 
         -- Thistle Tea
         local widget = CreateFrame("Frame", "pfPanelThistleTea", UIParent)
         widget:RegisterEvent("PLAYER_ENTERING_WORLD")
         widget:RegisterEvent("BAG_UPDATE_DELAYED")
-        widget:SetScript("OnEvent", function()
+        widget:SetScript("OnEvent", pfScript("OnEvent", function()
             AddItemToPanel("thistletea")
-        end)
+        end))
 
         -- Blinding Powder
         local widget = CreateFrame("Frame", "pfPanelBlindingPowder", UIParent)
         widget:RegisterEvent("PLAYER_ENTERING_WORLD")
         widget:RegisterEvent("BAG_UPDATE_DELAYED")
-        widget:SetScript("OnEvent", function()
+        widget:SetScript("OnEvent", pfScript("OnEvent", function()
             AddItemToPanel("blindpowder")
-        end)
+        end))
       end
     end
   end
@@ -646,12 +646,12 @@ pfUI:RegisterModule("panel", function()
         frame.text:SetText(value)
         if not frame.initialized or frame.initialized ~= entry then
           if tooltip then
-            frame:SetScript("OnEnter", tooltip)
-            frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+            frame:SetScript("OnEnter", pfScript("OnEnter", tooltip))
+            frame:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
           end
 
           if func then
-            frame:SetScript("OnClick", func)
+            frame:SetScript("OnClick", pfScript("OnClick", func))
           end
           frame.initialized = entry
         end
@@ -725,9 +725,9 @@ pfUI:RegisterModule("panel", function()
 
   UpdateMovable(pfUI.panel.left)
 
-  pfUI.panel.left.hide:SetScript("OnClick", function()
+  pfUI.panel.left.hide:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.chat.left:SetShown(not pfUI.chat.left:IsShown())
-  end)
+  end))
 
   if not pfUI.chat then pfUI.panel.left.hide:Hide() end
 
@@ -762,9 +762,9 @@ pfUI:RegisterModule("panel", function()
 
   UpdateMovable(pfUI.panel.right)
 
-  pfUI.panel.right.hide:SetScript("OnClick", function()
+  pfUI.panel.right.hide:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.chat.right:SetShown(not pfUI.chat.right:IsShown())
-  end)
+  end))
 
   if not pfUI.chat then pfUI.panel.right.hide:Hide() end
 
@@ -845,7 +845,7 @@ pfUI:RegisterModule("panel", function()
 
   pfUI.panel.autohide = CreateFrame("Frame", nil, UIParent)
   pfUI.panel.autohide:RegisterEvent("PLAYER_ENTERING_WORLD")
-  pfUI.panel.autohide:SetScript("OnEvent", function()
+  pfUI.panel.autohide:SetScript("OnEvent", pfScript("OnEvent", function()
     if C.panel.hide_leftchat == "1" then
       EnableAutohide(pfUI.panel.left, 2)
     end
@@ -858,5 +858,5 @@ pfUI:RegisterModule("panel", function()
     if C.panel.hide_microbar == "1" then
       EnableAutohide(pfUI.panel.microbutton, 2)
     end
-  end)
+  end))
 end)

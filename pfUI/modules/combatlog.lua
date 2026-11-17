@@ -1,4 +1,35 @@
 pfUI:RegisterModule("combatlog", function ()
+  if pfUI_Compat114 then
+    -- 1.14 has Classic's combat log natively (Blizzard_CombatLog, loaded with ChatFrame2):
+    -- this module rebuilds it for 1.12 and would replace Blizzard's own functions there.
+    -- Only the native filter bar above the log gets pfUI's look.
+    HookAddonOrVariable("Blizzard_CombatLog", function()
+      local bar = _G.CombatLogQuickButtonFrame_Custom
+      if not bar or bar.pfSkinned then return end
+      bar.pfSkinned = true
+      StripTextures(bar)
+      CreateBackdrop(bar, nil, true)
+      local progress = _G.CombatLogQuickButtonFrame_CustomProgressBar
+      if progress then
+        progress:SetStatusBarTexture(pfUI.media["img:bar"])
+      end
+      local function SkinQuickButtons()
+        for i = 1, 20 do
+          local b = _G["CombatLogQuickButtonFrameButton" .. i]
+          if not b then break end
+          local fs = b:GetFontString()
+          if fs then fs:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE") end
+        end
+      end
+      if Blizzard_CombatLog_Update_QuickButtons then
+        hooksecurefunc("Blizzard_CombatLog_Update_QuickButtons", SkinQuickButtons)
+      end
+      SkinQuickButtons()
+      if pfUI.chat and pfUI.chat.RefreshChat then pfUI.chat:RefreshChat() end
+    end)
+    return
+  end
+
   -- Classic Era's Blizzard_CombatLog in ChatFrame2. ClassicAPI runs the
   -- engine: COMBAT_LOG_EVENT, CombatLogAddFilter, and the kept entries that
   -- the log refills itself from when its filter changes.
@@ -664,7 +695,7 @@ pfUI:RegisterModule("combatlog", function ()
 
     -- Enable the distributed frame
     CombatLogUpdateFrame.refiltering = true;
-    CombatLogUpdateFrame:SetScript("OnUpdate", Blizzard_CombatLog_RefilterUpdate)
+    CombatLogUpdateFrame:SetScript("OnUpdate", pfScript("OnUpdate", Blizzard_CombatLog_RefilterUpdate))
 
     Blizzard_CombatLog_RefilterUpdate()
   end
@@ -2487,20 +2518,20 @@ pfUI:RegisterModule("combatlog", function ()
     button:SetHeight(20)
     button:SetNormalFontObject(GameFontDisable)
     button:SetHighlightFontObject(GameFontHighlight)
-    button:SetScript("OnClick", function(self)
+    button:SetScript("OnClick", pfScript("OnClick", function(self)
       Blizzard_CombatLog_QuickButton_OnClick(self:GetID())
       PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
-    end)
-    button:SetScript("OnEnter", function(self)
+    end))
+    button:SetScript("OnEnter", pfScript("OnEnter", function(self)
       if self.tooltip then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, 1)
         GameTooltip:Show()
       end
-    end)
-    button:SetScript("OnLeave", function()
+    end))
+    button:SetScript("OnLeave", pfScript("OnLeave", function()
       GameTooltip:Hide()
-    end)
+    end))
     return button
   end
 
@@ -2687,8 +2718,8 @@ pfUI:RegisterModule("combatlog", function ()
   CombatLogQuickButtonFrame:SetHeight(24)
   CombatLogQuickButtonFrame:SetPoint("BOTTOMLEFT", COMBATLOG, "TOPLEFT")
   CombatLogQuickButtonFrame:SetPoint("BOTTOMRIGHT", COMBATLOG, "TOPRIGHT")
-  CombatLogQuickButtonFrame:SetScript("OnShow", Blizzard_CombatLog_Update_QuickButtons)
-  CombatLogQuickButtonFrame:SetScript("OnSizeChanged", Blizzard_CombatLog_Update_QuickButtons)
+  CombatLogQuickButtonFrame:SetScript("OnShow", pfScript("OnShow", Blizzard_CombatLog_Update_QuickButtons))
+  CombatLogQuickButtonFrame:SetScript("OnSizeChanged", pfScript("OnSizeChanged", Blizzard_CombatLog_Update_QuickButtons))
   -- chat.lua makes room for the bar above the docked log, and passes the
   -- log's lines through unparsed (it sets pfCombatLog again on each refresh)
   COMBATLOG.CombatLogQuickButtonFrame = CombatLogQuickButtonFrame
@@ -2726,17 +2757,17 @@ pfUI:RegisterModule("combatlog", function ()
   filterButton:SetNormalTexture("Interface\\MainMenuBar\\UI-MainMenu-ScrollDownButton-Up")
   filterButton:SetPushedTexture("Interface\\MainMenuBar\\UI-MainMenu-ScrollDownButton-Down")
   filterButton:SetHighlightTexture("Interface\\MainMenuBar\\UI-MainMenu-ScrollDownButton-Highlight", "ADD")
-  filterButton:SetScript("OnMouseDown", function(self)
+  filterButton:SetScript("OnMouseDown", pfScript("OnMouseDown", function(self)
     CreateCombatLogContextMenu(self, Blizzard_CombatLog_CreateFilterMenu())
-  end)
-  filterButton:SetScript("OnEnter", function(self)
+  end))
+  filterButton:SetScript("OnEnter", pfScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(ADDITIONAL_FILTERS, 1, 1, 1)
     GameTooltip:Show()
-  end)
-  filterButton:SetScript("OnLeave", function()
+  end))
+  filterButton:SetScript("OnLeave", pfScript("OnLeave", function()
     GameTooltip:Hide()
-  end)
+  end))
   CombatLogQuickButtonFrame.AdditionalFilterButton = filterButton
 
   -- The 1.12 text log's events keep firing for whatever else reads them, but
@@ -2757,10 +2788,10 @@ pfUI:RegisterModule("combatlog", function ()
   end
 
   local OnEvent = COMBATLOG:GetScript("OnEvent")
-  COMBATLOG:SetScript("OnEvent", function(self, event, ...)
+  COMBATLOG:SetScript("OnEvent", pfScript("OnEvent", function(self, event, ...)
     if replaced[event] then return end
     return OnEvent(self, event, ...)
-  end)
+  end))
 
   -- What the settings window (modules/combatlog_config.lua) works on. It is
   -- built the first time it opens.
@@ -2802,14 +2833,14 @@ pfUI:RegisterModule("combatlog", function ()
   -- Unlike Blizzard's, the log keeps taking events while another tab is
   -- selected, so switching back to it shows what happened meanwhile instead
   -- of rebuilding it from the kept entries (which only reach back 300s).
-  CombatLogUpdateFrame:SetScript("OnEvent", function(self, event)
+  CombatLogUpdateFrame:SetScript("OnEvent", pfScript("OnEvent", function(self, event)
     if event == "COMBAT_LOG_EVENT" then
       CombatLog_AddEvent(CombatLogGetCurrentEventInfo())
     else
       -- quick buttons show by solo, party or raid
       Blizzard_CombatLog_Update_QuickButtons()
     end
-  end)
+  end))
   CombatLogUpdateFrame:RegisterEvent("COMBAT_LOG_EVENT")
   CombatLogUpdateFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
   CombatLogUpdateFrame:RegisterEvent("RAID_ROSTER_UPDATE")

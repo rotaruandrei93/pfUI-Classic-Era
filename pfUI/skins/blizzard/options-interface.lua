@@ -61,7 +61,7 @@ pfUI:RegisterSkin("Options - Interface", function ()
       SkinCollapseButton(toggle)
       toggle:SetPushedTexture("")
       toggle:SetHighlightTexture("")
-      toggle.SetPushedTexture = nop
+      Reapply(toggle, "SetPushedTexture", function(self) KillTexture(self:GetPushedTexture()) end)
     end
 
     local i = 1
@@ -112,16 +112,16 @@ pfUI:RegisterSkin("Options - Interface", function ()
     if row.skinned or not row.Toggle then return end
     row.skinned = true
 
-    row.Texture.SetTexture = function(self)
+    Reapply(row.Texture, "SetTexture", function(self)
       self:SetColorTexture(cr, cg, cb, .25)
-    end
+    end)
 
     SkinCollapseButton(row.Toggle)
     row.Toggle.icon:ClearAllPoints()
     row.Toggle.icon:SetPoint("CENTER", 0, 0)
     row.Toggle:SetPushedTexture("")
     row.Toggle:SetHighlightTexture("")
-    row.Toggle.SetPushedTexture = nop
+    Reapply(row.Toggle, "SetPushedTexture", function(self) KillTexture(self:GetPushedTexture()) end)
   end
 
   local panel = SettingsPanel

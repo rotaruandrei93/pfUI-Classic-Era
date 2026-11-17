@@ -138,15 +138,21 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
 
           -- material backgrounds are redirected to the one texture behind the text
           local topleft = G(pname.."MaterialTopLeft")
-          if topleft then
-            topleft.SetTexture = function(self, texture) bg:SetTexture(texture) end
-            topleft.Hide = function() bg:SetTexture("Interface\\Stationery\\StationeryTest1") end
+          -- follows Blizzard's material changes through hooks (replaced methods would taint
+          -- the quest code): its file goes to bg, the corners themselves stay invisible
+          if topleft and topleft.SetTexture then
+            Reapply(topleft, "SetTexture", function(self, texture)
+              if texture then bg:SetTexture(texture) end
+              self:SetAlpha(0)
+            end)
+            Reapply(topleft, "Hide", function()
+              bg:SetTexture("Interface\\Stationery\\StationeryTest1")
+            end)
           end
 
           for _, corner in pairs({ "TopLeft", "TopRight", "BotLeft", "BotRight" }) do
             local material = G(pname.."Material"..corner)
-            if material then
-              material.Show = function() return end
+            if material and material.SetAlpha then
               material:SetAlpha(0)
             end
           end

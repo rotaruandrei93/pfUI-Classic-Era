@@ -61,7 +61,7 @@ libpredict:RegisterEvent("CHAT_MSG_ADDON")
 libpredict:RegisterEvent("PLAYER_TARGET_CHANGED")
 libpredict:RegisterEvent("PLAYER_LOGOUT")
 
-libpredict:SetScript("OnEvent", function()
+libpredict:SetScript("OnEvent", pfScript("OnEvent", function()
   -- Handle shutdown to prevent crash 132
   if event == "PLAYER_LOGOUT" then
     this:UnregisterAllEvents()
@@ -72,7 +72,7 @@ libpredict:SetScript("OnEvent", function()
   if event == "CHAT_MSG_ADDON" and arg1 == "HealComm" then
     this:ParseChatMessage(arg4, arg2)
   end
-end)
+end))
 
 -- GUID->Name cache for dead players (UnitExists/UnitGUID return nil for corpses)
 local guidNameCache = {}  -- [guid] = name
@@ -137,11 +137,11 @@ end
 libpredict:RegisterEvent("PLAYER_ENTERING_WORLD")
 libpredict:RegisterEvent("RAID_ROSTER_UPDATE")
 libpredict:RegisterEvent("PARTY_MEMBERS_CHANGED")
-libpredict:HookScript("OnEvent", function()
+libpredict:HookScript("OnEvent", pfScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" or event == "RAID_ROSTER_UPDATE" or event == "PARTY_MEMBERS_CHANGED" then
     cacheRaidNames()
   end
-end)
+end))
 
 -- Own cast-time spell started (heals + rez)
 local function OnOwnCastStart(spellId, castGUID)
@@ -610,7 +610,7 @@ resetcache:RegisterEvent("PLAYER_ENTERING_WORLD")
 resetcache:RegisterEvent("LEARNED_SPELL_IN_TAB")
 resetcache:RegisterEvent("CHARACTER_POINTS_CHANGED")
 resetcache:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-resetcache:SetScript("OnEvent", function()
+resetcache:SetScript("OnEvent", pfScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then
     -- load and initialize previous caches of spell amounts
     pfUI_cache["prediction"] = pfUI_cache["prediction"] or {}
@@ -646,7 +646,7 @@ resetcache:SetScript("OnEvent", function()
     -- flag for reset
     cache[k][2] = true
   end
-end)
+end))
 
 local function UpdateCache(spell, heal, crit)
   local heal = heal and tonumber(heal)
@@ -978,7 +978,7 @@ end
 
 local lastOtherCast = {}  -- [event] = castGUID of the last other-unit event handled
 
-libpredict.sender:SetScript("OnEvent", function()
+libpredict.sender:SetScript("OnEvent", pfScript("OnEvent", function()
   if event == "COMBAT_LOG_EVENT_UNFILTERED" then
     if arg2 == "SPELL_HEAL" then OnHeal()
     elseif arg2 == "SPELL_RESURRECT" then OnResurrect() end
@@ -1026,7 +1026,7 @@ libpredict.sender:SetScript("OnEvent", function()
   elseif event == "UNIT_SPELLCAST_INTERRUPTED" then
     OnOtherCastInterrupted(unit)
   end
-end)
+end))
 
 function libpredict:GetHotDuration(unit, spell)
   if unit == UNKNOWNOBJECT or unit == UKNOWNBEING then return end

@@ -31,31 +31,26 @@ pfUI:RegisterSkin("Books", function ()
   bg:SetTexture("Interface\\Stationery\\StationeryTest1")
 
   -- assign material backgrounds to the default one
-  ItemTextMaterialTopLeft.SetTexture = function(self, texture)
-    bg:SetTexture(texture)
-  end
+  -- (hooks: replaced SetTexture/Show/Hide would taint the item text code)
+  Reapply(ItemTextMaterialTopLeft, "SetTexture", function(self, texture)
+    if texture then bg:SetTexture(texture) end
+  end)
 
-  ItemTextMaterialTopLeft.Hide = function()
+  Reapply(ItemTextMaterialTopLeft, "Hide", function()
     bg:SetTexture("Interface\\Stationery\\StationeryTest1")
-  end
+  end)
 
-  -- disable meterial backgrounds
-  ItemTextMaterialTopLeft.Show = function() return end
-  ItemTextMaterialTopRight.Show = function() return end
-  ItemTextMaterialBotLeft.Show = function() return end
-  ItemTextMaterialBotRight.Show = function() return end
-  ItemTextMaterialTopLeft:Hide()
-  ItemTextMaterialTopRight:Hide()
-  ItemTextMaterialBotLeft:Hide()
-  ItemTextMaterialBotRight:Hide()
+  -- disable meterial backgrounds: they stay see-through whatever Blizzard shows
+  for _, corner in pairs({ ItemTextMaterialTopLeft, ItemTextMaterialTopRight, ItemTextMaterialBotLeft, ItemTextMaterialBotRight }) do
+    corner:SetAlpha(0)
+  end
 
   ItemTextCurrentPage:ClearAllPoints()
   ItemTextCurrentPage:SetPoint("TOP", ItemTextScrollFrame, "BOTTOM", 0, -10)
-  local orig_SetText = ItemTextCurrentPage.SetText
-  ItemTextCurrentPage.SetText = function(self, text)
-    text = format(PAGE_NUMBER, text)
-    orig_SetText(self, text)
-  end
+  -- "Page 2" instead of "2": rewritten right after Blizzard sets the number
+  Reapply(ItemTextCurrentPage, "SetText", function(self, text)
+    if tonumber(text) then self:SetText(format(PAGE_NUMBER, text)) end
+  end)
 
   ItemTextCurrentPage:SetFontObject("GameFontWhite")
   SkinArrowButton(ItemTextPrevPageButton, "left", 18)
@@ -65,10 +60,16 @@ pfUI:RegisterSkin("Books", function ()
   ItemTextNextPageButton:ClearAllPoints()
   ItemTextNextPageButton:SetPoint("TOPRIGHT", ItemTextScrollFrame, "BOTTOMRIGHT", 0, -6)
 
-  ItemTextNextPageButton.Show = function(self) self:Enable() end
-  ItemTextNextPageButton.Hide = function(self) self:Disable() end
-  ItemTextPrevPageButton.Show = function(self) self:Enable() end
-  ItemTextPrevPageButton.Hide = function(self) self:Disable() end
+  -- page and scroll buttons stay visible and are only greyed out when Blizzard would hide them.
+  -- Hooks (Reapply), not replaced Show/Hide methods: those would taint the item text code.
+  local function KeepShown(btn, onShow, onHide)
+    Reapply(btn, "Show", function(self) if onShow then onShow(self) end end)
+    Reapply(btn, "Hide", function(self) self:Show(); if onHide then onHide(self) end end)
+  end
+  local function enable(self) self:Enable() end
+  local function disable(self) self:Disable() end
+  KeepShown(ItemTextNextPageButton, enable, disable)
+  KeepShown(ItemTextPrevPageButton, enable, disable)
 
   do -- do not hide the scrollbar
     ItemTextScrollFrame:Show()
@@ -76,17 +77,16 @@ pfUI:RegisterSkin("Books", function ()
     ItemTextScrollFrameScrollBarScrollUpButton:Show()
     ItemTextScrollFrameScrollBarScrollDownButton:Show()
 
-    ItemTextScrollFrame.Show = nop
-    ItemTextScrollFrame.Hide = nop
-    ItemTextScrollFrameScrollBar.Show = function(self) self.thumb:Show() end
-    ItemTextScrollFrameScrollBar.Hide = function(self) self.thumb:Hide() end
-    ItemTextScrollFrameScrollBarScrollUpButton.Show = function(self) if self:GetParent():GetValue() ~= 0 then self:Enable() end end
-    ItemTextScrollFrameScrollBarScrollUpButton.Hide = function(self) self:Disable() end
-    ItemTextScrollFrameScrollBarScrollDownButton.Show = function(self) self:Enable() end
-    ItemTextScrollFrameScrollBarScrollDownButton.Hide = function(self) self:Disable() end
+    KeepShown(ItemTextScrollFrame)
+    KeepShown(ItemTextScrollFrameScrollBar,
+      function(self) if self.thumb then self.thumb:Show() end end,
+      function(self) if self.thumb then self.thumb:Hide() end end)
+    KeepShown(ItemTextScrollFrameScrollBarScrollUpButton,
+      function(self) if self:GetParent():GetValue() ~= 0 then self:Enable() end end, disable)
+    KeepShown(ItemTextScrollFrameScrollBarScrollDownButton, enable, disable)
 
     local first
-    ItemTextFrame:HookScript("OnShow", function()
+    ItemTextFrame:HookScript("OnShow", pfScript("OnShow", function()
       if not first then -- it is necessary to update the scrollbar when you first open the frame
         ItemTextScrollFrameScrollBar:Show()
         ItemTextScrollFrameScrollBar:Hide()
@@ -96,7 +96,7 @@ pfUI:RegisterSkin("Books", function ()
         ItemTextScrollFrameScrollBarScrollDownButton:Hide()
         first = true
       end
-    end)
+    end))
   end
 
   CreateBackdrop(ItemTextStatusBar, nil, true)

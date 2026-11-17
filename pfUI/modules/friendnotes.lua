@@ -4,6 +4,10 @@
 -- friend right-click menu (the "FRIEND" UnitPopup) and shows the note in a
 -- tooltip when you hover a friend in the list.
 pfUI:RegisterModule("friendnotes", function ()
+  -- 1.14: native. The friend menu has Set Note (online and offline), the list shows the note on
+  -- hover. Adding to UnitPopupMenus / replacing UnitPopup_OnClick would taint the unit menus.
+  if pfUI_Compat114 then return end
+
   local EDIT_TOKEN = "PFUI_FRIEND_NOTE"
 
   -- Note editor. In 1.12 StaticPopup, OnAccept runs with `this` = the OK
@@ -86,8 +90,8 @@ pfUI:RegisterModule("friendnotes", function ()
   for i = 1, FRIENDS_TO_DISPLAY do
     local button = _G["FriendsFrameFriendButton"..i]
     if button then
-      button:HookScript("OnEnter", FriendButton_OnEnter)
-      button:HookScript("OnLeave", GameTooltip_Hide)
+      button:HookScript("OnEnter", pfScript("OnEnter", FriendButton_OnEnter))
+      button:HookScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
     end
   end
 end)

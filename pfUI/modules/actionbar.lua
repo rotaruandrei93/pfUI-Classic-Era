@@ -48,15 +48,19 @@ pfUI:RegisterModule("actionbar", function ()
   pfUI.events:RegisterFrameEventAndCallback("MODIFIER_STATE_CHANGED", AssumeButtonDrag)
 
   -- hide blizzard bars
-  -- 1.14 shows its bars again from its own layout code: park them under a hidden frame as well
-  local hider = CreateFrame("Frame")
-  hider:Hide()
+  -- 1.14 shows its bars again from its own layout code: they are parked under a hidden frame
+  -- (HideBlizzard) instead of getting an empty Show(), which would taint them
   local function kill(f, killshow)
     if not f then return end
+    if pfUI_Compat114 then
+      if killshow then return HideBlizzard(f) end
+      if f.UnregisterAllEvents then f:UnregisterAllEvents() end
+      if f.Hide then f:Hide() end
+      return
+    end
     if f.Show and killshow then f.Show = function() return end end
     if f.UnregisterAllEvents then f:UnregisterAllEvents() end
     if f.Hide then f:Hide() end
-    if killshow and f.SetParent then pcall(f.SetParent, f, hider) end
   end
 
   kill(MainMenuBar, true)
@@ -64,19 +68,13 @@ pfUI:RegisterModule("actionbar", function ()
   for _, prefix in ipairs({ "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
     "MultiBarLeftButton", "MultiBarRightButton", "BonusActionButton" }) do
     for i = 1, 12 do
-      local b = _G[prefix .. i]
-      if b then
-        b:Hide()
-        if b.UnregisterAllEvents then b:UnregisterAllEvents() end
-        b.Show = function() end
-      end
+      kill(_G[prefix .. i], true)
     end
   end
   -- (the art frame stays: the micro and bag buttons live in it)
   for _, name in ipairs({ "MainMenuBarArtFrameBackground", "MainMenuBarPageNumber",
     "MainMenuBarLeftEndCap", "MainMenuBarRightEndCap" }) do
-    local f = _G[name]
-    if f then kill(f, true) end
+    kill(_G[name], true)
   end
 
   local blizzard_elements = { MultiBarBottomLeft,
@@ -234,8 +232,8 @@ pfUI:RegisterModule("actionbar", function ()
       button.animation:Hide()
       button.icon:Show()
     end
-    group:SetScript("OnFinished", Done)
-    group:SetScript("OnStop", Done)
+    group:SetScript("OnFinished", pfScript("OnFinished", Done))
+    group:SetScript("OnStop", pfScript("OnStop", Done))
 
     return group
   end
@@ -860,7 +858,7 @@ pfUI:RegisterModule("actionbar", function ()
   bars:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
 
   -- refresh actionbar buttons on event
-  bars:SetScript("OnEvent", BarsEvent)
+  bars:SetScript("OnEvent", pfScript("OnEvent", BarsEvent))
 
   -- Secure pager of the main bar: a state driver follows action page, stance / form and the
   -- page modifiers and writes the page to the buttons' "actionpage" attribute. This is the
@@ -892,7 +890,7 @@ pfUI:RegisterModule("actionbar", function ()
         end
       ]])
       -- insecure side: the icons follow the page
-      pager:HookScript("OnAttributeChanged", function(_, name, value)
+      pager:HookScript("OnAttributeChanged", pfScript("OnAttributeChanged", function(_, name, value)
         if name ~= "state-page" then return end
         pfUI.bars.securepage = tonumber(value) or 1
         for i = 1, 12 do
@@ -901,7 +899,7 @@ pfUI:RegisterModule("actionbar", function ()
             QueueSlot(i)
           end
         end
-      end)
+      end))
     end
     local conditions = PagerConditions()
     if pager.conditions ~= conditions then
@@ -921,7 +919,7 @@ pfUI:RegisterModule("actionbar", function ()
       bar.pager:RegisterEvent("PLAYER_ENTERING_WORLD")
       bar.pager:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
       bar.pager:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
-      bar.pager:SetScript("OnEvent", function()
+      bar.pager:SetScript("OnEvent", pfScript("OnEvent", function()
         for i=1, 10 do -- reload pageable bars
           local pageable = C.bars["bar"..i] and C.bars["bar"..i].pageable == "1" and true or nil
           _G.VIEWABLE_ACTION_BAR_PAGES[i] = pageable
@@ -933,7 +931,7 @@ pfUI:RegisterModule("actionbar", function ()
           SetSecureAttrs(bar[i])
           QueueSlot(i)
         end
-      end)
+      end))
     end
   end
 
@@ -983,7 +981,7 @@ pfUI:RegisterModule("actionbar", function ()
       local pagemaster = CreateFrame("Frame", "pfPageMaster", UIParent)
       pagemaster:RegisterEvent("PLAYER_ENTERING_WORLD")
       pagemaster:RegisterEvent("UPDATE_BINDINGS")
-      pagemaster:SetScript("OnEvent", function()
+      pagemaster:SetScript("OnEvent", pfScript("OnEvent", function()
         ClearOverrideBindings(this)
         for i = 1, 12 do
           for _, key in ipairs({ GetBindingKey("ACTIONBUTTON"..i) }) do
@@ -995,7 +993,7 @@ pfUI:RegisterModule("actionbar", function ()
             end
           end
         end
-      end)
+      end))
     end
 
     -- setup page switch frame. `formpaging` is the shared "auto-page is
@@ -1092,7 +1090,7 @@ pfUI:RegisterModule("actionbar", function ()
       SwitchBar(page)
     end
 
-    pageswitch:SetScript("OnEvent", function()
+    pageswitch:SetScript("OnEvent", pfScript("OnEvent", function()
       if event == "PLAYER_LOGOUT" then
         this:UnregisterAllEvents()
         this:SetScript("OnEvent", nil)
@@ -1101,7 +1099,7 @@ pfUI:RegisterModule("actionbar", function ()
 
       UpdateFormPaging()
       UpdatePage()
-    end)
+    end))
 
     pfUI.events:RegisterFrameEventAndCallback("MODIFIER_STATE_CHANGED", UpdatePage)
     pfUI.events:RegisterFrameEventAndCallback("ACTIONBAR_PAGE_CHANGED", UpdatePage)
@@ -1146,16 +1144,16 @@ pfUI:RegisterModule("actionbar", function ()
 
       if bar ~= 11 then
         f:RegisterForDrag("LeftButton", "RightButton")
-        f:SetScript("OnDragStart", ButtonDrag)
-        f:SetScript("OnReceiveDrag", ButtonDragStop)
+        f:SetScript("OnDragStart", pfScript("OnDragStart", ButtonDrag))
+        f:SetScript("OnReceiveDrag", pfScript("OnReceiveDrag", ButtonDragStop))
       end
 
       -- add mouseovers
-      f:SetScript("OnEnter", ButtonEnter)
-      f:SetScript("OnLeave", ButtonLeave)
+      f:SetScript("OnEnter", pfScript("OnEnter", ButtonEnter))
+      f:SetScript("OnLeave", pfScript("OnLeave", ButtonLeave))
 
       -- add click animation handler
-      f:HookScript("OnClick", ButtonAnimate)
+      f:HookScript("OnClick", pfScript("OnClick", ButtonAnimate))
       f.id = id
 
       -- set a static slot
@@ -1368,8 +1366,8 @@ pfUI:RegisterModule("actionbar", function ()
     bars[i]:SetID(i)
     bars[i].count = buttons
     if init then
-      bars[i]:SetScript("OnShow", BarShowHide)
-      if i <= 10 then bars[i]:SetScript("OnHide", BarShowHide) end
+      bars[i]:SetScript("OnShow", pfScript("OnShow", BarShowHide))
+      if i <= 10 then bars[i]:SetScript("OnHide", pfScript("OnHide", BarShowHide)) end
     end
 
     -- apply visible settings
@@ -1383,10 +1381,10 @@ pfUI:RegisterModule("actionbar", function ()
         -- pfActionBar frame refresh its buttons
         if init then
           bars[i]:RegisterEvent("PET_BAR_UPDATE")
-          bars[i]:SetScript("OnEvent", function()
+          bars[i]:SetScript("OnEvent", pfScript("OnEvent", function()
             if InCombatLockdown() then bars_pending[12] = true return end
             this:SetShown(PetHasActionBar() or pfUI.unlock and pfUI.unlock:IsShown())
-          end)
+          end))
           -- a pet that appears or dies mid-fight: the client's state driver may show / hide in combat
           if RegisterStateDriver then RegisterStateDriver(bars[i], "visibility", "[pet] show; hide") end
         end
@@ -1401,7 +1399,7 @@ pfUI:RegisterModule("actionbar", function ()
           bars[i]:RegisterEvent("PLAYER_ENTERING_WORLD")
           bars[i]:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
           bars[i]:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
-          bars[i]:SetScript("OnEvent", function()
+          bars[i]:SetScript("OnEvent", pfScript("OnEvent", function()
             if InCombatLockdown() then bars_pending[11] = true return end
             local count = GetNumShapeshiftForms()
             if count ~= this.lastCount then
@@ -1417,7 +1415,7 @@ pfUI:RegisterModule("actionbar", function ()
               -- create new buttons and refresh layout
               CreateActionBar(11)
             end
-          end)
+          end))
         end
 
       -- regular bars
@@ -1489,24 +1487,24 @@ pfUI:RegisterModule("actionbar", function ()
 
       if init then
         -- make stance bar dodge by default
-        bars[i]:HookScript("OnShow", function()
+        bars[i]:HookScript("OnShow", pfScript("OnShow", function()
           if pfUI.unlock and pfUI.unlock:IsShown() then return end
           if bars[11] and bars[11]:IsShown() then
             bars[11]:ClearAllPoints()
             bars[11]:SetPoint("BOTTOM", bars[12], "TOP", 0, 3*border)
             UpdateMovable(bars[11], true)
           end
-        end)
+        end))
 
         -- restore old stance bar position
-        bars[i]:SetScript("OnHide", function()
+        bars[i]:SetScript("OnHide", pfScript("OnHide", function()
           if pfUI.unlock and pfUI.unlock:IsShown() then return end
           if bars[11] and bars[11]:IsShown() then
             bars[11]:ClearAllPoints()
             bars[11]:SetPoint("BOTTOM", bars[6], "TOP", 0, 3*border)
             UpdateMovable(bars[11], true)
           end
-        end)
+        end))
       end
     else -- others
       bars[i]:SetPoint("TOP", 0, -i*50)
@@ -1604,8 +1602,8 @@ pfUI:RegisterModule("actionbar", function ()
 
   -- update all bars when entering or leaving unlock mode
   if pfUI.unlock then
-    pfUI.unlock:HookScript("OnShow", function() pfUI.bars:UpdateConfig() end)
-    pfUI.unlock:HookScript("OnHide", function() pfUI.bars:UpdateConfig() end)
+    pfUI.unlock:HookScript("OnShow", pfScript("OnShow", function() pfUI.bars:UpdateConfig() end))
+    pfUI.unlock:HookScript("OnHide", pfScript("OnHide", function() pfUI.bars:UpdateConfig() end))
   end
 
   -- Localize custom keybinds for additional actionbars (see Bindings.xml)
@@ -1669,7 +1667,7 @@ pfUI:RegisterModule("actionbar", function ()
     pfUI.bars.ApplyBindings = ApplyBindings
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS", "PLAYER_REGEN_ENABLED",
       "UPDATE_SHAPESHIFT_FORMS", "ACTIONBAR_PAGE_CHANGED" }) do owner:RegisterEvent(e) end
-    owner:SetScript("OnEvent", function(self, ev)
+    owner:SetScript("OnEvent", pfScript("OnEvent", function(self, ev)
       if ev == "PLAYER_REGEN_ENABLED" then
         for f in pairs(secure_pending) do SetSecureAttrs(f) end
         if bind_pending then ApplyBindings() end
@@ -1681,20 +1679,24 @@ pfUI:RegisterModule("actionbar", function ()
       else
         ApplyBindings()
       end
-    end)
+    end))
   end
 
   -- Set keybinds to all actionbuttons
   -- In order to be able to reuse already defined keybinds, we need to remap
   -- existing button functions to pfUI. We need to get rid of the blizzard calls
   -- to avoid having them call texture changes and errors due to missing buttons
-  _G.ActionButtonDown = pfActionButton
-  _G.ActionButtonUp = pfActionButton
-  _G.BonusActionButtonDown = function(slot) pfActionButton(slot, nil, "BonusActionBar") end
-  _G.BonusActionButtonUp = function(slot) pfActionButton(slot, nil, "BonusActionBar") end
-  _G.MultiActionButtonDown = function(bar, slot, slf) pfActionButton(slot, slf, bar) end
-  _G.MultiActionButtonUp = function(bar, slot, slf) pfActionButton(slot, slf, bar) end
-  _G.ShapeshiftBar_ChangeForm = function(slot) pfActionButton(slot, nil, "ShapeShiftBar") end
+  -- 1.14: the keys are bound to pfUI's secure buttons with SetOverrideBindingClick (above);
+  -- replacing these Blizzard functions would taint every key binding that calls them.
+  if not pfUI_Compat114 then
+    _G.ActionButtonDown = pfActionButton
+    _G.ActionButtonUp = pfActionButton
+    _G.BonusActionButtonDown = function(slot) pfActionButton(slot, nil, "BonusActionBar") end
+    _G.BonusActionButtonUp = function(slot) pfActionButton(slot, nil, "BonusActionBar") end
+    _G.MultiActionButtonDown = function(bar, slot, slf) pfActionButton(slot, slf, bar) end
+    _G.MultiActionButtonUp = function(bar, slot, slf) pfActionButton(slot, slf, bar) end
+    _G.ShapeshiftBar_ChangeForm = function(slot) pfActionButton(slot, nil, "ShapeShiftBar") end
+  end
 
   -- handle drag-drop grid
   pfUI.events:RegisterFrameEventAndCallback("ACTIONBAR_SHOWGRID", function() pfUI.bars:UpdateGrid(1) end)
@@ -1746,7 +1748,7 @@ pfUI:RegisterModule("actionbar", function ()
     reagentcounter:RegisterEvent("PLAYER_ENTERING_WORLD")
     reagentcounter:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
     reagentcounter:RegisterEvent("BAG_UPDATE_DELAYED")
-    reagentcounter:SetScript("OnEvent", function()
+    reagentcounter:SetScript("OnEvent", pfScript("OnEvent", function()
       if event == "ACTIONBAR_SLOT_CHANGED" then
         -- arg1 is the changed slot; 0 (or nil) means "all slots"
         if arg1 and arg1 > 0 then
@@ -1762,7 +1764,7 @@ pfUI:RegisterModule("actionbar", function ()
         -- each new reagent's count; a BAG_UPDATE_DELAYED follows during login)
         for slot = 1, 120 do UpdateSlot(slot) end
       end
-    end)
+    end))
 
     function IsReagentAction(slot)
       return reagent_slots[slot] and true or nil

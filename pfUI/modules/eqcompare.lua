@@ -116,10 +116,14 @@ pfUI:RegisterModule("eqcompare", function ()
     return prevAuction and prevAuction(self, type, index, compareItem)
   end
 
-  ShoppingTooltip1.SetMerchantCompareItem = SetMerchantCompareItem
-  ShoppingTooltip2.SetMerchantCompareItem = SetMerchantCompareItem
-  ShoppingTooltip1.SetAuctionCompareItem  = SetAuctionCompareItem
-  ShoppingTooltip2.SetAuctionCompareItem  = SetAuctionCompareItem
+  -- 1.14: these 1.12 tooltip methods do not exist; the client compares through
+  -- GameTooltip_ShowCompareItem (see ShowCompareItem)
+  if not pfUI_Compat114 then
+    ShoppingTooltip1.SetMerchantCompareItem = SetMerchantCompareItem
+    ShoppingTooltip2.SetMerchantCompareItem = SetMerchantCompareItem
+    ShoppingTooltip1.SetAuctionCompareItem  = SetAuctionCompareItem
+    ShoppingTooltip2.SetAuctionCompareItem  = SetAuctionCompareItem
+  end
 
   local TooltipHooks = {
     SetLootRollItem = GetLootRollItemLink,
@@ -178,8 +182,8 @@ pfUI:RegisterModule("eqcompare", function ()
     for setter, getter in pairs(TooltipHooks) do
       hooksecurefunc(tooltip, setter, makeHook(getter))
     end
-    tooltip:HookScript("OnTooltipCleared", forget)
-    tooltip:HookScript("OnHide", forget)
+    tooltip:HookScript("OnTooltipCleared", pfScript("OnTooltipCleared", forget))
+    tooltip:HookScript("OnHide", pfScript("OnHide", forget))
   end
 
   -- pressing or releasing shift over an item toggles its comparison at once.

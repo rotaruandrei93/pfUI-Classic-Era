@@ -37,25 +37,25 @@ pfUI:RegisterModule("easteregg", function ()
     fade:SetToAlpha(1)
     fade:SetDuration(.8)
 
-    scene:SetScript("OnShow", function()
+    scene:SetScript("OnShow", pfScript("OnShow", function()
       this.dusk:Play()
-    end)
+    end))
 
     -- start over on the next AFK
-    scene:SetScript("OnHide", function()
+    scene:SetScript("OnHide", pfScript("OnHide", function()
       this:StopAnimating()
-    end)
+    end))
 
     -- /afk toggles, so send it only while AFK is still set
-    scene:SetScript("OnClick", function()
+    scene:SetScript("OnClick", pfScript("OnClick", function()
       if IsChatAFK() then SendChatMessage("", "AFK") end
       this:Hide()
-    end)
+    end))
 
     scene:RegisterEvent("PLAYER_FLAGS_CHANGED")
-    scene:SetScript("OnEvent", function()
+    scene:SetScript("OnEvent", pfScript("OnEvent", function()
       this:SetShown(UnitIsAFK('player'))
-    end)
+    end))
 
     return scene
   end
@@ -137,20 +137,20 @@ pfUI:RegisterModule("easteregg", function ()
     local cupid = CreateFrame("PlayerModel", nil, valentine)
     cupid:SetSize(260, 260)
     cupid:SetPoint("BOTTOMRIGHT", -60, 60)
-    cupid:SetScript("OnShow", function()
+    cupid:SetScript("OnShow", pfScript("OnShow", function()
       this:SetDisplayInfo(15990)
       this:SetFacing(-.5)
-    end)
+    end))
     cupid:Hide()
 
-    valentine.dusk:SetScript("OnFinished", function()
+    valentine.dusk:SetScript("OnFinished", pfScript("OnFinished", function()
       LetThemFloat()
       cupid:Show()
-    end)
+    end))
 
-    valentine:HookScript("OnHide", function()
+    valentine:HookScript("OnHide", pfScript("OnHide", function()
       cupid:Hide()
-    end)
+    end))
   end
 
   -- happy hallow's end
@@ -221,17 +221,17 @@ pfUI:RegisterModule("easteregg", function ()
       model:SetSize(size, size)
       model:SetPoint("BOTTOM", halloween, "BOTTOM", (i - 4) * 150 + math.random(-20, 20), math.random(-10, 20))
       model.facing = (math.random() - .5) * .8
-      model:SetScript("OnShow", Rise)
+      model:SetScript("OnShow", pfScript("OnShow", Rise))
       model:Hide()
       risen[i] = model
 
       local rise = rising:CreateAnimation()
       rise:SetOrder(i)
       rise:SetDuration(.3)
-      rise:SetScript("OnFinished", function() model:Show() end)
+      rise:SetScript("OnFinished", pfScript("OnFinished", function() model:Show() end))
     end
 
-    halloween.dusk:SetScript("OnFinished", function()
+    halloween.dusk:SetScript("OnFinished", pfScript("OnFinished", function()
       -- shuffle as many undead to the front as there are models
       for i, model in ipairs(risen) do
         local j = math.random(i, #undead)
@@ -241,13 +241,13 @@ pfUI:RegisterModule("easteregg", function ()
 
       candle.flicker:Play()
       rising:Play()
-    end)
+    end))
 
-    halloween:HookScript("OnHide", function()
+    halloween:HookScript("OnHide", pfScript("OnHide", function()
       for _, model in ipairs(risen) do
         model:Hide()
       end
-    end)
+    end))
   end
 
   -- merry x-mas!
@@ -259,20 +259,20 @@ pfUI:RegisterModule("easteregg", function ()
     pvpking:Hide()
 
     pvpking:RegisterEvent("PLAYER_FLAGS_CHANGED")
-    pvpking:SetScript("OnEvent", function()
+    pvpking:SetScript("OnEvent", pfScript("OnEvent", function()
       if UnitIsAFK('player') then
         _G.CHAT_FLAG_AFK = title .. " "
         this.time = GetTime()
         this:Show()
       end
-    end)
+    end))
 
-    pvpking:SetScript("OnUpdate", function()
+    pvpking:SetScript("OnUpdate", pfScript("OnUpdate", function()
       if this.time + 1 < GetTime() then
         _G.CHAT_FLAG_AFK = oldflag
         this:Hide()
       end
-    end)
+    end))
 
     _G.MARKED_AFK           = format(T["You are now |cff33ffcc%s|r (AFK)."], title)
     _G.MARKED_AFK_MESSAGE   = format(T["You are now |cff33ffcc%s|r (AFK): %s"], title, "%s")
@@ -339,15 +339,15 @@ pfUI:RegisterModule("easteregg", function ()
     grow:SetScale(1, .01)
     grow:SetDuration(600)
 
-    snow.dusk:SetScript("OnFinished", function()
+    snow.dusk:SetScript("OnFinished", pfScript("OnFinished", function()
       LetItSnow()
       pile:Show()
       pile.grow:Play(true)
-    end)
+    end))
 
-    snow:HookScript("OnHide", function()
+    snow:HookScript("OnHide", pfScript("OnHide", function()
       pile:Hide()
-    end)
+    end))
   end
 
   -- happy new year
@@ -369,7 +369,7 @@ pfUI:RegisterModule("easteregg", function ()
         local fade = tex.burst:CreateAnimation("Alpha")
         fade:SetChange(-1)
         fade:SetDuration(5/3)
-        tex.burst:SetScript("OnFinished", function() explosions:Release(tex) end)
+        tex.burst:SetScript("OnFinished", pfScript("OnFinished", function() explosions:Release(tex) end))
       end
 
       tex:SetPoint("CENTER", fireworks, "TOPLEFT", x, y)
@@ -380,12 +380,12 @@ pfUI:RegisterModule("easteregg", function ()
       tex.burst:Play()
     end
 
-    fireworks:HookScript("OnHide", function()
+    fireworks:HookScript("OnHide", pfScript("OnHide", function()
       explosions:ReleaseAll()
-    end)
+    end))
 
     -- create random amount of fireworks at random positions
-    fireworks:SetScript("OnUpdate", function()
+    fireworks:SetScript("OnUpdate", pfScript("OnUpdate", function()
       if this.dusk:IsPlaying() then return end
 
       -- let the "happy new year" blink
@@ -403,6 +403,6 @@ pfUI:RegisterModule("easteregg", function ()
       for i=1, math.random(20) do
         Explode(x+(math.random(0,100)-50), y+(math.random(0,100)-50), 2, math.random(), math.random(), math.random(), 1)
       end
-    end)
+    end))
   end
 end)

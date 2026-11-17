@@ -271,12 +271,12 @@ end
 do
   local watcher = CreateFrame("Frame")
   watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
-  watcher:SetScript("OnEvent", function()
+  watcher:SetScript("OnEvent", pfScript("OnEvent", function()
     for frame in pairs(combatqueue) do
       combatqueue[frame] = nil
       if frame.UpdateVisibility then frame:UpdateVisibility() end
     end
-  end)
+  end))
 end
 
 C_Timer.NewTicker(.2, function()
@@ -1001,9 +1001,9 @@ function pfUI.uf:UpdateConfig()
 
       CreateBackdrop(f.buffs[i], default_border)
 
-      f.buffs[i]:SetScript("OnEnter", BuffOnEnter)
-      f.buffs[i]:SetScript("OnLeave", BuffOnLeave)
-      f.buffs[i]:SetScript("OnClick", BuffOnClick)
+      f.buffs[i]:SetScript("OnEnter", pfScript("OnEnter", BuffOnEnter))
+      f.buffs[i]:SetScript("OnLeave", pfScript("OnLeave", BuffOnLeave))
+      f.buffs[i]:SetScript("OnClick", pfScript("OnClick", BuffOnClick))
     end
   end
 
@@ -1054,9 +1054,9 @@ function pfUI.uf:UpdateConfig()
 
       CreateBackdrop(f.debuffs[i], default_border)
 
-      f.debuffs[i]:SetScript("OnEnter", DebuffOnEnter)
-      f.debuffs[i]:SetScript("OnLeave", DebuffOnLeave)
-      f.debuffs[i]:SetScript("OnClick", DebuffOnClick)
+      f.debuffs[i]:SetScript("OnEnter", pfScript("OnEnter", DebuffOnEnter))
+      f.debuffs[i]:SetScript("OnLeave", pfScript("OnLeave", DebuffOnLeave))
+      f.debuffs[i]:SetScript("OnClick", pfScript("OnClick", DebuffOnClick))
     end
   end
 
@@ -1528,7 +1528,7 @@ function pfUI.uf:EnableScripts()
   local f = self
 
   if IsAddOnLoaded("Clique") then
-    f:SetScript("OnClick", pfUI.uf.OnClick)
+    f:SetScript("OnClick", pfScript("OnClick", pfUI.uf.OnClick))
   else
     f:SetAttribute("type1", "target")
     f:SetAttribute("type2", "menu")
@@ -1548,9 +1548,9 @@ function pfUI.uf:EnableScripts()
     f:EnableClickCast()
   end
 
-  f:SetScript("OnShow", pfUI.uf.OnShow)
-  f:SetScript("OnHide", pfUI.uf.OnHide)
-  f:SetScript("OnEvent", pfUI.uf.OnEvent)
+  f:SetScript("OnShow", pfScript("OnShow", pfUI.uf.OnShow))
+  f:SetScript("OnHide", pfScript("OnHide", pfUI.uf.OnHide))
+  f:SetScript("OnEvent", pfScript("OnEvent", pfUI.uf.OnEvent))
 
   visibilityframes[f] = true
 end
@@ -1699,7 +1699,7 @@ function pfUI.uf:CreateUnitFrame(unit, id, config, tick)
   fadeout:SetDuration(COMBATFEEDBACK_FADEOUTTIME)
   fadeout:SetFromAlpha(1)
   fadeout:SetToAlpha(0)
-  f.feedback:SetScript("OnFinished", function() f.feedbackText:Hide() end)
+  f.feedback:SetScript("OnFinished", pfScript("OnFinished", function() f.feedbackText:Hide() end))
 
   if f.label == "raid" and mod(f.id, 5) == 1 then
     local group = math.ceil(f.id/5)

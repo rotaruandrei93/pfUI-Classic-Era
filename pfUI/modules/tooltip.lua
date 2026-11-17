@@ -48,10 +48,10 @@ pfUI:RegisterModule("tooltip", function ()
         end
       end
 
-      follower:SetScript("OnUpdate", Reposition)
+      follower:SetScript("OnUpdate", pfScript("OnUpdate", Reposition))
 
       -- stop polling as soon as the tooltip is gone
-      pfUI.tooltip:SetScript("OnHide", function() follower:Hide() end)
+      pfUI.tooltip:SetScript("OnHide", pfScript("OnHide", function() follower:Hide() end))
     end
 
     function _G.GameTooltip_SetDefaultAnchor(tooltip, parent)
@@ -90,7 +90,7 @@ pfUI:RegisterModule("tooltip", function ()
   end
 
   pfUI.tooltip:SetAllPoints()
-  pfUI.tooltip:SetScript("OnShow", function()
+  pfUI.tooltip:SetScript("OnShow", pfScript("OnShow", function()
       if C.tooltip.itemid == "1" and GameTooltip:HasItem() then
         local _, _, itemID = GameTooltip:GetItem()
         GameTooltip:AddLine(T["ItemID"] .. ": " .. itemID, .25,.5,1)
@@ -130,7 +130,7 @@ pfUI:RegisterModule("tooltip", function ()
           end
         end
       end
-    end)
+    end))
 
   pfUI.tooltipStatusBar = CreateFrame('Frame', nil, GameTooltipStatusBar)
   pfUI.tooltipStatusBar:SetPoint("TOPLEFT", 0, 8)
@@ -181,7 +181,7 @@ pfUI:RegisterModule("tooltip", function ()
     end
   end
 
-  GameTooltipStatusBar:HookScript("OnValueChanged", UpdateHealthText)
+  GameTooltipStatusBar:HookScript("OnValueChanged", pfScript("OnValueChanged", UpdateHealthText))
 
   GameTooltipStatusBar:SetHeight(8)
   GameTooltipStatusBar:ClearAllPoints()
@@ -191,8 +191,16 @@ pfUI:RegisterModule("tooltip", function ()
   CreateBackdrop(GameTooltipStatusBar, nil, nil, tonumber(C.tooltip.alpha))
   CreateBackdropShadow(GameTooltipStatusBar)
 
-  GameTooltipStatusBar.SetStatusBarColor_orig = GameTooltipStatusBar.SetStatusBarColor
-  GameTooltipStatusBar.SetStatusBarColor = function() return end
+  -- Blizzard recolours the bar on every unit: pfUI's colour is put back after it (a hook;
+  -- an empty SetStatusBarColor would taint the tooltip)
+  local barcolor
+  local function SetBarColor(r, g, b)
+    barcolor = { r, g, b }
+    GameTooltipStatusBar:SetStatusBarColor(r, g, b)
+  end
+  Reapply(GameTooltipStatusBar, "SetStatusBarColor", function(self)
+    if barcolor then self:SetStatusBarColor(barcolor[1], barcolor[2], barcolor[3]) end
+  end)
 
   -- A row of buff icons anchored above the tooltip for mouseover units.
   -- Icons come from a ClassicAPI object pool: ReleaseAll hides the whole
@@ -288,15 +296,15 @@ pfUI:RegisterModule("tooltip", function ()
   end
 
   pfUI.tooltip.retarget = CreateFrame("Frame")
-  pfUI.tooltip.retarget:SetScript("OnEvent", function()
+  pfUI.tooltip.retarget:SetScript("OnEvent", pfScript("OnEvent", function()
     RunNextFrame(Retarget)
-  end)
+  end))
 
   -- pfUI's unit lines go on whenever a unit is set, not only when the tooltip
   -- shows, so a tooltip rebuilt while it is up keeps them
-  GameTooltip:HookScript("OnTooltipSetUnit", function()
+  GameTooltip:HookScript("OnTooltipSetUnit", pfScript("OnTooltipSetUnit", function()
     pfUI.tooltip:UpdateUnit()
-  end)
+  end))
 
   -- the buff row belongs to the unit it was built for
   -- the class / reaction border colour belongs to one unit: back to the normal border for the
@@ -305,16 +313,16 @@ pfUI:RegisterModule("tooltip", function ()
     SetTooltipBorder(GetStringColor(pfUI_config.appearance.border.color))
   end
 
-  GameTooltip:HookScript("OnTooltipCleared", function()
+  GameTooltip:HookScript("OnTooltipCleared", pfScript("OnTooltipCleared", function()
     pfUI.tooltip:UpdateBuffs("none")
     ResetTooltipBorder()
-  end)
+  end))
 
-  GameTooltip:HookScript("OnHide", function()
+  GameTooltip:HookScript("OnHide", pfScript("OnHide", function()
     pfUI.tooltip:UpdateBuffs("none")
     ResetTooltipBorder()
     pfUI.tooltip.retarget:UnregisterEvent("UNIT_TARGET")
-  end)
+  end))
 
   function pfUI.tooltip:UpdateUnit()
       local unit = pfUI.tooltip:GetUnit()
@@ -333,12 +341,12 @@ pfUI:RegisterModule("tooltip", function ()
       if name then
         if UnitIsPlayer(unit) and class then
           local color = PFUI_CLASS_COLORS[class]
-          GameTooltipStatusBar:SetStatusBarColor_orig(color:GetRGB())
+          SetBarColor(color:GetRGB())
           SetTooltipBorder(color:GetRGB())
           GameTooltipTextLeft1:SetText("|c" .. color.colorStr .. name)
         elseif reaction then
           local color = UnitReactionColor[reaction]
-          GameTooltipStatusBar:SetStatusBarColor_orig(color.r, color.g, color.b)
+          SetBarColor(color.r, color.g, color.b)
           SetTooltipBorder(color.r, color.g, color.b)
         end
         if pvptitle ~= name and pvptitle ~= "" then

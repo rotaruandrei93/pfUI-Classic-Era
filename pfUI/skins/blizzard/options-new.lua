@@ -11,10 +11,10 @@ pfUI:RegisterSkin("Options - New", function ()
   CreateBackdropShadow(OptionsFrame)
   EnableMovable(OptionsFrame)
 
-  OptionsFrame:HookScript("OnShow", function()
+  OptionsFrame:HookScript("OnShow", pfScript("OnShow", function()
     this:ClearAllPoints()
     this:SetPoint("CENTER", 0, 0)
-  end)
+  end))
 
   -- header
   if OptionsFrameHeader then
@@ -109,18 +109,18 @@ pfUI:RegisterSkin("Options - New", function ()
         local color = PFUI_CLASS_COLORS[class]
         SetHighlight(btn, color.r, color.g, color.b)
         btn:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
-        btn:HookScript("OnMouseDown", function()
+        btn:HookScript("OnMouseDown", pfScript("OnMouseDown", function()
           StripTextures(this, true)
           this:SetBackdrop(pfUI.backdrop)
           this:SetBackdropColor(br, bg, bb, 0.75)
           this:SetBackdropBorderColor(er, eg, eb, 1)
-        end)
-        btn:HookScript("OnMouseUp", function()
+        end))
+        btn:HookScript("OnMouseUp", pfScript("OnMouseUp", function()
           StripTextures(this, true)
           this:SetBackdrop(pfUI.backdrop)
           this:SetBackdropColor(br, bg, bb, 0.75)
           this:SetBackdropBorderColor(er, eg, eb, 1)
-        end)
+        end))
         btn._pfSkinned = true
       end
     end
@@ -186,5 +186,5 @@ pfUI:RegisterSkin("Options - New", function ()
   -- hook after category selection: UpdateOptions is local so we hook its caller
   hooksecurefunc("OptionsListButton_OnClick", SkinControls)
   -- also cover initial load
-  OptionsFrame:HookScript("OnShow", SkinControls)
+  OptionsFrame:HookScript("OnShow", pfScript("OnShow", SkinControls))
 end)

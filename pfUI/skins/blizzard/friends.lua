@@ -134,7 +134,7 @@ pfUI:RegisterSkin("Friends", function ()
     end
   end
   try(LayoutTabs)
-  frame:HookScript("OnShow", function() try(LayoutTabs) end)
+  frame:HookScript("OnShow", pfScript("OnShow", function() try(LayoutTabs) end))
   if _G.FriendsFrame_Update then hooksecurefunc("FriendsFrame_Update", function() try(LayoutTabs) end) end
   if _G.PanelTemplates_TabResize then
     hooksecurefunc("PanelTemplates_TabResize", function(tab)

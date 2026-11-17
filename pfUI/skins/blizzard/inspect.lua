@@ -75,7 +75,7 @@ pfUI:RegisterSkin("Inspect", function ()
         HandleIcon(frame.backdrop, _G["Inspect"..slot.."IconTexture"])
 
         local funce = frame:GetScript("OnEnter")
-        frame:SetScript("OnEnter", function()
+        frame:SetScript("OnEnter", pfScript("OnEnter", function()
           local bid = this:GetID()
           if not GetInventoryItemLink(InspectFrame.unit, this:GetID()) and this.hasItem then
             GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT")
@@ -84,7 +84,7 @@ pfUI:RegisterSkin("Inspect", function ()
           else
             funce()
           end
-        end)
+        end))
       end
 
       local function ColorSlot(slot, id, itemID, vslot)

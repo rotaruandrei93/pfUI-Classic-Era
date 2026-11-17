@@ -6,10 +6,10 @@ pfUI:RegisterModule("addons", function ()
   pfUIAddonButton:SetPoint("TOP", 0, -32)
   -- 1.14 has an AddOns button of its own further down
   pfUIAddonButton:SetText(_G.GameMenuButtonAddons and ("|cff33ffccpf|cffffffffUI|r " .. T["AddOns"]) or T["AddOns"])
-  pfUIAddonButton:SetScript("OnClick", function()
+  pfUIAddonButton:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.addons:Show()
     HideUIPanel(GameMenuFrame)
-  end)
+  end))
 
   if not AddGameMenuButton(pfUIAddonButton) then
     local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
@@ -26,19 +26,19 @@ pfUI:RegisterModule("addons", function ()
   pfUI.addons:SetMovable(true)
   pfUI.addons:EnableMouse(true)
   pfUI.addons:RegisterForDrag("LeftButton")
-  pfUI.addons:SetScript("OnDragStart", function() this:StartMoving() end)
-  pfUI.addons:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
+  pfUI.addons:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
+  pfUI.addons:SetScript("OnDragStop", pfScript("OnDragStop", function() this:StopMovingOrSizing() end))
   pfUI.addons:Hide()
 
   CreateBackdrop(pfUI.addons, nil, true, .75)
   CreateBackdropShadow(pfUI.addons)
 
-  pfUI.addons:SetScript("OnHide", function()
+  pfUI.addons:SetScript("OnHide", pfScript("OnHide", function()
     if this.hasChanged then
       pfUI.gui:Reload()
       this.hasChanged = nil
     end
-  end)
+  end))
 
   tinsert(UISpecialFrames,"pfAddons")
 
@@ -59,18 +59,18 @@ pfUI:RegisterModule("addons", function ()
   pfUI.addons.close.texture:SetPoint("TOPLEFT", pfUI.addons.close, "TOPLEFT", 4, -4)
   pfUI.addons.close.texture:SetPoint("BOTTOMRIGHT", pfUI.addons.close, "BOTTOMRIGHT", -4, 4)
   pfUI.addons.close.texture:SetVertexColor(1,.25,.25,1)
-  pfUI.addons.close:SetScript("OnEnter", function ()
+  pfUI.addons.close:SetScript("OnEnter", pfScript("OnEnter", function ()
     CreateBackdrop(pfUI.addons.close)
     pfUI.addons.close.backdrop:SetBackdropBorderColor(1,.25,.25,1)
-  end)
+  end))
 
-  pfUI.addons.close:SetScript("OnLeave", function ()
+  pfUI.addons.close:SetScript("OnLeave", pfScript("OnLeave", function ()
     CreateBackdrop(pfUI.addons.close)
-  end)
+  end))
 
-  pfUI.addons.close:SetScript("OnClick", function()
+  pfUI.addons.close:SetScript("OnClick", pfScript("OnClick", function()
     pfUI.addons:Hide()
-  end)
+  end))
 
   -- installed addons, one entry per row of the addon list
   local addons = {}
@@ -148,10 +148,10 @@ pfUI:RegisterModule("addons", function ()
 
   -- addon profiles
   pfUI.addons.profile = CreateFrame("Frame", "pfAddonListProfile", pfUI.addons)
-  pfUI.addons.profile:SetScript("OnShow", function()
+  pfUI.addons.profile:SetScript("OnShow", pfScript("OnShow", function()
     pfUI_addon_profiles[T["Current"]] = GetSelectedAddonsList()
     SetAddonProfile(T["Current"])
-  end)
+  end))
 
   pfUI.addons.profile:SetPoint("TOP", pfUI.addons, "TOP", 0, -30)
   pfUI.addons.profile:SetSize(370, 30)
@@ -172,14 +172,14 @@ pfUI:RegisterModule("addons", function ()
   pfUI.addons.profile.del:GetFontString():SetPoint("CENTER", 1, 0)
   pfUI.addons.profile.del:SetText("-")
   pfUI.addons.profile.del:SetTextColor(1,.5,.5,1)
-  pfUI.addons.profile.del:SetScript("OnClick", function() -- TODO
+  pfUI.addons.profile.del:SetScript("OnClick", pfScript("OnClick", function() -- TODO
     local name = selectedProfile
     if not name then return end
     CreateQuestionDialog(T["Delete profile"] .. " '|cff33ffcc" .. name .. "|r'?", function()
       pfUI_addon_profiles[name] = nil
       SetAddonProfile(T["Current"])
     end)
-  end)
+  end))
 
   -- addon profile: create
   pfUI.addons.profile.add = CreateFrame("Button", nil, pfUI.addons.profile, "UIPanelButtonTemplate")
@@ -189,7 +189,7 @@ pfUI:RegisterModule("addons", function ()
   pfUI.addons.profile.add:GetFontString():SetPoint("CENTER", 1, 0)
   pfUI.addons.profile.add:SetText("+")
   pfUI.addons.profile.add:SetTextColor(.5,1,.5,1)
-  pfUI.addons.profile.add:SetScript("OnClick", function()
+  pfUI.addons.profile.add:SetScript("OnClick", pfScript("OnClick", function()
     CreateQuestionDialog(T["Please enter a name for the new profile."],
     function()
       local profile_name = this:GetParent().input:GetText()
@@ -200,7 +200,7 @@ pfUI:RegisterModule("addons", function ()
         SetAddonProfile(profile_name)
       end
     end, false, true)
-  end)
+  end))
 
   -- addon profile: dropdown
   pfUI.addons.profile.dropdown = CreateFrame("DropdownButton", nil, pfUI.addons.profile, "pfUIDropdownTemplate")
@@ -270,9 +270,9 @@ pfUI:RegisterModule("addons", function ()
       row:SetBackdropBorderColor(1,1,1,.04)
 
       row:EnableMouse(true)
-      row:SetScript("OnEnter", RowOnEnter)
-      row:SetScript("OnLeave", RowOnLeave)
-      row:SetScript("OnClick", RowOnClick)
+      row:SetScript("OnEnter", pfScript("OnEnter", RowOnEnter))
+      row:SetScript("OnLeave", pfScript("OnLeave", RowOnLeave))
+      row:SetScript("OnClick", pfScript("OnClick", RowOnClick))
 
       -- caption
       row.caption = row:CreateFontString(nil, "LOW", "GameFontNormal")
@@ -290,7 +290,7 @@ pfUI:RegisterModule("addons", function ()
       row.input:SetBackdropBorderColor(.3,.3,.3,1)
       row.input:SetSize(14, 14)
       row.input:SetPoint("RIGHT" , -5, 1)
-      row.input:SetScript("OnClick", InputOnClick)
+      row.input:SetScript("OnClick", pfScript("OnClick", InputOnClick))
     end
 
     row.addon = addon
@@ -313,8 +313,8 @@ pfUI:RegisterModule("addons", function ()
 
   -- a load-on-demand addon that loads brightens its row
   pfUI.addons.list:RegisterEvent("ADDON_LOADED")
-  pfUI.addons.list:SetScript("OnEvent", function(self)
+  pfUI.addons.list:SetScript("OnEvent", pfScript("OnEvent", function(self)
     self.ScrollBox:ReinitializeFrames()
-  end)
+  end))
 
 end)

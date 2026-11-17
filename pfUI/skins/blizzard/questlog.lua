@@ -2,8 +2,71 @@ pfUI:RegisterSkin("Quest Log", function ()
   local rawborder, border = GetBorderSize()
   local bpad = rawborder > 1 and border - GetPerfectPixel() or GetPerfectPixel()
 
-  _G.QUESTS_DISPLAYED = 22
-  _G.MAX_WATCHABLE_QUESTS = 20 -- TODO
+  -- 1.12: a taller log with 22 rows and 20 watched quests. On 1.14 both are Blizzard globals
+  -- read by QuestLog_Update / the watch code; changing them would taint the quest log, so the
+  -- log keeps Blizzard's 6 rows there (pfUI-styled).
+  if not pfUI_Compat114 then
+    _G.QUESTS_DISPLAYED = 22
+    _G.MAX_WATCHABLE_QUESTS = 20 -- TODO
+  end
+  -- rows pfUI shows; on 1.14 rows 7-22 are filled by pfUI after Blizzard's QuestLog_Update
+  local ROWS = 22
+  local BLIZZROWS = pfUI_Compat114 and QUESTS_DISPLAYED or ROWS
+
+  -- 1.14: rows past Blizzard's QUESTS_DISPLAYED, the same way QuestLog_Update fills its own
+  local function FillExtraRows()
+    local numEntries = GetNumQuestLogEntries()
+    FauxScrollFrame_Update(QuestLogListScrollFrame, numEntries, ROWS, QUESTLOG_QUEST_HEIGHT, nil, nil, nil, QuestLogHighlightFrame, 293, 316)
+    local offset = FauxScrollFrame_GetOffset(QuestLogListScrollFrame)
+    local selected = QuestLogFrame.selectedButtonID and GetQuestLogSelection()
+    for i = BLIZZROWS + 1, ROWS do
+      local index = i + offset
+      local title = _G["QuestLogTitle"..i]
+      local tag = _G["QuestLogTitle"..i.."Tag"]
+      local mates = _G["QuestLogTitle"..i.."GroupMates"]
+      local check = _G["QuestLogTitle"..i.."Check"]
+      local highlight = _G["QuestLogTitle"..i.."Highlight"]
+      if title and index <= numEntries then
+        local text, level, questTag, isHeader, isCollapsed, isComplete = GetQuestLogTitle(index)
+        if isHeader then
+          title:SetText(text or "")
+          title:SetNormalTexture(isCollapsed and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+          if highlight then highlight:SetTexture("Interface\\Buttons\\UI-PlusButton-Hilight") end
+          if mates then mates:SetText("") end
+          if check then check:Hide() end
+        else
+          title:SetText("  " .. (text or ""))
+          title:SetNormalTexture("")
+          if highlight then highlight:SetTexture("") end
+          local onQuest = 0
+          for j = 1, GetNumSubgroupMembers() do
+            if IsUnitOnQuest(index, "party"..j) then onQuest = onQuest + 1 end
+          end
+          if mates then mates:SetText(onQuest > 0 and ("[" .. onQuest .. "]") or "") end
+          if check then check:SetShown(IsQuestWatched(index) and true or false) end
+        end
+        title.isHeader = isHeader
+        if isComplete and isComplete < 0 then questTag = FAILED elseif isComplete and isComplete > 0 then questTag = COMPLETE end
+        if tag then tag:SetText(questTag and ("(" .. questTag .. ")") or "") end
+        local color = isHeader and QuestDifficultyColors["header"] or GetQuestDifficultyColor(level)
+        title:SetNormalFontObject(color.font)
+        if tag then tag:SetTextColor(color.r, color.g, color.b) end
+        if mates then mates:SetTextColor(color.r, color.g, color.b) end
+        title.r, title.g, title.b = color.r, color.g, color.b
+        title:Show()
+        if selected and selected == index then
+          QuestLogSkillHighlight:SetVertexColor(color.r, color.g, color.b)
+          QuestLogHighlightFrame:SetPoint("TOPLEFT", title, "TOPLEFT", 0, 0)
+          QuestLogHighlightFrame:Show()
+          title:LockHighlight()
+        else
+          title:UnlockHighlight()
+        end
+      elseif title then
+        title:Hide()
+      end
+    end
+  end
 
   do -- quest log frame
     QuestLogQuestCount:ClearAllPoints()
@@ -33,7 +96,7 @@ pfUI:RegisterSkin("Quest Log", function ()
     local QuestLogFrameLevelsCheckButton = CreateFrame("CheckButton", "QuestLogFrameLevelsCheckButton", QuestLogFrame, "UICheckButtonTemplate")
     QuestLogFrameLevelsCheckButton:SetChecked(C.questlog.showQuestLevels == "1" and true or nil)
     QuestLogFrameLevelsCheckButton:SetPoint("LEFT", QuestLogCollapseAllButton, "RIGHT", 0, 1)
-    QuestLogFrameLevelsCheckButton:SetScript("OnClick", function()
+    QuestLogFrameLevelsCheckButton:SetScript("OnClick", pfScript("OnClick", function()
       C.questlog.showQuestLevels = C.questlog.showQuestLevels == "1" and "0" or "1"
 
       -- also update pfQuest's config
@@ -43,7 +106,7 @@ pfUI:RegisterSkin("Quest Log", function ()
       end
 
       QuestLog_Update()
-    end)
+    end))
     SkinCheckbox(QuestLogFrameLevelsCheckButton, 23)
     QuestLogFrameLevelsCheckButtonText:SetText(T["Quest Levels"])
 
@@ -75,7 +138,7 @@ pfUI:RegisterSkin("Quest Log", function ()
     SkinArrowButton(QuestLogFrameExpandButton, "LEFT", 21)
     SetAllPointsOffset(QuestLogFrameExpandButton.icon, QuestLogFrameExpandButton, 6)
     QuestLogFrameExpandButton:SetPoint("LEFT", QuestFrameExitButton, "RIGHT", 5, 0)
-    QuestLogFrameExpandButton:SetScript("OnClick", function()
+    QuestLogFrameExpandButton:SetScript("OnClick", pfScript("OnClick", function()
       if QuestLogDetailScrollFrame:IsShown() then
         QuestLogDetailScrollFrame:Hide()
         QuestLogDetailScrollFrame.hidden = true
@@ -83,23 +146,23 @@ pfUI:RegisterSkin("Quest Log", function ()
         QuestLogDetailScrollFrame:Show()
         QuestLogDetailScrollFrame.hidden = nil
       end
-    end)
+    end))
 
-    QuestLogDetailScrollFrame:HookScript("OnHide", function()
+    QuestLogDetailScrollFrame:HookScript("OnHide", pfScript("OnHide", function()
       SkinArrowButton(QuestLogFrameExpandButton, "RIGHT", 21)
       QuestLogDetailScrollFrame:Hide()
       QuestLogFrame:SetWidth(340)
-    end)
+    end))
 
-    QuestLogDetailScrollFrame:HookScript("OnShow", function()
+    QuestLogDetailScrollFrame:HookScript("OnShow", pfScript("OnShow", function()
       SkinArrowButton(QuestLogFrameExpandButton, "LEFT", 21)
       QuestLogDetailScrollFrame:Show()
       QuestLogFrame:SetWidth(676)
       QuestLog_UpdateQuestDetails()
-    end)
+    end))
 
     StripTextures(EmptyQuestLogFrame)
-    EmptyQuestLogFrame:SetScript("OnShow", function()
+    EmptyQuestLogFrame:SetScript("OnShow", pfScript("OnShow", function()
       -- trigger hide events
       if QuestLogDetailScrollFrame:IsShown() then
         QuestLogDetailScrollFrame:Hide()
@@ -107,11 +170,11 @@ pfUI:RegisterSkin("Quest Log", function ()
         QuestLogDetailScrollFrame:GetScript("OnHide")()
       end
       QuestLogFrameExpandButton:Disable()
-    end)
+    end))
 
-    EmptyQuestLogFrame:SetScript("OnHide", function()
+    EmptyQuestLogFrame:SetScript("OnHide", pfScript("OnHide", function()
       QuestLogFrameExpandButton:Enable()
-    end)
+    end))
   end
 
   do -- left pane
@@ -124,7 +187,7 @@ pfUI:RegisterSkin("Quest Log", function ()
     -- collapse buttons
     QuestLogCollapseAllButton:ClearAllPoints()
     QuestLogCollapseAllButton:SetPoint("BOTTOMLEFT", QuestLogTitle1, "TOPLEFT", -6, 4)
-    for i = 1, QUESTS_DISPLAYED do SkinCollapseButton(_G["QuestLogTitle"..i]) end
+    for i = 1, BLIZZROWS do SkinCollapseButton(_G["QuestLogTitle"..i]) end
 
     -- quest list backdrop
     local backdrop = CreateFrame("Frame", nil, QuestLogFrame)
@@ -136,7 +199,7 @@ pfUI:RegisterSkin("Quest Log", function ()
     QuestLogTitle1:SetPoint("TOPLEFT", QuestLogListScrollFrame, "TOPLEFT", 0, 0)
 
     -- add additional scroll entries
-    for i = 7, QUESTS_DISPLAYED do
+    for i = 7, ROWS do
       local b = _G["QuestLogTitle"..i] or CreateFrame("Button", "QuestLogTitle"..i, QuestLogFrame, "QuestLogTitleButtonTemplate")
       b:SetID(i)
       b:SetPoint("TOPLEFT", _G["QuestLogTitle"..(i-1)], "BOTTOMLEFT", 0, 1)
@@ -147,6 +210,7 @@ pfUI:RegisterSkin("Quest Log", function ()
     QuestLogListScrollFrame:SetHeight(340)
 
     hooksecurefunc("QuestLog_Update", function()
+      if pfUI_Compat114 then FillExtraRows() end
       local numEntries = GetNumQuestLogEntries()
       local questIndex, text, level, questTag, isHeader
 
@@ -154,7 +218,7 @@ pfUI:RegisterSkin("Quest Log", function ()
         QuestLogDetailScrollFrame:Hide()
       end
 
-      for i=1, QUESTS_DISPLAYED do
+      for i=1, ROWS do
         -- update tracked quest marks
         _G["QuestLogTitle"..i.."Check"]:ClearAllPoints()
         _G["QuestLogTitle"..i.."Check"]:SetPoint("RIGHT", _G["QuestLogTitle"..i], "LEFT", 24, 0)

@@ -12,6 +12,7 @@ compat.scroll114 = true
 compat.envExtras = compat.envExtras or {}
 
 local type, pcall, ipairs = type, pcall, ipairs
+local function note(label) compat.filled[#compat.filled + 1] = label end
 
 -- empty virtual templates (api/ui-widgets.xml) that only serve as distinct pool keys
 local POOL_TEMPLATES, POOL_SIZE = { Frame = "pfUIPoolFrame", Button = "pfUIPoolButton" }, 8
@@ -84,7 +85,8 @@ local function AdaptView(view)
 end
 compat.AdaptListView = AdaptView
 
-for _, name in ipairs({ "CreateScrollBoxListLinearView", "CreateScrollBoxListGridView", "CreateScrollBoxLinearView" }) do
+for _, name in ipairs({ "CreateScrollBoxListLinearView", "CreateScrollBoxListGridView", "CreateScrollBoxLinearView",
+  "CreateScrollBoxListTreeListView" }) do
   local native = _G[name]
   if type(native) == "function" then
     compat.envExtras[name] = function(...) return AdaptView(native(...)) end
@@ -112,3 +114,36 @@ function compat.AdaptScrollBox(box)
 end
 
 compat.filled[#compat.filled + 1] = "ScrollBox list views (old revision adapted)"
+
+-- CreateTreeDataProvider (retail) on 1.14.2's CreateTreeListDataProvider. Its nodes only have
+-- ToggleCollapsed; pfUI's config navigation uses SetCollapsed / IsCollapsed. The methods go on
+-- pfUI's own provider and nodes, never on a Blizzard table.
+if not _G.CreateTreeDataProvider and type(_G.CreateTreeListDataProvider) == "function" then
+  local function PatchNode(node)
+    if node.pfPatched then return node end
+    node.pfPatched = true
+    function node:SetCollapsed(collapsed, affectChildren, skipInvalidate)
+      self.collapsed = collapsed and true or nil
+      if affectChildren then
+        for _, child in ipairs(self.nodes or {}) do
+          PatchNode(child):SetCollapsed(collapsed, true, true)
+        end
+      end
+      if not skipInvalidate then self:Invalidate() end
+    end
+    function node:IsCollapsed() return self.collapsed and true or false end
+    function node:GetNodes() return self.nodes end
+    function node:GetParent() return self.parent end
+    local insert = node.Insert
+    function node:Insert(data) return PatchNode(insert(self, data)) end
+    return node
+  end
+  compat.envExtras.CreateTreeDataProvider = function()
+    local provider = CreateTreeListDataProvider()
+    if provider.node then PatchNode(provider.node) end
+    function provider:GetRootNode() return self.node end
+    return provider
+  end
+  compat.PatchTreeNode = PatchNode
+  note("CreateTreeDataProvider (on CreateTreeListDataProvider)")
+end

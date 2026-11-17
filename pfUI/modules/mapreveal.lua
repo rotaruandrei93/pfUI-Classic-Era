@@ -18,17 +18,17 @@ pfUI:RegisterModule("mapreveal", function ()
   pfUI.mapreveal.onmap:SetPoint("LEFT", WorldMapZoomOutButton, "RIGHT", 20, 0)
   pfUI.mapreveal.onmap.text:SetPoint("LEFT", pfUI.mapreveal.onmap, "RIGHT", 2, 0)
   pfUI.mapreveal.onmap.text:SetText(T["Reveal Unexplored Areas"])
-  pfUI.mapreveal.onmap:SetScript("OnShow", function()
+  pfUI.mapreveal.onmap:SetScript("OnShow", pfScript("OnShow", function()
     this:SetChecked(C.appearance.worldmap.mapreveal == "1")
-  end)
-  pfUI.mapreveal.onmap:SetScript("OnClick", function ()
+  end))
+  pfUI.mapreveal.onmap:SetScript("OnClick", pfScript("OnClick", function ()
     if this:GetChecked() then
       C.appearance.worldmap.mapreveal = "1"
     else
       C.appearance.worldmap.mapreveal = "0"
     end
     pfUI.mapreveal:UpdateConfig()
-  end)
+  end))
 
   local explorecaches = {}
 
@@ -69,8 +69,8 @@ pfUI:RegisterModule("mapreveal", function ()
   local function CreateExplore()
     local explore = CreateFrame("Frame", nil, WorldMapDetailFrame)
     explore:SetSize(16, 16)
-    explore:SetScript("OnEnter", exploreEnter)
-    explore:SetScript("OnLeave", exploreLeave)
+    explore:SetScript("OnEnter", pfScript("OnEnter", exploreEnter))
+    explore:SetScript("OnLeave", pfScript("OnLeave", exploreLeave))
     explore:EnableMouse(true)
     explore:SetFrameLevel(255)
 

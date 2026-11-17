@@ -492,7 +492,7 @@ end
 -- 'script'     [string]            the handler to hook
 -- 'func'       [function]          the function that should be added
 function HookScript(f, script, func)
-  f:HookScript(script, func)
+  f:HookScript(script, pfScript(script, func))
 end
 
 function hooksecurefunc(tbl, name, func)
@@ -592,8 +592,8 @@ function pfUI.api.EnableMovable(name, blacklist)
   frame:SetMovable(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", OnDragStart)
-  frame:SetScript("OnDragStop", OnDragStop)
+  frame:SetScript("OnDragStart", pfScript("OnDragStart", OnDragStart))
+  frame:SetScript("OnDragStop", pfScript("OnDragStop", OnDragStop))
 end
 
 -- [ Copy Table ]
@@ -1434,9 +1434,9 @@ function pfUI.api.EnableAutohide(frame, timeout, combat)
 
   local hover = pfUI.api.EnableHover(frame)
   if not hover.fade then
-    hover:SetScript("OnEnter", AutohideEnter)
-    hover:SetScript("OnLeave", AutohideLeave)
-    hover:SetScript("OnEvent", AutohideEvent)
+    hover:SetScript("OnEnter", pfScript("OnEnter", AutohideEnter))
+    hover:SetScript("OnLeave", pfScript("OnLeave", AutohideLeave))
+    hover:SetScript("OnEvent", pfScript("OnEvent", AutohideEvent))
     hover.fadeout = function() hover.fade:Play() end
 
     hover.fade = frame:CreateAnimationGroup()
@@ -1581,4 +1581,88 @@ function pfUI.api.TryMemoizedFuncLoadstringForSpellCasts(funcOrStr)
   end
   
   return nil
+end
+-- [ AfterCombat ]
+-- Runs fn now, or once combat lockdown ends when called during it. Calls with the
+-- same key replace each other while queued, so a burst of updates runs once.
+-- 'key'        [any]         dedupe key (defaults to fn)
+-- 'fn'         [function]    the work that touches protected frames
+local combatwork, combatorder = {}, {}
+local combatframe
+function pfUI.api.AfterCombat(key, fn)
+  if not fn then fn, key = key, key end
+  if not (InCombatLockdown and InCombatLockdown()) then return fn() end
+  if not combatwork[key] then table.insert(combatorder, key) end
+  combatwork[key] = fn
+  if not combatframe then
+    combatframe = CreateFrame("Frame")
+    combatframe:RegisterEvent("PLAYER_REGEN_ENABLED")
+    combatframe:SetScript("OnEvent", function()
+      local order = combatorder
+      combatorder = {}
+      for _, k in ipairs(order) do
+        local work = combatwork[k]
+        combatwork[k] = nil
+        if work then work() end
+      end
+    end)
+  end
+end
+
+-- [ HideBlizzard ]
+-- Hides a Blizzard frame for good without writing anything onto it: its events
+-- are dropped and it is parked under a hidden frame, so Blizzard's own Show()
+-- calls cannot bring it back. Replacing frame.Show would taint the frame and
+-- every Blizzard function that calls it. Protected frames wait for combat to end.
+-- 'frame'      [frame]       the Blizzard frame
+-- 'keepevents' [bool]        leave its events registered
+local blizzhider
+function pfUI.api.HideBlizzard(frame, keepevents)
+  if not frame then return end
+  if not blizzhider then
+    blizzhider = CreateFrame("Frame", "pfUIBlizzardHider", UIParent)
+    blizzhider:Hide()
+  end
+  pfUI.api.AfterCombat(frame, function()
+    if not keepevents and frame.UnregisterAllEvents then frame:UnregisterAllEvents() end
+    if frame.Hide then frame:Hide() end
+    if frame.SetParent then frame:SetParent(blizzhider) end
+  end)
+end
+
+-- [ KillTexture ]
+-- Blanks a Blizzard texture for good: Blizzard may set a new file later, but it
+-- stays invisible. Nothing is written onto the texture (an empty SetTexture
+-- method would taint it and the code that calls it).
+-- 'tex'        [texture]     the texture region
+function pfUI.api.KillTexture(tex)
+  if not tex then return end
+  if tex.SetTexture then tex:SetTexture("") end
+  if tex.SetAlpha then tex:SetAlpha(0) end
+end
+
+-- [ Reapply ]
+-- Runs fn(obj, ...) right after every obj:method(...) call, Blizzard's own
+-- included, through hooksecurefunc (the taint-free way to react to a
+-- Blizzard method). fn may call the same method: re-entry is guarded, and the
+-- guard is kept here, not on the object. One hook per object and method.
+-- 'obj'        [table]       a frame or region
+-- 'method'     [string]      the method name, e.g. "SetPoint"
+-- 'fn'         [function]    fn(obj, ...) with the method's arguments
+local reapplying = setmetatable({}, { __mode = "k" })
+local reapplyfn = setmetatable({}, { __mode = "k" })
+function pfUI.api.Reapply(obj, method, fn)
+  if not obj or not obj[method] then return end
+  reapplyfn[obj] = reapplyfn[obj] or {}
+  local hooked = reapplyfn[obj][method] ~= nil
+  reapplyfn[obj][method] = fn
+  if hooked then return end
+  reapplying[obj] = reapplying[obj] or {}
+  hooksecurefunc(obj, method, function(self, ...)
+    if reapplying[obj][method] then return end
+    reapplying[obj][method] = true
+    local ok, err = pcall(reapplyfn[obj][method], self, ...)
+    reapplying[obj][method] = nil
+    if not ok then geterrorhandler()(err) end
+  end)
 end

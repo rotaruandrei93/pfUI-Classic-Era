@@ -47,7 +47,7 @@ libunitscan:RegisterEvent("WHO_LIST_UPDATE")
 libunitscan:RegisterEvent("CHAT_MSG_SYSTEM")
 libunitscan:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 libunitscan:RegisterEvent("NAME_PLATE_UNIT_ADDED")
-libunitscan:SetScript("OnEvent", function()
+libunitscan:SetScript("OnEvent", pfScript("OnEvent", function()
   if event == "PLAYER_ENTERING_WORLD" then
 
     -- load pfUI_playerDB
@@ -99,6 +99,6 @@ libunitscan:SetScript("OnEvent", function()
       AddLevel(UnitName(scan), UnitLevel(scan))
     end
   end
-end)
+end))
 
 pfUI.api.libunitscan = libunitscan

@@ -20,8 +20,8 @@ pfUI:RegisterSkin("Help", function ()
   -- HelpFrameHome
   StripTextures(HelpFrameHomeIssues)
   SkinButton(HelpFrameHomeIssues)
-  HelpFrameHomeIssues:SetScript("OnMouseUp", nop)
-  HelpFrameHomeIssues:SetScript("OnMouseDown", nop)
+  HelpFrameHomeIssues:SetScript("OnMouseUp", pfScript("OnMouseUp", nop))
+  HelpFrameHomeIssues:SetScript("OnMouseDown", pfScript("OnMouseDown", nop))
 
   SkinButton(HelpFrameHomeCancel)
 
@@ -49,13 +49,13 @@ pfUI:RegisterSkin("Help", function ()
   -- HelpFrameGeneral
   StripTextures(HelpFrameGeneralButton)
   SkinButton(HelpFrameGeneralButton)
-  HelpFrameGeneralButton:SetScript("OnMouseUp", nop)
-  HelpFrameGeneralButton:SetScript("OnMouseDown", nop)
+  HelpFrameGeneralButton:SetScript("OnMouseUp", pfScript("OnMouseUp", nop))
+  HelpFrameGeneralButton:SetScript("OnMouseDown", pfScript("OnMouseDown", nop))
 
   StripTextures(HelpFrameGeneralButton2)
   SkinButton(HelpFrameGeneralButton2)
-  HelpFrameGeneralButton2:SetScript("OnMouseUp", nop)
-  HelpFrameGeneralButton2:SetScript("OnMouseDown", nop)
+  HelpFrameGeneralButton2:SetScript("OnMouseUp", pfScript("OnMouseUp", nop))
+  HelpFrameGeneralButton2:SetScript("OnMouseDown", pfScript("OnMouseDown", nop))
 
   SkinButton(HelpFrameGeneralCancel)
 
@@ -69,13 +69,13 @@ pfUI:RegisterSkin("Help", function ()
 
   StripTextures(HelpFrameVerbalHarassmentButton)
   SkinButton(HelpFrameVerbalHarassmentButton)
-  HelpFrameVerbalHarassmentButton:SetScript("OnMouseUp", nop)
-  HelpFrameVerbalHarassmentButton:SetScript("OnMouseDown", nop)
+  HelpFrameVerbalHarassmentButton:SetScript("OnMouseUp", pfScript("OnMouseUp", nop))
+  HelpFrameVerbalHarassmentButton:SetScript("OnMouseDown", pfScript("OnMouseDown", nop))
 
   StripTextures(HelpFramePhysicalHarassmentButton)
   SkinButton(HelpFramePhysicalHarassmentButton)
-  HelpFramePhysicalHarassmentButton:SetScript("OnMouseUp", nop)
-  HelpFramePhysicalHarassmentButton:SetScript("OnMouseDown", nop)
+  HelpFramePhysicalHarassmentButton:SetScript("OnMouseUp", pfScript("OnMouseUp", nop))
+  HelpFramePhysicalHarassmentButton:SetScript("OnMouseDown", pfScript("OnMouseDown", nop))
 
   SkinButton(HelpFrameHarassmentCancel)
 

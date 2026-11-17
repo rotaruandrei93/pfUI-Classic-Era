@@ -30,7 +30,7 @@ pfUI:RegisterModule("autovendor", function ()
   local autovendor = CreateFrame("Frame", "pfMoneyUpdate", nil)
   autovendor:RegisterEvent("MERCHANT_SHOW")
   autovendor:RegisterEvent("MERCHANT_UPDATE")
-  autovendor:SetScript("OnEvent", function()
+  autovendor:SetScript("OnEvent", pfScript("OnEvent", function()
     autovendor.button:Update()
 
     if event == "MERCHANT_SHOW" then
@@ -52,25 +52,25 @@ pfUI:RegisterModule("autovendor", function ()
         autovendor.button:SetPoint("RIGHT", MerchantBuyBackItemItemButton, "LEFT", -14, 0)
       end
     end
-  end)
+  end))
 
   -- Setup Autosell button
   autovendor.button = CreateFrame("Button", "pfMerchantAutoVendorButton", MerchantFrame)
   autovendor.button:SetSize(36, 36)
   autovendor.button.icon = autovendor.button:CreateTexture(nil, "ARTWORK")
   autovendor.button.icon:SetTexture("Interface\\Icons\\Spell_Shadow_SacrificialShield")
-  autovendor.button:SetScript("OnEnter", function()
+  autovendor.button:SetScript("OnEnter", pfScript("OnEnter", function()
     GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
     GameTooltip:SetText(T["Sell Grey Items"])
     GameTooltip:Show()
-  end)
+  end))
 
-  autovendor.button:SetScript("OnLeave", function()
+  autovendor.button:SetScript("OnLeave", pfScript("OnLeave", function()
     GameTooltip:Hide()
-  end)
+  end))
   SkinButton(autovendor.button, nil, nil, nil, autovendor.button.icon)
 
-  autovendor.button:SetScript("OnClick", SellJunkAndReport)
+  autovendor.button:SetScript("OnClick", pfScript("OnClick", SellJunkAndReport))
 
   autovendor.button.Update = function()
     if C_MerchantFrame.GetNumJunkItems() > 0 then
@@ -83,11 +83,7 @@ pfUI:RegisterModule("autovendor", function ()
   end
 
   -- Hook MerchantFrame_Update
-  if not pfMerchantFrame_Update then
-    local pfMerchantFrame_Update = MerchantFrame_Update
-    function _G.MerchantFrame_Update()
-      autovendor.button:SetShown(MerchantFrame.selectedTab == 1 and C["global"]["autosell"] ~= "1")
-      pfMerchantFrame_Update()
-    end
-  end
+  hooksecurefunc("MerchantFrame_Update", function()
+    autovendor.button:SetShown(MerchantFrame.selectedTab == 1 and C["global"]["autosell"] ~= "1")
+  end)
 end)

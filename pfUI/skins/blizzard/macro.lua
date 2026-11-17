@@ -169,10 +169,10 @@ pfUI:RegisterSkin("Macro", function ()
 
       MacroPopupEditBox:DisableDrawLayer("BACKGROUND")
       CreateBackdrop(MacroPopupEditBox, nil, true)
-      MacroPopupEditBox:SetScript("OnEscapePressed", function()
+      MacroPopupEditBox:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function()
         MacroPopupFrame:Hide()
         MacroFrame_Update()
-      end)
+      end))
 
       for i=1, NUM_MACRO_ICONS_SHOWN do
         local button = _G["MacroPopupButton"..i]

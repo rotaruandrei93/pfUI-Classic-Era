@@ -155,11 +155,11 @@ local function EnsureEditBox(self)
   eb:SetWidth(math.max(1, sf:GetWidth() or 1))
   eb:SetHeight(math.max(1, sf:GetHeight() or 1))
   sf:SetScrollChild(eb)
-  sf:SetScript("OnSizeChanged", function()
+  sf:SetScript("OnSizeChanged", pfScript("OnSizeChanged", function()
     eb:SetWidth(math.max(1, sf:GetWidth() or 1))
-  end)
+  end))
   -- keep the caret in view
-  eb:SetScript("OnCursorChanged", function(_, x, y, w, h)
+  eb:SetScript("OnCursorChanged", pfScript("OnCursorChanged", function(_, x, y, w, h)
     if not y or not h then return end
     local top = -y
     local off, view = sf:GetVerticalScroll(), sf:GetHeight()
@@ -168,12 +168,12 @@ local function EnsureEditBox(self)
     elseif top + h > off + view then
       sf:SetVerticalScroll(top + h - view)
     end
-  end)
-  eb:SetScript("OnEscapePressed", function()
+  end))
+  eb:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function()
     eb:ClearFocus()
     local cb = self.callbacks and self.callbacks.OnEscapePressed
     if cb then cb[1](cb[2]) end
-  end)
+  end))
   if self.ScrollBar and ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar then
     pcall(ScrollUtil.InitScrollFrameWithScrollBar, sf, self.ScrollBar)
   end
@@ -219,7 +219,7 @@ end
 -- Creates and returns a default pfUI skinned EditBox
 function pfUI.api.CreateTextBox(name, parent)
   local f = CreateFrame("EditBox", name, parent)
-  f:SetScript("OnEscapePressed", function() this:ClearFocus() end)
+  f:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function() this:ClearFocus() end))
   f:SetAutoFocus(false)
   f:SetTextInsets(5, 5, 5, 5)
   f:SetFontObject(GameFontNormal)
@@ -310,11 +310,11 @@ do
     frame.zoom = 0
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
-    frame:HookScript("OnUpdate", OnUpdate)
-    frame:HookScript("OnMouseDown", OnMouseDown)
-    frame:HookScript("OnMouseUp", OnMouseUp)
-    frame:HookScript("OnMouseWheel", OnMouseWheel)
-    frame:HookScript("OnShow", OnShow)
+    frame:HookScript("OnUpdate", pfScript("OnUpdate", OnUpdate))
+    frame:HookScript("OnMouseDown", pfScript("OnMouseDown", OnMouseDown))
+    frame:HookScript("OnMouseUp", pfScript("OnMouseUp", OnMouseUp))
+    frame:HookScript("OnMouseWheel", pfScript("OnMouseWheel", OnMouseWheel))
+    frame:HookScript("OnShow", pfScript("OnShow", OnShow))
   end
 end
 
@@ -338,8 +338,8 @@ function pfUI.api.SetHighlight(frame, cr, cg, cb)
   frame.rr, frame.rg, frame.rb, frame.ra = GetStringColor(pfUI_config.appearance.border.color)
 
   if not frame.pfEnterLeave then
-    frame:HookScript("OnEnter", SetHighlightEnter, LE_SCRIPT_BINDING_TYPE_INTRINSIC_POSTCALL)
-    frame:HookScript("OnLeave", SetHighlightLeave, LE_SCRIPT_BINDING_TYPE_INTRINSIC_POSTCALL)
+    frame:HookScript("OnEnter", pfScript("OnEnter", SetHighlightEnter), LE_SCRIPT_BINDING_TYPE_INTRINSIC_POSTCALL)
+    frame:HookScript("OnLeave", pfScript("OnLeave", SetHighlightLeave), LE_SCRIPT_BINDING_TYPE_INTRINSIC_POSTCALL)
     frame.pfEnterLeave = true
   end
 end
@@ -391,17 +391,19 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
 
   b:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
 
-  b.LockHighlight = function()
+  -- the highlight follows Lock/UnlockHighlight (Blizzard's calls included) through hooks:
+  -- replacing the methods would taint every Blizzard button skinned here
+  Reapply(b, "LockHighlight", function()
     b:SetBackdropBorderColor(cr,cg,cb,1)
     b.locked = true
-  end
+  end)
 
-  b.UnlockHighlight = function()
+  Reapply(b, "UnlockHighlight", function()
     if not MouseIsOverHitRect(b) then
       b:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
     end
     b.locked = false
-  end
+  end)
 end
 
 -- [ Skin Collapse Button ]
@@ -424,21 +426,23 @@ function pfUI.api.SkinCollapseButton(button, all)
   b.icon.text = b.icon:CreateFontString(nil, "OVERLAY")
   b.icon.text:SetFontObject(GameFontWhite)
   b.icon.text:SetPoint("CENTER", -1, 0)
-  b:SetNormalTexture(nil)
-  b.SetNormalTexture = function(self, tex)
-    if not tex or tex == "" then
+  -- Blizzard sets a plus or minus texture on every update: show the matching text instead
+  local function UpdateCollapse(self, tex)
+    local normal = self:GetNormalTexture()
+    if normal then normal:SetAlpha(0) end
+    if type(tex) ~= "string" or tex == "" then
       self.icon:Hide()
     else
       self.icon.text:SetText(strfind(tex, "MinusButton") and "-" or "+")
       self.icon:Show()
     end
   end
+  local current = b:GetNormalTexture() and b:GetNormalTexture():GetTexture()
+  UpdateCollapse(b, type(current) == "string" and current or nil)
+  Reapply(b, "SetNormalTexture", UpdateCollapse)
 
   local highlight = b:GetName() and _G[b:GetName().."Highlight"]
-  if highlight then
-    highlight:SetTexture("")
-    highlight.SetTexture = function(self, tex) return end
-  end
+  if highlight then KillTexture(highlight) end
 end
 
 -- [ Skin Rotate Button]
@@ -528,8 +532,8 @@ function pfUI.api.SkinArrowButton(button, dir, size)
 
   -- the icon dims while the button is disabled
   if not button.pfArrowHooked then
-    button:HookScript("OnEnable", ArrowButtonOnEnable)
-    button:HookScript("OnDisable", ArrowButtonOnDisable)
+    button:HookScript("OnEnable", pfScript("OnEnable", ArrowButtonOnEnable))
+    button:HookScript("OnDisable", pfScript("OnDisable", ArrowButtonOnDisable))
     button.pfArrowHooked = true
   end
 
@@ -568,7 +572,7 @@ function pfUI.api.SkinScrollbar(frame, always)
   -- always show parent frame
   if always then
     RunNextFrame(function()
-      parent:HookScript("OnHide", function() this:Show() end)
+      parent:HookScript("OnHide", pfScript("OnHide", function() this:Show() end))
     end)
   end
 end
@@ -686,7 +690,9 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
 
   SetHighlight(button, cr, cg, cb)
 
-  if not useSmall then
+  -- (1.14: not measured. Opening a Blizzard drop down from addon code taints DropDownList1,
+  -- which the unit menus share.)
+  if not useSmall and not pfUI_Compat114 then
     -- fix small width
     button:Click() -- open list
     local list_width = DropDownList1:GetWidth()
@@ -696,7 +702,7 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
     CloseDropDownMenus()
   end
 
-  button:HookScript("OnClick", function()
+  button:HookScript("OnClick", pfScript("OnClick", function()
     local DropDownListWidth = DropDownList1:GetWidth()
     local DropDownFrameWidth = frame.backdrop:GetUnscaledWidth()
     if DropDownListWidth < DropDownFrameWidth then
@@ -708,7 +714,7 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
     end
 
     DropDownList1:SetPoint("TOPLEFT", frame.backdrop, "BOTTOMLEFT", 0, -4)
-  end)
+  end))
 
   frame.button = button
 end
@@ -720,7 +726,7 @@ function pfUI.api.SkinTab(frame, fixed)
   CreateBackdrop(frame)
 
   if not fixed then
-    frame:SetScript("OnShow", function()
+    frame:SetScript("OnShow", pfScript("OnShow", function()
       -- a disabled tab (no guild) reports no text width on 1.14: measure the font string too
       local width = this:GetTextWidth() or 0
       local fs = this.GetFontString and this:GetFontString()
@@ -731,7 +737,7 @@ function pfUI.api.SkinTab(frame, fixed)
       if this.GetFontString and this:GetFontString() then
         this:GetFontString():SetPoint("CENTER", 0, 0)
       end
-    end)
+    end))
   end
 end
 
@@ -811,9 +817,9 @@ do
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function() this:StartMoving() end)
-    f:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
-    f:SetScript("OnHide", QuestionOnHide)
+    f:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
+    f:SetScript("OnDragStop", pfScript("OnDragStop", function() this:StopMovingOrSizing() end))
+    f:SetScript("OnHide", pfScript("OnHide", QuestionOnHide))
     f:Hide()
 
     CreateBackdrop(f, nil, nil, .85)
@@ -830,18 +836,18 @@ do
     f.input:SetPoint("TOPRIGHT", f.text, "BOTTOMRIGHT", -border, -padding)
     f.input:SetHeight(20)
     f.input:SetFontObject(GameFontNormal)
-    f.input:SetScript("OnEscapePressed", function() this:ClearFocus() end)
+    f.input:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function() this:ClearFocus() end))
     f.input:SetAutoFocus(true)
 
     f.yes = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     SkinButton(f.yes)
     f.yes:SetSize(100, 22)
-    f.yes:SetScript("OnClick", AnswerOnClick)
+    f.yes:SetScript("OnClick", pfScript("OnClick", AnswerOnClick))
 
     f.no = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     SkinButton(f.no)
     f.no:SetSize(100, 22)
-    f.no:SetScript("OnClick", AnswerOnClick)
+    f.no:SetScript("OnClick", pfScript("OnClick", AnswerOnClick))
 
     f.close = CreateFrame("Button", nil, f)
     f.close:SetPoint("TOPRIGHT", -border, -border)
@@ -851,15 +857,15 @@ do
     f.close.texture:SetTexture(pfUI.media["img:close"])
     f.close.texture:SetAllPoints(f.close)
     f.close.texture:SetVertexColor(1,.25,.25,1)
-    f.close:SetScript("OnEnter", function()
+    f.close:SetScript("OnEnter", pfScript("OnEnter", function()
       this.backdrop:SetBackdropBorderColor(1,.25,.25,1)
-    end)
-    f.close:SetScript("OnLeave", function()
+    end))
+    f.close:SetScript("OnLeave", pfScript("OnLeave", function()
       CreateBackdrop(this)
-    end)
-    f.close:SetScript("OnClick", function()
+    end))
+    f.close:SetScript("OnClick", pfScript("OnClick", function()
       this:GetParent():Hide()
-    end)
+    end))
 
     return f
   end
@@ -931,12 +937,12 @@ function pfUI.api.CreateInfoBox(text, time, parent, height)
     local fade = infobox.fade:CreateAnimation("Alpha")
     fade:SetChange(-1)
     fade:SetDuration(.3)
-    infobox.fade:SetScript("OnFinished", function()
+    infobox.fade:SetScript("OnFinished", pfScript("OnFinished", function()
       infobox:Hide()
       infobox:SetAlpha(1)
-    end)
+    end))
 
-    infobox:SetScript("OnUpdate", function()
+    infobox:SetScript("OnUpdate", pfScript("OnUpdate", function()
       if infobox.duration:HasExpired() then
         if not infobox.fade:IsPlaying() then infobox.fade:Play() end
       elseif MouseIsOverHitRect(this) then
@@ -944,11 +950,11 @@ function pfUI.api.CreateInfoBox(text, time, parent, height)
       else
         this:SetAlpha(min(1, this:GetAlpha() + .1))
       end
-    end)
+    end))
 
-    infobox:SetScript("OnClick", function()
+    infobox:SetScript("OnClick", pfScript("OnClick", function()
       this:Hide()
-    end)
+    end))
 
     infobox.text = infobox:CreateFontString("Status", "HIGH", "GameFontNormal")
     infobox.text:ClearAllPoints()
@@ -1154,9 +1160,9 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
       btn.texture = btn:CreateTexture(nil, "ARTWORK")
       btn.texture:SetAllPoints(btn)
       btn.texture:SetTexCoord(.08, .92, .08, .92)
-      btn:SetScript("OnClick", IconOnClick)
-      btn:SetScript("OnEnter", IconOnEnter)
-      btn:SetScript("OnLeave", GameTooltip_Hide)
+      btn:SetScript("OnClick", pfScript("OnClick", IconOnClick))
+      btn:SetScript("OnEnter", pfScript("OnEnter", IconOnEnter))
+      btn:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
     end
 
     btn.iconIndex = iconIndex
@@ -1215,19 +1221,19 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
   parent.search:SetPoint("LEFT", parent.searchLabel, "RIGHT", 10, 0)
   parent.search:SetAutoFocus(false)
   CreateBackdrop(parent.search)
-  parent.search:SetScript("OnEscapePressed", function() this:ClearFocus() end)
-  parent.search:SetScript("OnTextChanged", function()
+  parent.search:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function() this:ClearFocus() end))
+  parent.search:SetScript("OnTextChanged", pfScript("OnTextChanged", function()
     searchText = strupper(strtrim(this:GetText()))
     RebuildFilter()
     RefreshIconGrid()
-  end)
+  end))
 
   -- Release the provider when the popup closes so its icon cache GCs, and
   -- the grid's entries that index into it.
-  parent:HookScript("OnHide", function()
+  parent:HookScript("OnHide", pfScript("OnHide", function()
     if provider then provider:Release(); provider = nil end
     grid.ScrollBox:RemoveDataProvider()
-  end)
+  end))
 
   local handle = { editbox = parent.editbox, search = parent.search }
   function handle.GetIcon() return selectedIconPath end

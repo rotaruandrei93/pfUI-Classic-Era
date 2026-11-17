@@ -30,19 +30,19 @@ pfUI:RegisterModule("screenshot", function ()
   function pfUI.screenshot.OnEvent()
     return this[event]~=nil and this[event](this,event,arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,arg11)
   end
-  pfUI.screenshot:SetScript("OnEvent", pfUI.screenshot.OnEvent)
+  pfUI.screenshot:SetScript("OnEvent", pfScript("OnEvent", pfUI.screenshot.OnEvent))
 
   if tonumber(C.screenshot.interval) > 0 then
     pfUI.screenshot._elapsed = 0
     pfUI.screenshot._interval = tonumber(C.screenshot.interval)*60
-    pfUI.screenshot:SetScript("OnUpdate", function()
+    pfUI.screenshot:SetScript("OnUpdate", pfScript("OnUpdate", function()
       this._elapsed = this._elapsed + arg1
       if this._elapsed > this._interval then
         local dt = date("%a, %b %d, %Y %X")
         local loc = string.format("%s - %s",GetRealZoneText(),GetSubZoneText())
         this:CustomScreenshot("interval", dt, loc)
       end
-    end)
+    end))
     pfUI.screenshot:Show()
   end
   pfUI.screenshot:RegisterEvent("PLAYER_ENTERING_WORLD")

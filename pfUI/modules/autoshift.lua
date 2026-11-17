@@ -15,7 +15,7 @@ pfUI:RegisterModule("autoshift", function ()
     ERR_NO_ITEMS_WHILE_SHAPESHIFTED, ERR_TAXIPLAYERSHAPESHIFTED,ERR_MOUNT_SHAPESHIFTED,
     ERR_EMBLEMERROR_NOTABARDGEOSET }
 
-  pfUI.autoshift:SetScript("OnEvent", function()
+  pfUI.autoshift:SetScript("OnEvent", pfScript("OnEvent", function()
     -- switch stance if required
     for stances in string.gmatch(arg1, pfUI.autoshift.scanString) do
       for _, stance in pairs({ strsplit(",", stances)}) do
@@ -48,5 +48,5 @@ pfUI:RegisterModule("autoshift", function ()
         end
       end
     end
-  end)
+  end))
 end)

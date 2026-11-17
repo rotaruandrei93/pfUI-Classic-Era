@@ -165,7 +165,7 @@ pfUI:RegisterModule("buff", function ()
     -- PERF: OnUpdate moved to consolidated parent frame handler (see pfUI.buff:SetScript("OnUpdate"))
     -- Individual buff frames no longer have their own OnUpdate
 
-    buff:SetScript("OnEnter", function()
+    buff:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_BOTTOMRIGHT")
       if this.mode == this.btype then
         GameTooltip:SetUnitAura("player", this.id, this.btype)
@@ -185,15 +185,15 @@ pfUI:RegisterModule("buff", function ()
       elseif this.mode == "OFFHAND" then
         GameTooltip:SetInventoryItem("player", 17)
       end
-    end)
+    end))
 
-    buff:SetScript("OnLeave", GameTooltip_Hide)
+    buff:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
 
-    buff:SetScript("OnClick", function()
+    buff:SetScript("OnClick", pfScript("OnClick", function()
       if this.spellId then
         C_Spell.CancelSpellByID(this.spellId)
       end
-    end)
+    end))
 
     RefreshBuffButton(buff)
 
@@ -206,7 +206,7 @@ pfUI:RegisterModule("buff", function ()
   pfUI.buff:RegisterUnitEvent("UNIT_MODEL_CHANGED", "player")
   pfUI.buff:RegisterEvent("BUFF_UPDATE_DURATION_SELF")
   pfUI.buff:RegisterEvent("DEBUFF_UPDATE_DURATION_SELF")
-  pfUI.buff:SetScript("OnEvent", function()
+  pfUI.buff:SetScript("OnEvent", pfScript("OnEvent", function()
 
     if C.buffs.weapons == "1" then
       local mh, mhtime, mhcharge, oh, ohtime, ohcharge = GetWeaponEnchantInfo()
@@ -230,14 +230,14 @@ pfUI:RegisterModule("buff", function ()
         RefreshBuffButton(pfUI.buff.wepbuffs.buttons[i])
       end
     end
-  end)
+  end))
 
   -- the buttons that can show a weapon enchant: the first two buffs, or the
   -- separate weapon buttons
   local weaponButtons
 
   -- weapon enchants, see RefreshWeaponButton
-  pfUI.buff:SetScript("OnUpdate", function()
+  pfUI.buff:SetScript("OnUpdate", pfScript("OnUpdate", function()
     local now = GetTime()
     if not this.nextUpdate then this.nextUpdate = now + 0.1 end
     if this.nextUpdate > now then return end
@@ -253,7 +253,7 @@ pfUI:RegisterModule("buff", function ()
         end
       end
     end
-  end)
+  end))
 
   -- CreateBuffButton refreshes each new button from the slot buffers
   ScanPlayerAuraSlots()

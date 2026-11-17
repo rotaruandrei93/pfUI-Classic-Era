@@ -430,9 +430,9 @@ pfUI:RegisterModule("unlock", function ()
     local fade = d.fade:CreateAnimation("Alpha")
     fade:SetChange(-1)
     fade:SetDuration(.3)
-    d.fade:SetScript("OnFinished", function()
+    d.fade:SetScript("OnFinished", pfScript("OnFinished", function()
       d.text:SetText(strsub(f:GetName(),3))
-    end)
+    end))
 
     d.frame = f
     d.fname = fname
@@ -444,12 +444,12 @@ pfUI:RegisterModule("unlock", function ()
 
     d.text:SetText(label)
 
-    d:SetScript("OnMouseWheel", DraggerOnMouseWheel)
-    d:SetScript("OnDragStart", DraggerOnDragStart)
-    d:SetScript("OnDragStop", DraggerOnDragStop)
-    d:SetScript("OnClick", DraggerOnClick)
-    d:SetScript("OnEnter", DraggerOnEnter)
-    d:SetScript("OnLeave", DraggerOnLeave)
+    d:SetScript("OnMouseWheel", pfScript("OnMouseWheel", DraggerOnMouseWheel))
+    d:SetScript("OnDragStart", pfScript("OnDragStart", DraggerOnDragStart))
+    d:SetScript("OnDragStop", pfScript("OnDragStop", DraggerOnDragStop))
+    d:SetScript("OnClick", pfScript("OnClick", DraggerOnClick))
+    d:SetScript("OnEnter", pfScript("OnEnter", DraggerOnEnter))
+    d:SetScript("OnLeave", pfScript("OnLeave", DraggerOnLeave))
 
     CreateBackdrop(d, nil, nil, .8)
     return d
@@ -461,11 +461,11 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock:Hide()
   pfUI.unlock:SetAllPoints(WorldFrame)
   pfUI.unlock:SetFrameStrata("BACKGROUND")
-  pfUI.unlock:SetScript("OnClick", function()
+  pfUI.unlock:SetScript("OnClick", pfScript("OnClick", function()
     this:Hide()
-  end)
+  end))
 
-  pfUI.unlock:SetScript("OnShow", function()
+  pfUI.unlock:SetScript("OnShow", pfScript("OnShow", function()
     if this.skip then this.skip = nil return end
 
     this.grid = this.grid or DrawGrid()
@@ -486,9 +486,9 @@ pfUI:RegisterModule("unlock", function ()
     local txt = T["Unlock Mode allows you to move, scale and reset frames:\n\n|cff33ffcc[Left Click]|r Drag Frame\n|cff33ffcc[Middle Click]|r Reset Frame\n|cff33ffcc[Right Click]|r Option Box\n\nHold |cff33ffcc[Shift]|r to select all frames of the same kind\nHold |cff33ffcc[Ctrl]|r to select all frames of the same group\n\n|cff33ffcc[Scroll]|r to change the scale of a frame\n\n|cff33ffcc[Click]|r on an empty area or press |cff33ffcc[Esc]|r to exit\n"]
     CreateInfoBox(txt, 15, pfUI.unlock, 180)
     pfUI.gui:Hide()
-  end)
+  end))
 
-  pfUI.unlock:SetScript("OnHide", function()
+  pfUI.unlock:SetScript("OnHide", pfScript("OnHide", function()
     if this.skip then this.skip = nil return end
 
     for name, frame in pairs(pfUI.movables) do
@@ -508,7 +508,7 @@ pfUI:RegisterModule("unlock", function ()
     SetDockToFrame(nil)
     pfUI.unlock:Hide()
     pfUI.gui:Show()
-  end)
+  end))
 
   -- dock frame
   pfUI.unlock.dock = CreateFrame("Button", "pfUnlockDock", pfUI.unlock)
@@ -570,7 +570,7 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.xcoord:SetFontObject(GameFontNormal)
   pfUI.unlock.dock.xcoord:SetAutoFocus(false)
 
-  pfUI.unlock.dock.xcoord:SetScript("OnEnterPressed", function(self)
+  pfUI.unlock.dock.xcoord:SetScript("OnEnterPressed", pfScript("OnEnterPressed", function(self)
     local newXPos = tonumber(this:GetText())
     if newXPos then
       local frame = pfUI.unlock.dock.parent.frame
@@ -581,15 +581,15 @@ pfUI:RegisterModule("unlock", function ()
       UpdateDockValues()
     end
     this:ClearFocus()
-  end)
+  end))
 
-  pfUI.unlock.dock.xcoord:SetScript("OnTextChanged", function(self)
+  pfUI.unlock.dock.xcoord:SetScript("OnTextChanged", pfScript("OnTextChanged", function(self)
     if tonumber(this:GetText()) then
       this:SetTextColor(1,1,1,1)
     else
       this:SetTextColor(1,.3,.3,1)
     end
-  end)
+  end))
 
   CreateBackdrop(pfUI.unlock.dock.xcoord, nil, true)
 
@@ -608,7 +608,7 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.ycoord:SetFontObject(GameFontNormal)
   pfUI.unlock.dock.ycoord:SetAutoFocus(false)
 
-  pfUI.unlock.dock.ycoord:SetScript("OnEnterPressed", function(self)
+  pfUI.unlock.dock.ycoord:SetScript("OnEnterPressed", pfScript("OnEnterPressed", function(self)
     local newYPos = tonumber(this:GetText())
     if newYPos then
       local frame = pfUI.unlock.dock.parent.frame
@@ -619,15 +619,15 @@ pfUI:RegisterModule("unlock", function ()
       UpdateDockValues()
     end
     this:ClearFocus()
-  end)
+  end))
 
-  pfUI.unlock.dock.ycoord:SetScript("OnTextChanged", function(self)
+  pfUI.unlock.dock.ycoord:SetScript("OnTextChanged", pfScript("OnTextChanged", function(self)
     if tonumber(this:GetText()) then
       this:SetTextColor(1,1,1,1)
     else
       this:SetTextColor(1,.3,.3,1)
     end
-  end)
+  end))
 
   CreateBackdrop(pfUI.unlock.dock.ycoord, nil, true)
 
@@ -636,7 +636,7 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.reset:SetHeight(18)
   pfUI.unlock.dock.reset:SetPoint("TOPLEFT", 5, -85)
   pfUI.unlock.dock.reset:SetPoint("TOPRIGHT", -5, -85)
-  pfUI.unlock.dock.reset:SetScript("OnClick", function()
+  pfUI.unlock.dock.reset:SetScript("OnClick", pfScript("OnClick", function()
     local frame = pfUI.unlock.dock.parent.frame
 
     if this:GetText() == RESET then
@@ -652,7 +652,7 @@ pfUI:RegisterModule("unlock", function ()
     if frame.OnMove then frame:OnMove() end
 
     RunNextFrame(function() SetDockToFrame(pfUI.unlock.dock.parent) end)
-  end)
+  end))
   SkinButton(pfUI.unlock.dock.reset,.2,1,.8)
 
   -- move left
@@ -665,13 +665,13 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.left.texture:ClearAllPoints()
   pfUI.unlock.dock.left.texture:SetPoint("TOPLEFT", pfUI.unlock.dock.left, "TOPLEFT", 4, -2)
   pfUI.unlock.dock.left.texture:SetPoint("BOTTOMRIGHT", pfUI.unlock.dock.left, "BOTTOMRIGHT", -4, 2)
-  pfUI.unlock.dock.left:SetScript("OnClick", function()
+  pfUI.unlock.dock.left:SetScript("OnClick", pfScript("OnClick", function()
     local frame = pfUI.unlock.dock.parent.frame
     local anchor, _, _, xpos, ypos = frame:GetPoint()
     frame:SetPoint(anchor or "TOPLEFT", xpos - 1, ypos)
     SavePosition(frame)
     UpdateDockValues()
-  end)
+  end))
   SkinButton(pfUI.unlock.dock.left,.2,1,.8)
 
   -- move right
@@ -684,13 +684,13 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.right.texture:ClearAllPoints()
   pfUI.unlock.dock.right.texture:SetPoint("TOPLEFT", pfUI.unlock.dock.right, "TOPLEFT", 4, -2)
   pfUI.unlock.dock.right.texture:SetPoint("BOTTOMRIGHT", pfUI.unlock.dock.right, "BOTTOMRIGHT", -4, 2)
-  pfUI.unlock.dock.right:SetScript("OnClick", function()
+  pfUI.unlock.dock.right:SetScript("OnClick", pfScript("OnClick", function()
     local frame = pfUI.unlock.dock.parent.frame
     local anchor, _, _, xpos, ypos = frame:GetPoint()
     frame:SetPoint(anchor or "TOPLEFT", xpos + 1, ypos)
     SavePosition(frame)
     UpdateDockValues()
-  end)
+  end))
   SkinButton(pfUI.unlock.dock.right,.2,1,.8)
 
   -- move up
@@ -703,13 +703,13 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.up.texture:ClearAllPoints()
   pfUI.unlock.dock.up.texture:SetPoint("TOPLEFT", pfUI.unlock.dock.up, "TOPLEFT", 4, -2)
   pfUI.unlock.dock.up.texture:SetPoint("BOTTOMRIGHT", pfUI.unlock.dock.up, "BOTTOMRIGHT", -4, 2)
-  pfUI.unlock.dock.up:SetScript("OnClick", function()
+  pfUI.unlock.dock.up:SetScript("OnClick", pfScript("OnClick", function()
     local frame = pfUI.unlock.dock.parent.frame
     local anchor, _, _, xpos, ypos = frame:GetPoint()
     frame:SetPoint(anchor or "TOPLEFT", xpos, ypos + 1)
     SavePosition(frame)
     UpdateDockValues()
-  end)
+  end))
   SkinButton(pfUI.unlock.dock.up,.2,1,.8)
 
   -- move down
@@ -722,13 +722,13 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.down.texture:ClearAllPoints()
   pfUI.unlock.dock.down.texture:SetPoint("TOPLEFT", pfUI.unlock.dock.down, "TOPLEFT", 4, -2)
   pfUI.unlock.dock.down.texture:SetPoint("BOTTOMRIGHT", pfUI.unlock.dock.down, "BOTTOMRIGHT", -4, 2)
-  pfUI.unlock.dock.down:SetScript("OnClick", function()
+  pfUI.unlock.dock.down:SetScript("OnClick", pfScript("OnClick", function()
     local frame = pfUI.unlock.dock.parent.frame
     local anchor, _, _, xpos, ypos = frame:GetPoint()
     frame:SetPoint(anchor or "TOPLEFT", xpos, ypos - 1)
     SavePosition(frame)
     UpdateDockValues()
-  end)
+  end))
   SkinButton(pfUI.unlock.dock.down,.2,1,.8)
 
   -- open config
@@ -737,9 +737,9 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.config:SetPoint("BOTTOMLEFT", 5, 5)
   pfUI.unlock.dock.config:SetPoint("BOTTOMRIGHT", -5, 5)
   pfUI.unlock.dock.config:SetText(T["Configure"])
-  pfUI.unlock.dock.config:SetScript("OnClick", function()
+  pfUI.unlock.dock.config:SetScript("OnClick", pfScript("OnClick", function()
     local page = GetConfigPage(pfUI.unlock.dock.parent.label)
     if page then pfUI.gui:OpenPage(page) end
-  end)
+  end))
   SkinButton(pfUI.unlock.dock.config,.2,1,.8)
 end)

@@ -431,7 +431,7 @@ pfUI:RegisterModule("swingtimer", function ()
   events:RegisterEvent("START_AUTOATTACK")
   events:RegisterEvent("STOP_AUTOATTACK")
 
-  events:SetScript("OnEvent", function()
+  events:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "PLAYER_SWING" then
       -- ClassicAPI tracks the server's swing clock (white hits, on-next-swing
       -- abilities, swing-reset casts, parry haste, extra attacks, weapon
@@ -520,7 +520,7 @@ pfUI:RegisterModule("swingtimer", function ()
     elseif event == "PLAYER_DEAD" then
       ResetAll()
     end
-  end)
+  end))
 
   local function Remaining(bar)
     return bar.active and bar.swing:GetRemainingDuration() or 0

@@ -105,12 +105,12 @@ pfUI:RegisterModule("questitem", function ()
   pfUI.questitem = { UpdateConfig = QueueSeed }
 
   pfUI.questitem.tooltip = CreateFrame("Frame", "pfQuestItems", GameTooltip)
-  pfUI.questitem.tooltip:SetScript("OnShow", function()
+  pfUI.questitem.tooltip:SetScript("OnShow", pfScript("OnShow", function()
     if GameTooltip:HasItem() then
       local _, _, id = GameTooltip:GetItem()
       if id then AddTooltip(GameTooltip, id) end
     end
-  end)
+  end))
 
   hooksecurefunc("SetItemRef", function()
     if IsModifierKeyDown() then return end

@@ -25,11 +25,11 @@ pfUI:RegisterModule("macroicons", function ()
     picker:EnableMouse(true)
     picker:SetMovable(true)
     picker:RegisterForDrag("LeftButton")
-    picker:SetScript("OnDragStart", function() this:StartMoving() end)
-    picker:SetScript("OnDragStop", function()
+    picker:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
+    picker:SetScript("OnDragStop", pfScript("OnDragStop", function()
       this:StopMovingOrSizing()
       this.userMoved = true
-    end)
+    end))
 
     -- Spellbook seed leads the grid with class-relevant spell/talent icons.
     local iconPicker = CreateIconPicker("pfMacroIcon", picker,
@@ -86,23 +86,23 @@ pfUI:RegisterModule("macroicons", function ()
       picker:Hide()
     end
 
-    picker:SetScript("OnHide", function() MacroFrame_Update() end)
+    picker:SetScript("OnHide", pfScript("OnHide", function() MacroFrame_Update() end))
 
-    picker.editbox:SetScript("OnEnterPressed", SaveMacroPopup)
-    picker.editbox:SetScript("OnEscapePressed", function() picker:Hide() end)
+    picker.editbox:SetScript("OnEnterPressed", pfScript("OnEnterPressed", SaveMacroPopup))
+    picker.editbox:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function() picker:Hide() end))
 
     -- OK / Cancel
     local okay = CreateFrame("Button", "pfMacroIconPickerOkay", picker, "UIPanelButtonTemplate")
     okay:SetSize(80, 22)
     okay:SetText(OKAY)
-    okay:SetScript("OnClick", SaveMacroPopup)
+    okay:SetScript("OnClick", pfScript("OnClick", SaveMacroPopup))
     SkinButton(okay)
 
     local cancel = CreateFrame("Button", "pfMacroIconPickerCancel", picker, "UIPanelButtonTemplate")
     cancel:SetSize(80, 22)
     cancel:SetText(CANCEL)
     cancel:SetPoint("BOTTOMRIGHT", picker, "BOTTOMRIGHT", -14, 12)
-    cancel:SetScript("OnClick", function() picker:Hide() end)
+    cancel:SetScript("OnClick", pfScript("OnClick", function() picker:Hide() end))
     SkinButton(cancel)
 
     -- Okay | Cancel, both anchored to the bottom-right corner.
@@ -112,17 +112,17 @@ pfUI:RegisterModule("macroicons", function ()
     -- Take over the New / Change-Icon buttons; retire Blizzard's popup
     -- ============================================================
 
-    MacroNewButton:SetScript("OnClick", function()
+    MacroNewButton:SetScript("OnClick", pfScript("OnClick", function()
       MacroFrame_SaveMacro()
       OpenMacroPopup("new")
-    end)
+    end))
 
-    MacroEditButton:SetScript("OnClick", function()
+    MacroEditButton:SetScript("OnClick", pfScript("OnClick", function()
       MacroFrame_SaveMacro()
       OpenMacroPopup("edit")
-    end)
+    end))
 
     -- Closing the macro window takes the picker with it.
-    MacroFrame:HookScript("OnHide", function() picker:Hide() end)
+    MacroFrame:HookScript("OnHide", pfScript("OnHide", function() picker:Hide() end))
   end)
 end)

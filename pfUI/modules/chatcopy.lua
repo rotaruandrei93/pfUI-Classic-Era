@@ -30,7 +30,7 @@ pfUI:RegisterModule("chatcopy", function ()
       end
     end
 
-    button:SetScript("OnClick", function()
+    button:SetScript("OnClick", pfScript("OnClick", function()
       if arg1 == "LeftButton" then
         SetCopyMode(not this.state)
       elseif arg1 == "RightButton" then
@@ -42,15 +42,15 @@ pfUI:RegisterModule("chatcopy", function ()
           ChatMenu:SetPoint("BOTTOMLEFT", this, "TOPRIGHT", 0, 0)
         end
       end
-    end)
+    end))
 
-    button:SetScript("OnEnter", function()
+    button:SetScript("OnEnter", pfScript("OnEnter", function()
       this:SetAlpha(1)
-    end)
+    end))
 
-    button:SetScript("OnLeave", function()
+    button:SetScript("OnLeave", pfScript("OnLeave", function()
       this:SetAlpha(.4)
-    end)
+    end))
 
     for i=1, _G.NUM_CHAT_WINDOWS do
       local frame = _G["ChatFrame"..i]
@@ -68,7 +68,7 @@ pfUI:RegisterModule("chatcopy", function ()
         SetCopyMode(false)
       end, scroll)
 
-      scroll:HookScript("OnShow", function()
+      scroll:HookScript("OnShow", pfScript("OnShow", function()
         -- each line in its own color, which also replaces the |r resets inside it
         local lines = {}
         for index=1, frame:GetNumMessages() do
@@ -93,7 +93,7 @@ pfUI:RegisterModule("chatcopy", function ()
           scrollBox:FullUpdate(ScrollBoxConstants.UpdateImmediately)
           scrollBox:ScrollToEnd(ScrollBoxConstants.NoScrollInterpolation)
         end)
-      end)
+      end))
 
       frame.scroll = scroll
     end

@@ -125,7 +125,26 @@ for r in roots:
 # ---------------------------------------------------------------- pfUI names
 pf_defined, pf_members = set(), set()
 pf_scans = {}
+def loaded_files(addon):
+    """the .lua files the addon's TOC loads, through its XML includes"""
+    toc = [f for f in os.listdir(addon) if f.endswith('.toc')][0]
+    out, seen = [], set()
+    def visit(path):
+        path = os.path.normpath(path)
+        if path in seen or not os.path.exists(path): return
+        seen.add(path)
+        if path.endswith('.lua'): out.append(path); return
+        txt = open(path, errors='replace').read()
+        for m in re.finditer(r'<(?:Include|Script)\s+file="([^"]+)"', txt):
+            visit(os.path.join(os.path.dirname(path), m.group(1).replace('\\', '/')))
+    for line in open(os.path.join(addon, toc), errors='replace'):
+        line = line.strip()
+        if line and not line.startswith('#'):
+            visit(os.path.join(addon, line.replace('\\', '/')))
+    return out
+LOADED = set(loaded_files(addon))
 for p in walk(addon, ('.lua',)):
+    if os.path.normpath(p) not in LOADED: continue
     s = scan(p)
     rel = os.path.relpath(p, addon)
     if s is None:
@@ -163,7 +182,13 @@ for m in re.finditer(r'(?:_G|G|genv|env)\s*\[\s*"(\w+)"\s*\]\s*=', src_all):
 for m in re.finditer(r'(?:Define|Backfill|define|backfill|fill|set|Set)\w*\(\s*"([\w.]+)"', src_all):
     pf_defined.add(m.group(1)); pf_members.add(m.group(1))
 
-defined = client | builtins | pf_defined | pf_members | known_extra
+# names the mock client really has after loading pfUI (test/client/boot.lua with DUMP_NAMES):
+# the client's API, Blizzard's Lua, compat's backfills and pfUI's environment
+dump = os.environ.get('NAMES')
+runtime = set()
+if dump and os.path.exists(dump):
+    runtime = set(l.strip() for l in open(dump) if l.strip())
+defined = client | builtins | pf_defined | pf_members | known_extra | runtime
 
 # ---------------------------------------------------------------- report
 missing = defaultdict(list)

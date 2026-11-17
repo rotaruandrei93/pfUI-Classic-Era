@@ -49,10 +49,10 @@ pfUI:RegisterSkin("Options - Video", function ()
 
   EnableMovable(OptionsFrame)
 
-  OptionsFrame:HookScript("OnShow", function()
+  OptionsFrame:HookScript("OnShow", pfScript("OnShow", function()
     this:ClearAllPoints()
     this:SetPoint("CENTER", 0, 0)
-  end)
+  end))
 
   OptionsFrameHeader:SetTexture("")
   local OptionsFrameHeaderText = GetNoNameObject(OptionsFrame, "FontString", "ARTWORK", VIDEOOPTIONS_MENU)

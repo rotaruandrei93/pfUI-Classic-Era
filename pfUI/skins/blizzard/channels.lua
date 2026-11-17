@@ -83,7 +83,7 @@ pfUI:RegisterSkin("Chat Channels", function ()
     if frame.ChannelList and frame.ChannelList.Update then
       hooksecurefunc(frame.ChannelList, "Update", function() try(SkinRows) end)
     end
-    frame:HookScript("OnShow", function() try(SkinRows) end)
+    frame:HookScript("OnShow", pfScript("OnShow", function() try(SkinRows) end))
 
     -- the two panes
     for _, key in ipairs({ "LeftInset", "RightInset" }) do

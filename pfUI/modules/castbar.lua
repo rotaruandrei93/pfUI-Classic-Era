@@ -284,9 +284,9 @@ pfUI:RegisterModule("castbar", function ()
     local fade = cb.fade:CreateAnimation("Alpha")
     fade:SetChange(-1)
     fade:SetDuration(.4)
-    cb.fade:SetScript("OnFinished", function()
+    cb.fade:SetScript("OnFinished", pfScript("OnFinished", function()
       if not (cb.drag and cb.drag:IsShown()) then cb:Hide() end
-    end)
+    end))
 
     -- Cast lifecycle, entirely on ClassicAPI's UNIT_SPELLCAST_* events. They
     -- fire per unit token: arg1=="player" for the player's own casts, and the
@@ -323,7 +323,7 @@ pfUI:RegisterModule("castbar", function ()
       cb:RegisterUnitEvent("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", unitstr)
     end
 
-    cb:SetScript("OnEvent", function()
+    cb:SetScript("OnEvent", pfScript("OnEvent", function()
       local unit = this.unitstr
 
       if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_FOCUS_CHANGED" then
@@ -405,7 +405,7 @@ pfUI:RegisterModule("castbar", function ()
           end
         end
       end
-    end)
+    end))
 
     cb:Hide()
     return cb
@@ -415,7 +415,7 @@ pfUI:RegisterModule("castbar", function ()
 
   -- hide blizzard
   if C.castbar.player.hide_blizz == "1" then
-    CastingBarFrame:SetScript("OnShow", function() CastingBarFrame:Hide() end)
+    CastingBarFrame:SetScript("OnShow", pfScript("OnShow", function() CastingBarFrame:Hide() end))
     CastingBarFrame:UnregisterAllEvents()
     CastingBarFrame:Hide()
   end

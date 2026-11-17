@@ -56,9 +56,9 @@ pfUI:RegisterModule("combopoints", function ()
     combo:RegisterEvent("PLAYER_COMBO_POINTS")
     combo:RegisterEvent("PLAYER_TARGET_CHANGED")
     combo:RegisterEvent("PLAYER_ENTERING_WORLD")
-    combo:SetScript("OnEvent", function()
+    combo:SetScript("OnEvent", pfScript("OnEvent", function()
       pfUI.combopoints:DisplayNum(GetComboPoints("target"))
-    end)
+    end))
 
   -- reck
   elseif class == "PALADIN" then

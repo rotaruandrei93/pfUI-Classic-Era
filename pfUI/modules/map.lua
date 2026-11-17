@@ -24,8 +24,12 @@ pfUI:RegisterModule("map", function ()
   -- register config update handler
   pfUI.map = { UpdateConfig = UpdateTooltipScale }
 
-  function _G.ToggleWorldMap()
-    WorldMapFrame:SetShown(not WorldMapFrame:IsShown())
+  -- 1.14: ToggleWorldMap is Blizzard's (M key, minimap button) and already just toggles the
+  -- frame; replacing it would taint the map
+  if not pfUI_Compat114 then
+    function _G.ToggleWorldMap()
+      WorldMapFrame:SetShown(not WorldMapFrame:IsShown())
+    end
   end
 
   C.position["WorldMapFrame"] = C.position["WorldMapFrame"] or { alpha = 1.0, scale = 0.7 }
@@ -39,7 +43,7 @@ pfUI:RegisterModule("map", function ()
 
   local pfMapLoader = CreateFrame("Frame")
   pfMapLoader:RegisterEvent("PLAYER_ENTERING_WORLD")
-  pfMapLoader:SetScript("OnEvent", function()
+  pfMapLoader:SetScript("OnEvent", pfScript("OnEvent", function()
     -- do not load if other map addon is loaded
     if Cartographer then return end
     if METAMAP_TITLE then return end
@@ -53,7 +57,7 @@ pfUI:RegisterModule("map", function ()
     if not hooked then
       hooked = true
 
-      WorldMapFrame:HookScript("OnShow", function()
+      WorldMapFrame:HookScript("OnShow", pfScript("OnShow", function()
         -- customize
         this:EnableKeyboard(false)
         this:EnableMouseWheel(1)
@@ -63,7 +67,7 @@ pfUI:RegisterModule("map", function ()
 
         -- always switch to current zone when opening the map
         pfOrigSetMapToCurrentZone()
-      end)
+      end))
 
       local function MapWheel(delta)
         if not delta then return end
@@ -97,22 +101,22 @@ pfUI:RegisterModule("map", function ()
         SaveMovable(WorldMapFrame, true)
       end
 
-      WorldMapFrame:HookScript("OnMouseWheel", function() MapWheel(arg1) end)
+      WorldMapFrame:HookScript("OnMouseWheel", pfScript("OnMouseWheel", function() MapWheel(arg1) end))
       -- 1.14: the wheel lands on the map canvas (which also zooms the map itself)
       if WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.HookScript then
-        WorldMapFrame.ScrollContainer:HookScript("OnMouseWheel", function(_, delta)
+        WorldMapFrame.ScrollContainer:HookScript("OnMouseWheel", pfScript("OnMouseWheel", function(_, delta)
           if IsShiftKeyDown() or IsControlKeyDown() then MapWheel(delta) end
-        end)
+        end))
       end
 
-      WorldMapFrame:HookScript("OnDragStart", function()
+      WorldMapFrame:HookScript("OnDragStart", pfScript("OnDragStart", function()
         WorldMapFrame:StartMoving()
-      end)
+      end))
 
-      WorldMapFrame:HookScript("OnDragStop",function()
+      WorldMapFrame:HookScript("OnDragStop",pfScript("OnDragStop", function()
         WorldMapFrame:StopMovingOrSizing()
         SaveMovable(this, true)
-      end)
+      end))
     end
 
     WorldMapFrame:SetAlpha(alpha)
@@ -186,17 +190,17 @@ pfUI:RegisterModule("map", function ()
         btn.text:SetJustifyH("RIGHT")
       end
       btn.text:SetText(T["Switch to current zone"])
-      btn:SetScript("OnShow", function()
+      btn:SetScript("OnShow", pfScript("OnShow", function()
         this:SetChecked(C.appearance.worldmap.autozoneswitch == "1")
-      end)
-      btn:SetScript("OnClick", function()
+      end))
+      btn:SetScript("OnClick", pfScript("OnClick", function()
         if this:GetChecked() then
           C.appearance.worldmap.autozoneswitch = "1"
           pfOrigSetMapToCurrentZone()
         else
           C.appearance.worldmap.autozoneswitch = "0"
         end
-      end)
+      end))
       pfUI.map.autozoneswitch = btn
     end
     if WorldMapContinentDropDown then SkinDropDown(WorldMapContinentDropDown) end
@@ -223,7 +227,7 @@ pfUI:RegisterModule("map", function ()
       WorldMapButton.coords.text:SetTextColor(1, 1, 1)
       WorldMapButton.coords.text:SetJustifyH("RIGHT")
 
-      WorldMapButton.coords:SetScript("OnUpdate", function()
+      WorldMapButton.coords:SetScript("OnUpdate", pfScript("OnUpdate", function()
         local width, height = WorldMapButton:GetSize()
         local mx, my = WorldMapButton:GetCenter()
         local scale  = WorldMapButton:GetEffectiveScale()
@@ -245,9 +249,9 @@ pfUI:RegisterModule("map", function ()
         else
           WorldMapButton.coords.text:SetText("")
         end
-      end)
+      end))
     end
-  end)
+  end))
 
   pfUI.map.loader = pfMapLoader
 end)

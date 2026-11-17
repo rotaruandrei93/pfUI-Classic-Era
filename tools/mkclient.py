@@ -86,7 +86,7 @@ def node(el, layer=None, special=None):
             for s in c:
                 st = strip_ns(s.tag)
                 if not isinstance(s.tag, str): continue
-                sc.append((st, s.get('method'), s.get('function'), (s.text or '').strip(), s.get('inherit')))
+                sc.append((st, s.get('method'), s.get('function'), (s.text or '').strip(), s.get('inherit'), s.get('intrinsicOrder')))
         elif ct in SPECIAL and ct not in REGION_TAGS or ct in ('ButtonText', 'NormalTexture'):
             ch.append(node(c, layer='ARTWORK', special=ct))
         elif ct in SPECIAL:
@@ -115,7 +115,7 @@ def emit(n, ind=''):
     if 'at' in n:
         parts.append('at={' + ','.join('{%s,%s,%s}' % (lua_str(a or ''), lua_str(b or ''), lua_str(c or 'string')) for a, b, c in n['at']) + '}')
     if 'sc' in n:
-        parts.append('sc={' + ','.join('{%s,%s,%s,%s,%s}' % (lua_str(a), lua_str(b) if b else 'nil', lua_str(c) if c else 'nil', lua_str(d) if d else 'nil', lua_str(e) if e else 'nil') for a, b, c, d, e in n['sc']) + '}')
+        parts.append('sc={' + ','.join('{%s,%s,%s,%s,%s,%s}' % (lua_str(a), lua_str(b) if b else 'nil', lua_str(c) if c else 'nil', lua_str(d) if d else 'nil', lua_str(e) if e else 'nil', lua_str(f) if f else 'nil') for a, b, c, d, e, f in n['sc']) + '}')
     if 'ch' in n:
         parts.append('ch={\n' + ''.join(ind + '  ' + emit(c, ind + '  ') + ',\n' for c in n['ch']) + ind + '}')
     return '{' + ','.join(parts) + '}'

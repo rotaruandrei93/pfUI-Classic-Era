@@ -11,10 +11,10 @@ pfUI:RegisterModule("infight", function ()
   local shift = pulse:CreateAnimation()
   shift:SetDuration(.3)
   shift:SetSmoothing("IN_OUT")
-  shift:SetScript("OnUpdate", function(self)
+  shift:SetScript("OnUpdate", pfScript("OnUpdate", function(self)
     local fade = self:GetSmoothProgress() * .3
     pfUI.infight:SetBackdropBorderColor(1, .2 + fade, fade, 1 - fade)
-  end)
+  end))
   pulse:Play()
 
   -- Combat, health, death and aggro all come from events.
@@ -45,7 +45,7 @@ pfUI:RegisterModule("infight", function ()
   pfUI.infight:RegisterEvent("PLAYER_UNGHOST")
   pfUI.infight:RegisterUnitEvent("UNIT_HEALTH", "player")
   pfUI.infight:RegisterUnitEvent("UNIT_MAXHEALTH", "player")
-  pfUI.infight:SetScript("OnEvent", UpdatePlayer)
+  pfUI.infight:SetScript("OnEvent", pfScript("OnEvent", UpdatePlayer))
 
   pfUI.events:RegisterCallback("aggro:changed", function(_, old, new)
     local player = UnitGUID("player")

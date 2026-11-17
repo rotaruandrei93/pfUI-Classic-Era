@@ -87,9 +87,9 @@ pfUI:RegisterSkin("Transmog", function ()
     end
   end
 
-  TransmogFrame:HookScript("OnShow", function()
+  TransmogFrame:HookScript("OnShow", pfScript("OnShow", function()
     for i = 1, 20 do
       SkinLookButton(_G["TransmogFrameLook" .. i])
     end
-  end)
+  end))
 end)

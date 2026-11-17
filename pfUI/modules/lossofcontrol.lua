@@ -69,16 +69,16 @@ pfUI:RegisterModule("lossofcontrol", function ()
 
   -- a refreshed debuff (UNIT_AURA_DELTA) or a second kick on the same school
   -- (SPELL_UPDATE_COOLDOWN) changes the timer without a loss of control event
-  frame:SetScript("OnShow", function()
+  frame:SetScript("OnShow", pfScript("OnShow", function()
     this:RegisterUnitEvent("UNIT_AURA_DELTA", "player")
     this:RegisterEvent("SPELL_UPDATE_COOLDOWN")
-  end)
-  frame:SetScript("OnHide", function()
+  end))
+  frame:SetScript("OnHide", pfScript("OnHide", function()
     this:UnregisterAllEvents()
-  end)
-  frame:SetScript("OnEvent", function()
+  end))
+  frame:SetScript("OnEvent", pfScript("OnEvent", function()
     this:Refresh()
-  end)
+  end))
 
   pfUI.events:RegisterFrameEventAndCallback("LOSS_OF_CONTROL_ADDED", function() frame:Refresh() end)
   pfUI.events:RegisterFrameEventAndCallback("LOSS_OF_CONTROL_UPDATE", function() frame:Refresh() end)

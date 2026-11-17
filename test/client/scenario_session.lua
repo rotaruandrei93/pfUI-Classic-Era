@@ -1,0 +1,110 @@
+-- A play session in the mock client, after login: config window, every Blizzard window,
+-- a fight under combat lockdown, chat lines. Problems land in the boot report; checks
+-- that need a value are listed under "== scenario checks".
+local mock = ...
+local G, state = mock.G, mock.state
+local checks = { pass = 0, fail = {} }
+mock.checks = checks
+local function check(cond, msg)
+  if cond then checks.pass = checks.pass + 1 else table.insert(checks.fail, msg) end
+end
+
+local function step(name, fn)
+  mock.safecall("scenario: " .. name, fn)
+  mock.Tick(3)
+end
+
+-- ---------------------------------------------------------------- config window
+step("open /pfui", function() G.SlashCmdList.PFUI("") end)
+local pages = G.pfUI.gui.GetPages and G.pfUI.gui:GetPages() or {}
+local npages = 0
+for id in pairs(pages) do
+  npages = npages + 1
+  step("config page " .. tostring(id), function() G.pfUI.gui:OpenPage(id) end)
+end
+check(npages > 20, "config: pages registered (" .. npages .. ")")
+step("config search", function()
+  if G.pfUI.gui.search then G.pfUI.gui.search:SetText("font") end
+end)
+step("close /pfui", function() G.pfUI.gui:Hide() end)
+
+-- ---------------------------------------------------------------- Blizzard windows
+for _, a in ipairs(mock.addonList) do
+  if a.blizzard and a.lod and not a.loaded then
+    step("LoadAddOn " .. a.name, function() G.LoadAddOn(a.name) end)
+  end
+end
+local windows = { "CharacterFrame", "SpellBookFrame", "FriendsFrame", "QuestLogFrame", "WorldMapFrame", "GameMenuFrame",
+  "LootFrame", "MerchantFrame", "MailFrame", "TradeFrame", "DressUpFrame", "ItemTextFrame", "TaxiFrame", "GossipFrame",
+  "QuestFrame", "BankFrame", "TabardFrame", "GuildRegistrarFrame", "PetitionFrame", "PetStableFrame", "ClassTrainerFrame",
+  "TalentFrame", "MacroFrame", "InspectFrame", "AuctionFrame", "TradeSkillFrame", "CraftFrame", "ChannelFrame",
+  "CommunitiesFrame", "TimeManagerFrame", "BattlefieldFrame", "WorldStateScoreFrame", "RaidFrame", "ReadyCheckFrame",
+  "ChatConfigFrame", "InterfaceOptionsFrame", "VideoOptionsFrame", "KeyBindingFrame", "HelpFrame", "StaticPopup1",
+  "LFGParentFrame", "PVPFrame", "HonorFrame", "SkillFrame", "ReputationFrame", "PetPaperDollFrame", "AddonList",
+  "ContainerFrame1", "StackSplitFrame", "ColorPickerFrame", "OpenMailFrame", "SendMailFrame", "CombatLogQuickButtonFrame_Custom" }
+for _, name in ipairs(windows) do
+  local f = G[name]
+  if type(f) == "table" and f.Show then
+    step("show " .. name, function() f:Show() end)
+    step("hide " .. name, function() f:Hide() end)
+  end
+end
+-- the tabs of the tabbed windows
+for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do
+  for i = 1, 6 do
+    local tab = G[prefix .. i]
+    if tab and tab.Click then step("click " .. prefix .. i, function() tab:Click() end) end
+  end
+end
+
+-- ---------------------------------------------------------------- totem bar (shaman)
+state.spellbook = { 3599, 8071, 2484, 5394, 8512, 8075 }
+step("learn totems", function() mock.FireEvent("SPELLS_CHANGED") end)
+local bar1 = G.pfTotemsBar1
+check(bar1 and bar1:GetAttribute("type1") == "spell", "totems: fire button casts a spell (" .. tostring(bar1 and bar1:GetAttribute("type1")) .. ")")
+check(bar1 and bar1:GetAttribute("spell1") == "Spell3599", "totems: fire button casts Searing Totem (" .. tostring(bar1 and bar1:GetAttribute("spell1")) .. ")")
+local set = G.pfTotemsSet
+check(set and tostring(set:GetAttribute("macrotext1")):find("/castsequence", 1, true), "totems: drop set is a /castsequence (" .. tostring(set and set:GetAttribute("macrotext1")) .. ")")
+
+-- ---------------------------------------------------------------- a fight
+state.target = true
+step("target", function() mock.FireEvent("PLAYER_TARGET_CHANGED") end)
+state.combat = true
+step("enter combat", function() mock.FireEvent("PLAYER_REGEN_DISABLED") end)
+for _, ev in ipairs({ { "GROUP_ROSTER_UPDATE" }, { "UNIT_PET", "player" }, { "UPDATE_SHAPESHIFT_FORM" },
+  { "UPDATE_SHAPESHIFT_FORMS" }, { "ACTIONBAR_PAGE_CHANGED" }, { "UPDATE_BONUS_ACTIONBAR" }, { "PLAYER_FOCUS_CHANGED" },
+  { "UNIT_HEALTH", "target" }, { "UNIT_AURA", "player" }, { "UNIT_SPELLCAST_START", "target" },
+  { "NAME_PLATE_UNIT_ADDED", "nameplate1" }, { "RAID_TARGET_UPDATE" }, { "SPELL_UPDATE_COOLDOWN" },
+  { "ACTIONBAR_UPDATE_USABLE" }, { "PLAYER_TARGET_CHANGED" }, { "UPDATE_BINDINGS" } }) do
+  if mock.events[ev[1]] then step("combat event " .. ev[1], function() mock.FireEvent(ev[1], ev[2]) end) end
+end
+step("totem dropped in combat", function() mock.FireEvent("PLAYER_TOTEM_UPDATE", 1) end)
+step("learn a spell in combat", function() mock.FireEvent("SPELLS_CHANGED") end)
+step("config in combat", function() G.SlashCmdList.PFUI("") end)
+step("close config in combat", function() G.pfUI.gui:Hide() end)
+mock.Tick(20)
+state.combat = false
+step("leave combat", function() mock.FireEvent("PLAYER_REGEN_ENABLED") end)
+mock.Tick(10)
+
+-- ---------------------------------------------------------------- chat lines
+local cf = G.ChatFrame1
+if cf and cf.AddMessage then
+  -- 1.14's chat frame keeps its lines in Lua (ScrollingMessageFrameMixin): read the newest one
+  local function line(text)
+    mock.safecall("chat line", cf.AddMessage, cf, text, 1, 1, 1)
+    local n = cf.GetNumMessages and cf:GetNumMessages() or 0
+    return n > 0 and cf.GetMessageInfo and (cf:GetMessageInfo(n)) or ""
+  end
+  local out = line("|Hchannel:GUILD|h[Guild]|h |Hplayer:Bob:12:GUILD:|h[Bob]|h: hello")
+  check(not out:find("[Guild]", 1, true), "chat: guild tag shortened (" .. out .. ")")
+  check(out:find("hello", 1, true), "chat: guild line keeps its text (" .. out .. ")")
+  out = line("|Hplayer:Bob:13:SAY:|h[Bob]|h says: hi")
+  check(not out:find(" says: ", 1, true), "chat: say line shortened (" .. out .. ")")
+  out = line("You have been afk")
+  check(out:find("You have been afk", 1, true), "chat: system line unchanged (" .. out .. ")")
+end
+
+-- ---------------------------------------------------------------- report
+io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
+for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

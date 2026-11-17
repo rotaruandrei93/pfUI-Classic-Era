@@ -82,6 +82,9 @@ local function closeMenu()
   if popup then popup:Hide() end
   if catcher then catcher:Hide() end
   state.owner, state.stack = nil, nil
+  local menu = state.menu
+  state.menu = nil
+  if menu and menu.closed then menu.closed(menu) end
 end
 compat.CloseMenu = closeMenu
 
@@ -223,9 +226,10 @@ function render()
   popup:SetSize(width + 8, -y + 4)
 end
 
-local function open(owner, generator, anchorTo, minWidth, atCursor)
+local function open(owner, generator, anchorTo, minWidth, atCursor, anchorPoint)
   ensurePopup()
-  local root = build(owner, generator)
+  -- a description built beforehand (Menu.PopulateDescription) or a generator
+  local root = type(generator) == "table" and generator.kind == "root" and generator or build(owner, generator)
   state.owner = owner
   state.minWidth = minWidth
   state.stack = { { list = root.items, offset = 0 } }
@@ -234,6 +238,8 @@ local function open(owner, generator, anchorTo, minWidth, atCursor)
     local x, y = GetCursorPosition()
     local s = UIParent:GetEffectiveScale()
     popup:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / s, y / s)
+  elseif anchorPoint then
+    popup:SetPoint(unpack(anchorPoint))
   else
     local pointY = owner and owner.menuPointY or -2
     popup:SetPoint("TOPLEFT", anchorTo or owner, "BOTTOMLEFT", 0, pointY)
@@ -335,6 +341,33 @@ if not MenuUtil.CreateContextMenu then
   end
   note("MenuUtil.CreateContextMenu")
 end
+-- the retail menu manager, as far as pfUI uses it (config window, master loot)
+if not MenuUtil.CreateRootMenuDescription then
+  MenuUtil.CreateRootMenuDescription = function() return new("root") end
+end
+if _G.Menu == nil then
+  local manager = {}
+  function manager:CloseMenus() closeMenu() end
+  function manager:OpenMenu(owner, description, anchor)
+    local point
+    if anchor and anchor.Get then point = { anchor:Get() } end
+    open(owner, description, nil, 0, false, point)
+    local menu = {}
+    state.menu = menu
+    function menu:SetClosedCallback(fn) self.closed = fn end
+    function menu:Close() closeMenu() end
+    return menu
+  end
+  _G.Menu = {
+    GetManager = function() return manager end,
+    PopulateDescription = function(generator, owner, description)
+      local ok, err = pcall(generator, owner, description)
+      if not ok then geterrorhandler()(err) end
+    end,
+  }
+  note("Menu.GetManager / PopulateDescription")
+end
+
 if not _G.MenuResponse then
   _G.MenuResponse = { Open = 1, Refresh = 2, Close = 3, CloseAll = 4 }
 end

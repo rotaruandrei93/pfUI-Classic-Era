@@ -181,24 +181,24 @@ pfUI:RegisterModule("share", function ()
     f:SetMovable(true)
     f:EnableMouse(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", function() f:StartMoving() end)
-    f:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    f:SetScript("OnDragStart", pfScript("OnDragStart", function() f:StartMoving() end))
+    f:SetScript("OnDragStop", pfScript("OnDragStop", function() f:StopMovingOrSizing() end))
     f:SetFrameStrata("DIALOG")
 
-    f:SetScript("OnShow", function()
+    f:SetScript("OnShow", pfScript("OnShow", function()
       if pfUI.gui and pfUI.gui:IsShown() then
         f.hadGUI = true
         pfUI.gui:Hide()
       else
         f.hadGUI = nil
       end
-    end)
+    end))
 
-    f:SetScript("OnHide", function()
+    f:SetScript("OnHide", pfScript("OnHide", function()
       if f.hadGUI then
         pfUI.gui:Show()
       end
-    end)
+    end))
 
     CreateBackdrop(f, nil, true, 0.8)
     CreateBackdropShadow(f)
@@ -273,9 +273,9 @@ pfUI:RegisterModule("share", function ()
       f.closeButton.texture:SetAllPoints(f.closeButton)
       f.closeButton.texture:SetVertexColor(1,.25,.25,1)
       pfUI.api.SkinButton(f.closeButton, 1, .5, .5)
-      f.closeButton:SetScript("OnClick", function()
+      f.closeButton:SetScript("OnClick", pfScript("OnClick", function()
        this:GetParent():Hide()
-      end)
+      end))
     end
 
     do -- checkbox: ignore positions
@@ -307,7 +307,7 @@ pfUI:RegisterModule("share", function ()
       f.loadButton.text:SetAllPoints(f.loadButton)
       f.loadButton.text:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
       f.loadButton.text:SetText(T["Import"])
-      f.loadButton:SetScript("OnClick", function()
+      f.loadButton:SetScript("OnClick", pfScript("OnClick", function()
         local text = f.scroll:GetText()
         local config = Decode(text) or DecodeJSON(text) or DecodeLegacy(text)
         if not config then return end
@@ -325,7 +325,7 @@ pfUI:RegisterModule("share", function ()
         end
 
         CreateQuestionDialog(T["Some settings need to reload the UI to take effect.\nDo you want to reloadUI now?"], ReloadUI)
-      end)
+      end))
     end
 
     do -- button: read
@@ -338,9 +338,9 @@ pfUI:RegisterModule("share", function ()
       f.readButton.text:SetAllPoints(f.readButton)
       f.readButton.text:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
       f.readButton.text:SetText(NOT_APPLICABLE)
-      f.readButton:SetScript("OnClick", function()
+      f.readButton:SetScript("OnClick", pfScript("OnClick", function()
         this.func()
-      end)
+      end))
     end
 
     do -- button: export
@@ -353,7 +353,7 @@ pfUI:RegisterModule("share", function ()
       f.exportButton.text:SetAllPoints(f.exportButton)
       f.exportButton.text:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
       f.exportButton.text:SetText(T["Export"])
-      f.exportButton:SetScript("OnClick", function()
+      f.exportButton:SetScript("OnClick", pfScript("OnClick", function()
         -- generate a default config
         local myconfig = CopyTable(pfUI_config)
         _G.pfUI_config = {}
@@ -371,7 +371,7 @@ pfUI:RegisterModule("share", function ()
         local encoded = Encode(DiffConfig(myconfig, defconfig, ignored) or {})
         f.scroll:SetText(encoded)
         CopyText(encoded)
-      end)
+      end))
     end
 
     pfUI.api.RegisterSlashCommand("PFEXPORT", { "/export", "/import", "/share" }, function(msg, editbox)

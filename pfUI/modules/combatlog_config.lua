@@ -47,21 +47,21 @@ local function CreateCheck(parent, text, tooltip, small)
   check.text:SetText(text)
   check:SetHitRectInsets(0, small and -70 or -145, 0, 0)
   check.tooltip = tooltip
-  check:SetScript("OnClick", function(self)
+  check:SetScript("OnClick", pfScript("OnClick", function(self)
     local checked = self:GetChecked()
     if self.func then self.func(self, checked) end
     PlaySound(checked and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
-  end)
-  check:SetScript("OnEnter", function(self)
+  end))
+  check:SetScript("OnEnter", pfScript("OnEnter", function(self)
     if self.tooltip then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, 1)
       GameTooltip:Show()
     end
-  end)
-  check:SetScript("OnLeave", function()
+  end))
+  check:SetScript("OnLeave", pfScript("OnLeave", function()
     GameTooltip:Hide()
-  end)
+  end))
   return check
 end
 
@@ -532,8 +532,8 @@ function pfUI.combatlog.CreateConfig(log)
   frame:EnableMouse(true)
   frame:SetClampedToScreen(true)
   frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", function() this:StartMoving() end)
-  frame:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
+  frame:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
+  frame:SetScript("OnDragStop", pfScript("OnDragStop", function() this:StopMovingOrSizing() end))
   CreateBackdrop(frame, nil, nil, .9)
   CreateBackdropShadow(frame)
   tinsert(UISpecialFrames, "pfCombatLogConfig")
@@ -571,9 +571,9 @@ function pfUI.combatlog.CreateConfig(log)
       row.hover:Hide()
       row.text = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
       row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
-      row:SetScript("OnClick", function() SelectFilter(row.index) end)
-      row:SetScript("OnEnter", function() row.hover:Show() end)
-      row:SetScript("OnLeave", function() row.hover:Hide() end)
+      row:SetScript("OnClick", pfScript("OnClick", function() SelectFilter(row.index) end))
+      row:SetScript("OnEnter", pfScript("OnEnter", function() row.hover:Show() end))
+      row:SetScript("OnLeave", pfScript("OnLeave", function() row.hover:Hide() end))
     end
     row.index = entry.index
     row.text:SetText(entry.name)
@@ -604,16 +604,16 @@ function pfUI.combatlog.CreateConfig(log)
   local function CreateMoveButton(dir, tooltip, offset)
     local button = CreateFrame("Button", nil, frame)
     SkinArrowButton(button, dir, 16)
-    button:SetScript("OnClick", function()
+    button:SetScript("OnClick", pfScript("OnClick", function()
       MoveFilter(offset)
       PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
-    end)
-    button:SetScript("OnEnter", function()
+    end))
+    button:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
       GameTooltip:SetText(tooltip, 1, 1, 1)
       GameTooltip:Show()
-    end)
-    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    button:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
     return button
   end
 
@@ -642,21 +642,21 @@ function pfUI.combatlog.CreateConfig(log)
 
   local deleteButton = CreateButton(frame, DELETE, 70)
   deleteButton:SetPoint("TOPRIGHT", filterList, "BOTTOMRIGHT", 0, -6)
-  deleteButton:SetScript("OnClick", function()
+  deleteButton:SetScript("OnClick", pfScript("OnClick", function()
     CreateQuestionDialog(CONFIRM_COMBAT_FILTER_DELETE, DeleteFilter)
-  end)
+  end))
 
   local addButton = CreateButton(frame, ADD_FILTER, 90)
   addButton:SetPoint("RIGHT", deleteButton, "LEFT", -6, 0)
-  addButton:SetScript("OnClick", function()
+  addButton:SetScript("OnClick", pfScript("OnClick", function()
     log.NewFilter(nil, SelectFilter)
-  end)
+  end))
 
   local copyButton = CreateButton(frame, COPY_FILTER, 90)
   copyButton:SetPoint("RIGHT", addButton, "LEFT", -6, 0)
-  copyButton:SetScript("OnClick", function()
+  copyButton:SetScript("OnClick", pfScript("OnClick", function()
     log.NewFilter(selected, SelectFilter)
-  end)
+  end))
 
   --
   -- The selected filter's settings, one tab at a time
@@ -684,10 +684,10 @@ function pfUI.combatlog.CreateConfig(log)
     else
       tab:SetPoint("LEFT", tabs[id - 1], "RIGHT", 4, 0)
     end
-    tab:SetScript("OnClick", function()
+    tab:SetScript("OnClick", pfScript("OnClick", function()
       PlaySound(SOUNDKIT.U_CHAT_SCROLL_BUTTON)
       SelectTab(id)
-    end)
+    end))
     tab.page = CreateFrame("Frame", nil, content)
     tab.page:SetAllPoints(content)
     tabs[id] = tab
@@ -728,7 +728,7 @@ function pfUI.combatlog.CreateConfig(log)
     local swatch = CreateSwatch(unitColors)
     swatch:SetPoint("RIGHT", unitColors, "TOPRIGHT", -8, -15 - (i - 1) * 22)
     swatch.flag = entry.flag
-    swatch:SetScript("OnClick", function() PickColor(selected.colors.unitColoring[this.flag]) end)
+    swatch:SetScript("OnClick", pfScript("OnClick", function() PickColor(selected.colors.unitColoring[this.flag]) end))
     unitColors.swatches[i] = swatch
   end
 
@@ -764,7 +764,7 @@ function pfUI.combatlog.CreateConfig(log)
   local spellSwatch = CreateSwatch(colorize)
   spellSwatch:SetPoint("RIGHT", colorize, "RIGHT", -8, 0)
   spellSwatch:SetPoint("TOP", spellNames, "TOP", 0, -4)
-  spellSwatch:SetScript("OnClick", function() PickColor(selected.colors.defaults.spell) end)
+  spellSwatch:SetScript("OnClick", pfScript("OnClick", function() PickColor(selected.colors.defaults.spell) end))
 
   local damageNumber = SettingCheck(colorize, DAMAGE_NUMBER, SPELL_DAMAGE_NUMBER_COMBATLOG_TOOLTIP, "amountColoring")
   damageNumber:SetPoint("TOPLEFT", spellSchool, "BOTTOMLEFT", -15, -8)
@@ -773,7 +773,7 @@ function pfUI.combatlog.CreateConfig(log)
   local damageSwatch = CreateSwatch(colorize)
   damageSwatch:SetPoint("RIGHT", colorize, "RIGHT", -8, 0)
   damageSwatch:SetPoint("TOP", damageNumber, "TOP", 0, -4)
-  damageSwatch:SetScript("OnClick", function() PickColor(selected.colors.defaults.damage) end)
+  damageSwatch:SetScript("OnClick", pfScript("OnClick", function() PickColor(selected.colors.defaults.damage) end))
 
   local schoolNames = SettingCheck(colorize, DAMAGE_SCHOOL_TEXT, SPELL_DAMAGE_SCHOOL_COMBATLOG_TOOLTIP, "schoolNameColoring")
   schoolNames:SetPoint("TOPLEFT", damageSchool, "BOTTOMLEFT", -15, -8)
@@ -827,20 +827,20 @@ function pfUI.combatlog.CreateConfig(log)
   nameBox:SetSize(150, 20)
   nameBox:SetMaxLetters(32)
   nameBox:SetPoint("TOPLEFT", settings, "TOPLEFT", 37, -36)
-  nameBox:SetScript("OnEnterPressed", function()
+  nameBox:SetScript("OnEnterPressed", pfScript("OnEnterPressed", function()
     SetFilterName(this:GetText())
     this:ClearFocus()
-  end)
+  end))
   local nameLabel = settings:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
   nameLabel:SetPoint("BOTTOMLEFT", nameBox, "TOPLEFT", 0, 4)
   nameLabel:SetText(FILTER_NAME)
 
   local saveButton = CreateButton(settings, SAVE, 78)
   saveButton:SetPoint("LEFT", nameBox, "RIGHT", 8, 0)
-  saveButton:SetScript("OnClick", function()
+  saveButton:SetScript("OnClick", pfScript("OnClick", function()
     SetFilterName(nameBox:GetText())
     nameBox:ClearFocus()
-  end)
+  end))
 
   -- CombatConfig_SetFilterName
   function SetFilterName(name)
@@ -972,33 +972,33 @@ function pfUI.combatlog.CreateConfig(log)
   --
   local defaultsButton = CreateButton(frame, COMBATLOG_DEFAULTS, 170)
   defaultsButton:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 12, 12)
-  defaultsButton:SetScript("OnClick", function()
+  defaultsButton:SetScript("OnClick", pfScript("OnClick", function()
     CreateQuestionDialog(CONFIRM_COMBAT_FILTER_DEFAULTS, function()
       log.Reset()
       changed = nil
       SelectFilter(1)
     end)
-  end)
+  end))
 
   local okayButton = CreateButton(frame, OKAY, 78)
   okayButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -12, 12)
-  okayButton:SetScript("OnClick", function()
+  okayButton:SetScript("OnClick", pfScript("OnClick", function()
     PlaySound(SOUNDKIT.GS_TITLE_OPTION_OK)
     frame:Hide()
-  end)
+  end))
 
   -- opens on the filter the log shows
-  frame:SetScript("OnShow", function()
+  frame:SetScript("OnShow", pfScript("OnShow", function()
     changed = nil
     SelectFilter(log.GetFilters().currentFilter)
-  end)
+  end))
 
-  frame:SetScript("OnHide", function()
+  frame:SetScript("OnHide", pfScript("OnHide", function()
     if changed then
       changed = nil
       log.SelectFilter(log.GetFilters().currentFilter)
     end
-  end)
+  end))
 
   SelectTab(1)
   return frame

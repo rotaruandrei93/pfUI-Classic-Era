@@ -179,7 +179,7 @@ pfUI:RegisterModule("energytick", function()
     energytick.wrap = C_Timer.NewTimer(energytick.start + energytick.max - now, Wrap)
   end
 
-  energytick:SetScript("OnEvent", function()
+  energytick:SetScript("OnEvent", pfScript("OnEvent", function()
     if UnitPowerType("player") == Enum.PowerType.Mana and C.unitframes.player.manatick == "1" then
       this.mode = "MANA"
     elseif UnitPowerType("player") == Enum.PowerType.Energy and C.unitframes.player.energy == "1" then
@@ -236,7 +236,7 @@ pfUI:RegisterModule("energytick", function()
     end
 
     UpdateRule()
-  end)
+  end))
 
   energytick.fsr = C_DurationUtil.CreateDuration()
 
@@ -264,15 +264,15 @@ pfUI:RegisterModule("energytick", function()
   energytick.fsrbar:Hide()
 
   -- the bar isn't parented to energytick, so it follows it by hand
-  energytick:SetScript("OnShow", function()
+  energytick:SetScript("OnShow", pfScript("OnShow", function()
     Sweep()
     UpdateRule()
-  end)
+  end))
 
-  energytick:SetScript("OnHide", function()
+  energytick:SetScript("OnHide", pfScript("OnHide", function()
     Sweep()
     this.fsrbar:Hide()
-  end)
+  end))
 
   energytick.spark = energytick:CreateTexture(nil, "OVERLAY")
   energytick.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")

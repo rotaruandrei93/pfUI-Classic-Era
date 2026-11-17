@@ -79,15 +79,15 @@ pfUI:RegisterModule("mirrortimers", function ()
     frame.binding:SetDuration(frame.duration)
 
     -- the stock handler has already set the pause state
-    frame:HookScript("OnEvent", function()
+    frame:HookScript("OnEvent", pfScript("OnEvent", function()
       if event == "MIRROR_TIMER_PAUSE" and this:IsShown() and arg1 == this.timer then
         Sync(this)
       end
-    end)
+    end))
 
-    frame:HookScript("OnHide", function()
+    frame:HookScript("OnHide", pfScript("OnHide", function()
       this.binding:Disable()
-    end)
+    end))
   end
 
   -- the stock function picks the bar and sets its timer, scale and pause state
