@@ -450,6 +450,46 @@ function pfUI.api.SkinButtonFrame(frame, alpha)
   return frame.backdrop
 end
 
+-- [ Skin Controls ]
+-- Gives the standard controls inside a panel pfUI's look: check boxes, sliders, drop downs,
+-- panel buttons and scroll bars, found by walking its children. For panels that Blizzard or other
+-- addons fill (the options windows, key bindings, ...). Each control is styled once; protected
+-- frames are left alone; call it again when a panel may have grown.
+-- 'frame'      [frame]         the panel
+local skinnedControls = setmetatable({}, { __mode = "k" })
+function pfUI.api.SkinControls(frame, depth)
+  depth = depth or 0
+  if not frame or depth > 8 or not frame.GetChildren then return end
+  for _, child in ipairs({ frame:GetChildren() }) do
+    if not skinnedControls[child] and not (child.IsForbidden and child:IsForbidden())
+      and not (child.IsProtected and child:IsProtected()) then
+      local name = child:GetName()
+      local kind = child:GetObjectType()
+      local done = true
+      -- a UIDropDownMenuTemplate frame (Frame or Button) has its arrow button and text as named children
+      if (kind == "Frame" or kind == "Button") and name and _G[name .. "Button"] and _G[name .. "Text"]
+        and (_G[name .. "Left"] or child.Left) then
+        SkinDropDown(child)
+      elseif kind == "CheckButton" and child.GetCheckedTexture and child:GetCheckedTexture()
+        and (child:GetWidth() or 0) <= 40 then
+        SkinCheckbox(child)
+      elseif kind == "Slider" and name and name:find("ScrollBar$") then
+        SkinScrollbar(child)
+      elseif kind == "Slider" then
+        SkinSlider(child)
+      -- UIPanelButtonTemplate: its Left / Middle / Right art pieces (parent keys on 1.14, names on 1.12)
+      elseif kind == "Button" and (child.Left or (name and _G[name .. "Left"]))
+        and (child.Middle or (name and _G[name .. "Middle"])) and (child.Right or (name and _G[name .. "Right"])) then
+        SkinButton(child)
+      else
+        done = false
+      end
+      if done then skinnedControls[child] = true end
+      pfUI.api.SkinControls(child, depth + 1)
+    end
+  end
+end
+
 -- [ Skin Collapse Button ]
 -- Applies pfUI skin to collapse/expand buttons:
 -- 'button'   [frame/string]  the button that should be skinned. It can be
@@ -793,8 +833,12 @@ function pfUI.api.SkinSlider(frame)
   thumb:SetColorTexture(1, .82, 0)
 
   for i,region in ipairs({frame:GetRegions()}) do
+    local point, anchor, anchorPoint, x, y
     if region:GetObjectType() == 'FontString' then
-      local point, anchor, anchorPoint, x, y = region:GetPoint()
+      point, anchor, anchorPoint, x, y = region:GetPoint()
+    end
+    -- (a label without a point, as other addons' sliders can have, keeps its place)
+    if point and anchorPoint then
       if orientation == 'VERTICAL' then
         if string.find(anchorPoint, "TOP") then -- top text
           region:ClearAllPoints()
@@ -803,7 +847,7 @@ function pfUI.api.SkinSlider(frame)
           region:ClearAllPoints()
           region:SetPoint("TOP", anchor, "BOTTOM", 0, -4)
         end
-        anchor:SetHeight(anchor:GetHeight() - 4)
+        if anchor and anchor.SetHeight then anchor:SetHeight(anchor:GetHeight() - 4) end
       else
         if string.find(anchorPoint, 'BOTTOM') then
           region:SetPoint(point, anchor, anchorPoint, x, y - 6)

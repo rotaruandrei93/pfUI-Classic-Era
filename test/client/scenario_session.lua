@@ -126,6 +126,23 @@ do
   check(table.concat(seen, ",") == "PLAYER_AURAS_CHANGED:player", "events: PLAYER_AURAS_CHANGED only for the player (" .. table.concat(seen, ",") .. ")")
 end
 
+-- ---------------------------------------------------------------- 1.14 option windows styled
+do
+  local okay = G.InterfaceOptionsFrameOkay
+  check(okay and okay.backdrop ~= nil, "options: the Interface options buttons have pfUI's backdrop")
+  local styled = 0
+  local function walk(f, d)
+    if d > 6 then return end
+    for _, c in ipairs({ f:GetChildren() }) do
+      if c:GetObjectType() == "CheckButton" and c.backdrop then styled = styled + 1 end
+      walk(c, d + 1)
+    end
+  end
+  if G.InterfaceOptionsFramePanelContainer then walk(G.InterfaceOptionsFramePanelContainer, 0) end
+  if G.InterfaceOptionsFrame then walk(G.InterfaceOptionsFrame, 0) end
+  check(styled > 5, "options: check boxes in the option panels styled (" .. styled .. ")")
+end
+
 -- ---------------------------------------------------------------- Blizzard's unit menus stay untouched
 do
   local found = {}
