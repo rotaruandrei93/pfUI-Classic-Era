@@ -19,7 +19,9 @@ layer filled in for your client, `/pfcompat log` shows the first pfUI errors of 
 ## What works
 Nearly every pfUI module and skin loads and runs on 1.14. Features the 1.14 client forbids to addons were rebuilt
 the 1.14 way: action bars, unit frames and the totem bar use secure buttons, so they work in combat and never cause
-"Interface action failed because of an AddOn". The full module and skin checklist, with what is still open and what
+"Interface action failed because of an AddOn". Windows that only 1.14 has (Chat Channels, Communities, Time Manager,
+the game's option windows, Key Bindings, the AddOn list, Looking For Group) get pfUI's look too. The full module and
+skin checklist, with what is still open and what
 cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
 
 Not possible on 1.14 (and what replaces it):
