@@ -1,31 +1,44 @@
 -- load pfUI environment
 setfenv(1, pfUI:GetEnvironment())
 
-function pfUI:UpdateConfig(group, subgroup, entry, value)
-  -- create empty config if not existing
-  if not pfUI_config then
-    _G.pfUI_config = {}
-  end
+-- The defaults that UpdateConfig was given, by the config table they belong
+-- to. A table that reads and writes something else the way a config table
+-- does (the GUI's cvar store) can bring its own (SetConfigDefaults).
+local defaults = setmetatable({}, { __mode = "k" })
 
+function pfUI:UpdateConfig(group, subgroup, entry, value)
   -- check for missing config groups
   if not pfUI_config[group] then
     pfUI_config[group] = {}
   end
-
-  -- update config
-  if not subgroup and entry and value and not pfUI_config[group][entry] then
-    pfUI_config[group][entry] = value
-  end
+  local tbl = pfUI_config[group]
 
   -- check for missing config subgroups
-  if subgroup and not pfUI_config[group][subgroup] then
-    pfUI_config[group][subgroup] = {}
+  if subgroup then
+    if not tbl[subgroup] then
+      tbl[subgroup] = {}
+    end
+    tbl = tbl[subgroup]
   end
 
-  -- update config in subgroup
-  if subgroup and entry and value and not pfUI_config[group][subgroup][entry] then
-    pfUI_config[group][subgroup][entry] = value
+  -- update config
+  if entry and value then
+    if not tbl[entry] then
+      tbl[entry] = value
+    end
+
+    defaults[tbl] = defaults[tbl] or {}
+    defaults[tbl][entry] = value
   end
+end
+
+-- the default of a setting, or nil when it has none
+function pfUI:GetConfigDefault(tbl, key)
+  return defaults[tbl] and defaults[tbl][key]
+end
+
+function pfUI:SetConfigDefaults(tbl, values)
+  defaults[tbl] = values
 end
 
 function pfUI:LoadConfig()
@@ -45,9 +58,9 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("global",     nil,           "font_combat",      "Interface\\AddOns\\pfUI\\fonts\\Continuum.ttf")
 
   pfUI:UpdateConfig("global",     nil,           "force_region",     "1")
-  pfUI:UpdateConfig("global",     nil,           "errors",           "1")
-  pfUI:UpdateConfig("global",     nil,           "errors_limit",     "1")
-  pfUI:UpdateConfig("global",     nil,           "errors_hide",      "0")
+  pfUI:UpdateConfig("global",     nil,           "luaerrors",        "default")
+  pfUI:UpdateConfig("global",     nil,           "uierrors",         "single")
+  pfUI:UpdateConfig("global",     nil,           "notify",           "0")
   pfUI:UpdateConfig("global",     nil,           "hidebuff",         "0")
   pfUI:UpdateConfig("global",     nil,           "hidewbuff",        "0")
   pfUI:UpdateConfig("global",     nil,           "twentyfour",       "1")
@@ -175,8 +188,6 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("appearance", "bags",        "bagrowlength",     "10")
   pfUI:UpdateConfig("appearance", "bags",        "bankrowlength",    "10")
   pfUI:UpdateConfig("appearance", "bags",        "autoSortOnOpen",   "0")
-  pfUI:UpdateConfig("appearance", "bags",        "sortreverse",      "0")
-  pfUI:UpdateConfig("appearance", "bags",        "sortprioreverse",  "0")
   pfUI:UpdateConfig("appearance", "bags",        "timers",           "both")
   pfUI:UpdateConfig("appearance", "minimap",     "size",             "140")
   pfUI:UpdateConfig("appearance", "minimap",     "arrowscale",       "1")
@@ -277,20 +288,20 @@ function pfUI:LoadConfig()
   -- Nampower Settings
   pfUI:UpdateConfig("unitframes", nil,           "spellqueue",       "1")
   pfUI:UpdateConfig("unitframes", nil,           "spellqueuesize",   "24")
-  pfUI:UpdateConfig("unitframes", nil,           "gcd_indicator",    "0")
-  pfUI:UpdateConfig("unitframes", nil,           "gcd_size",         "4")
+
+  -- Reactive Spells
   pfUI:UpdateConfig("unitframes", nil,           "reactive_indicator", "0")
   pfUI:UpdateConfig("unitframes", nil,           "reactive_size",    "28")
-  pfUI:UpdateConfig("unitframes", nil,           "damage_tracking",  "0")
 
   -- Target Indicators
   pfUI:UpdateConfig("unitframes", nil,           "indicator_font_size", "13")
   pfUI:UpdateConfig("unitframes", nil,           "los_indicator",    "0")
-
-  -- UnitXP Settings
   pfUI:UpdateConfig("unitframes", nil,           "behind_indicator", "0")
+  pfUI:UpdateConfig("unitframes", nil,           "distance_indicator", "0")
   pfUI:UpdateConfig("unitframes", nil,           "hide_distance_yd", "0")
-  pfUI:UpdateConfig("unitframes", nil,           "unitxp_notify",    "0")
+  pfUI:UpdateConfig("unitframes", nil,           "distance_hook_portrait", "0")
+
+  -- SuperWoW Settings
   pfUI:UpdateConfig("unitframes", nil,           "track_group",      "0")
 
   pfUI:UpdateConfig("unitframes", nil,           "selfingroup",      "0")
@@ -703,6 +714,10 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("totems",     nil,           "spacing",          "3")
   pfUI:UpdateConfig("totems",     nil,           "showbg",           "0")
   pfUI:UpdateConfig("totems",     nil,           "timers",           "both")
+  pfUI:UpdateConfig("totems",     nil,           "flyout",           "TOP")
+  pfUI:UpdateConfig("totems",     nil,           "onlyactive",       "0")
+  pfUI:UpdateConfig("totems",     nil,           "expirywarn",       "5")
+  pfUI:UpdateConfig("totems",     nil,           "killalert",        "1")
 
   pfUI:UpdateConfig("panel",      nil,           "use_unitfonts",    "0")
   pfUI:UpdateConfig("panel",      nil,           "hide_leftchat",    "0")
@@ -816,8 +831,6 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("tooltip",     nil,          "font_tooltip",     "Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf")
   pfUI:UpdateConfig("tooltip",     nil,          "font_tooltip_size", "12")
   pfUI:UpdateConfig("tooltip",     nil,          "aura_timers",      "text")
-
-  -- Throttle Settings
 
   pfUI:UpdateConfig("chat",       "text",        "input_width",      "0")
   pfUI:UpdateConfig("chat",       "text",        "input_height",     "0")
@@ -990,6 +1003,7 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("thirdparty", "shagudps",    "skin",             "0")
   pfUI:UpdateConfig("thirdparty", "shagudps",    "dock",             "0")
   pfUI:UpdateConfig("thirdparty", "greedmeter",  "dock",             "0")
+  pfUI:UpdateConfig("thirdparty", "combatledger", "dock",            "0")
   pfUI:UpdateConfig("thirdparty", "swstats",     "skin",             "0")
   pfUI:UpdateConfig("thirdparty", "swstats",     "dock",             "0")
   pfUI:UpdateConfig("thirdparty", "ktm",         "skin",             "0")

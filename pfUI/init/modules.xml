@@ -1,5 +1,8 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <Include file="..\modules\gui_rows.lua"/>
+  <Include file="..\modules\gui_rows.xml"/>
   <Include file="..\modules\gui.lua"/>
+  <Include file="..\modules\gui_pages.lua"/>
   <Include file="..\modules\unlock.lua"/>
   <Include file="..\modules\hoverbind.lua"/>
   <Include file="..\modules\updatenotify.lua"/>
@@ -69,7 +72,9 @@
   <Include file="..\modules\energytick.lua"/>
   <Include file="..\modules\totems.lua"/>
   <Include file="..\modules\macroicons.lua"/>
+  <Include file="..\modules\notify.lua"/>
   <Include file="..\modules\innervatecall.lua"/>
+  <Include file="..\modules\reactive.lua"/>
   <Include file="..\modules\bgscore.lua"/>
   <Include file="..\modules\equipmentmanager.lua"/>
   <Include file="..\modules\loothistory.lua"/>

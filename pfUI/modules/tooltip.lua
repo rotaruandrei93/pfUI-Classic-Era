@@ -48,12 +48,7 @@ pfUI:RegisterModule("tooltip", function ()
         end
       end
 
-      follower:SetScript("OnUpdate", function()
-        -- throttle - cursor following doesn't need to be every frame
-        if (this.tick or 0) > GetTime() then return end
-        this.tick = GetTime() + (pfUI.throttle and pfUI.throttle:Get("tooltip_cursor") or 0.1)
-        Reposition()
-      end)
+      follower:SetScript("OnUpdate", Reposition)
 
       -- stop polling as soon as the tooltip is gone
       pfUI.tooltip:SetScript("OnHide", function() follower:Hide() end)
@@ -102,7 +97,7 @@ pfUI:RegisterModule("tooltip", function ()
         GameTooltip:Show()
       elseif C.tooltip.spellid == "1" and GameTooltip:HasSpell() then
         local _, _, spellID = GameTooltip:GetSpell()
-        GameTooltip:AddLine(T["SpellID"] .. ": " .. spellID, .25,.5,1)
+        GameTooltip:AddLine("SpellID: " .. spellID, .25,.5,1)
         GameTooltip:Show()
       end
 
@@ -141,11 +136,6 @@ pfUI:RegisterModule("tooltip", function ()
   pfUI.tooltipStatusBar:SetPoint("TOPLEFT", 0, 8)
   pfUI.tooltipStatusBar:SetPoint("TOPRIGHT", 0, 8)
   pfUI.tooltipStatusBar:SetHeight(12)
-  pfUI.tooltipStatusBar:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
-  pfUI.tooltipStatusBar:SetScript("OnEvent", function()
-    this.name = UnitName("mouseover")
-    this.level = UnitLevel("mouseover")
-  end)
 
   pfUI.tooltipStatusBar.text = CreateFrame("Frame", nil, pfUI.tooltipStatusBar)
   pfUI.tooltipStatusBar.text:SetFrameLevel(16)
@@ -164,7 +154,11 @@ pfUI:RegisterModule("tooltip", function ()
     pfUI.tooltipStatusBar:SetClampedToScreen(true)
   end
 
-  pfUI.tooltipStatusBar:SetScript("OnUpdate", function()
+  -- The HP text follows the bar. The client sets the bar's range and value as
+  -- it builds a unit tooltip, then moves it whenever the unit's health changes,
+  -- so OnValueChanged covers health changes. A new unit whose value equals the
+  -- last one's fires nothing, so UpdateUnit refreshes the text as well.
+  local function UpdateHealthText()
     local hp = GameTooltipStatusBar:GetValue()
     local _, hpmax = GameTooltipStatusBar:GetMinMaxValues()
     local rhp, rhpmax, estimated
@@ -172,7 +166,10 @@ pfUI:RegisterModule("tooltip", function ()
     if hpmax > 100 or (round(hpmax/100*hp) ~= hp) then
       rhp, rhpmax = hp, hpmax
     elseif pfUI.libhealth and pfUI.libhealth.enabled then
-      rhp, rhpmax, estimated = pfUI.libhealth:GetUnitHealthByName(this.name, this.level, tonumber(hp), tonumber(hpmax))
+      local _, guid = GameTooltip:GetUnitGUID()
+      if guid then
+        rhp, rhpmax, estimated = pfUI.libhealth:GetUnitHealthByName(UnitName(guid), UnitLevel(guid), hp, hpmax)
+      end
     end
 
     if C.tooltip.alwaysperc == "0" and ( estimated or hpmax > 100 or round(hpmax/100*hp) ~= hp ) then
@@ -182,7 +179,9 @@ pfUI:RegisterModule("tooltip", function ()
     else
       pfUI.tooltipStatusBar.HP:SetText("")
     end
-  end)
+  end
+
+  GameTooltipStatusBar:HookScript("OnValueChanged", UpdateHealthText)
 
   GameTooltipStatusBar:SetHeight(8)
   GameTooltipStatusBar:ClearAllPoints()
@@ -330,8 +329,6 @@ pfUI:RegisterModule("tooltip", function ()
       local guild, rankstr, rankid = GetGuildInfo(unit)
       local reaction = UnitReaction(unit, "player")
       local pvptitle = gsub(gsub(pvpname or name, name, "", 1), "^%s*(.-)%s*$", "%1")
-      local hp = UnitHealth(unit)
-      local hpm = UnitHealthMax(unit)
 
       if name then
         if UnitIsPlayer(unit) and class then
@@ -387,15 +384,11 @@ pfUI:RegisterModule("tooltip", function ()
       if C.tooltip.unitid == "1" and not UnitIsPlayer(unit) then
         local npcID = C_CreatureInfo.GetCreatureID(UnitGUID(unit))
         if npcID then
-          GameTooltip:AddLine(T["UnitID"] .. ": " .. npcID, .25,.5,1)
+          GameTooltip:AddLine("UnitID: " .. npcID, .25,.5,1)
         end
       end
 
-      if hp and hpm then
-        if hp >= 1000 then hp = round(hp / 1000, 1) .. "k" end
-        if hpm >= 1000 then hpm = round(hpm / 1000, 1) .. "k" end
-        pfUI.tooltipStatusBar.HP:SetText(hp .. " / " .. hpm)
-      end
+      UpdateHealthText()
       GameTooltip:Show()
     end
 
@@ -422,7 +415,7 @@ pfUI:RegisterModule("tooltip", function ()
         end
       end
       if C.tooltip.spellid == "1" then
-        self:AddLine(T["SpellID"] .. ": " .. aura.spellId, .25,.5,1)
+        self:AddLine("SpellID: " .. aura.spellId, .25,.5,1)
       end
       self:Show()
     end)

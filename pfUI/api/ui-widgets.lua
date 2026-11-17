@@ -406,15 +406,16 @@ end
 
 -- [ Skin Collapse Button ]
 -- Applies pfUI skin to collapse/expand buttons:
--- 'button'   [frame/string]  the button that should be skinned.
+-- 'button'   [frame/string]  the button that should be skinned. It can be
+--                            unnamed, as the pooled rows of a ScrollBox are.
 function pfUI.api.SkinCollapseButton(button, all)
   local b = _G[button]
   if not b then b = button end
   if not b then return end
-  local name = b:GetName() .. "CollapseButton"
+  local name = b:GetName() and b:GetName() .. "CollapseButton"
   local size = 10
 
-  b.icon = _G[name] or CreateFrame("Button", name, b)
+  b.icon = name and _G[name] or CreateFrame("Button", name, b)
   if all then size = 14 end
   b.icon:SetSize(size, size)
   b.icon:SetPoint("LEFT", 2, 2)
@@ -433,7 +434,7 @@ function pfUI.api.SkinCollapseButton(button, all)
     end
   end
 
-  local highlight = _G[b:GetName().."Highlight"]
+  local highlight = b:GetName() and _G[b:GetName().."Highlight"]
   if highlight then
     highlight:SetTexture("")
     highlight.SetTexture = function(self, tex) return end
@@ -883,7 +884,7 @@ do
     question.no:SetText(nocap)
 
     -- the dialog is as wide as the longest line of text, and at least 200
-    question.text:SetText(text or "Are you sure?")
+    question.text:SetText(text or T["Are you sure?"])
     local width = math.max(200, question.text:GetUnboundedStringWidth())
     question.text:SetWidth(width)
     question:SetWidth(width + 2*padding)
@@ -1146,7 +1147,7 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
     end
   end
 
-  local function InitIconButton(btn, icon)
+  local function InitIconButton(btn, iconIndex)
     -- one-time setup of a pooled button
     if not btn.texture then
       CreateBackdrop(btn)
@@ -1158,10 +1159,10 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
       btn:SetScript("OnLeave", GameTooltip_Hide)
     end
 
-    btn.iconIndex = icon.index
+    btn.iconIndex = iconIndex
     -- the provider is released when the popup closes; rows can still be refreshed after that
     EnsureProvider()
-    local path = provider:GetIconByIndex(icon.index)
+    local path = provider:GetIconByIndex(iconIndex)
     btn.texture:SetTexture(path)
     if IconKey(path) == IconKey(selectedIconPath) then
       btn.backdrop:SetBackdropBorderColor(1, 0.82, 0, 1)
@@ -1192,13 +1193,14 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
     end
   end
 
-  -- one grid entry per provider index the filter lets through, scrolled to the top
+  -- one grid entry per provider index the filter lets through, scrolled to the
+  -- top; unfiltered, a virtual range stands in for the thousands of indices
   function RefreshIconGrid()
     EnsureProvider()
     if filtered then
-      grid.ScrollBox:SetDataProvider(CreateDataProviderWithAssignedKey(filtered, "index"))
+      grid.ScrollBox:SetDataProvider(CreateDataProvider(filtered))
     else
-      grid.ScrollBox:SetDataProvider(CreateDataProviderByIndexCount(provider:GetNumIcons()))
+      grid.ScrollBox:SetDataProvider(CreateIndexRangeDataProvider(provider:GetNumIcons()))
     end
     parent.selectedPreview.tex:SetTexture(selectedIconPath)
   end

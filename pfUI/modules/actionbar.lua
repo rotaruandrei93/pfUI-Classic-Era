@@ -59,23 +59,6 @@ pfUI:RegisterModule("actionbar", function ()
     if killshow and f.SetParent then pcall(f.SetParent, f, hider) end
   end
 
-  -- the abbreviated text of the key bound to a command, mouse buttons included
-  local mouse_abbrevs = {
-    [_G.KEY_BUTTON3] = "MB3",
-    [_G.KEY_BUTTON4] = "MB4",
-    [_G.KEY_BUTTON5] = "MB5",
-    [_G.KEY_MOUSEWHEELDOWN] = "MWD",
-    [_G.KEY_MOUSEWHEELUP] = "MWU",
-  }
-
-  local function GetKeybindText(command)
-    local text = GetBindingText(GetBindingKey(command), "KEY_", 1)
-    for name, abbrev in pairs(mouse_abbrevs) do
-      text = text:gsub(name, abbrev)
-    end
-    return text
-  end
-
   kill(MainMenuBar, true)
   -- the buttons keep drawing their slot art when their bar is parked
   for _, prefix in ipairs({ "ActionButton", "MultiBarBottomLeftButton", "MultiBarBottomRightButton",
@@ -1389,13 +1372,6 @@ pfUI:RegisterModule("actionbar", function ()
       if i <= 10 then bars[i]:SetScript("OnHide", BarShowHide) end
     end
 
-    -- autohide
-    if autohide == "1" then
-      EnableAutohide(bars[i], tonumber(hide_time), hide_combat)
-    else
-      DisableAutohide(bars[i])
-    end
-
     -- apply visible settings
     if enable == "1" then
       -- handle pet bar
@@ -1478,6 +1454,13 @@ pfUI:RegisterModule("actionbar", function ()
       if bars[i][j] then
         bars[i][j]:Hide()
       end
+    end
+
+    -- autohide, once the buttons exist so they pass their mouse motion on
+    if autohide == "1" then
+      EnableAutohide(bars[i], tonumber(hide_time), hide_combat)
+    else
+      DisableAutohide(bars[i])
     end
 
     -- enable paging for the first actionbar
@@ -1588,8 +1571,6 @@ pfUI:RegisterModule("actionbar", function ()
   pfUI.bars.QueueSlot = QueueSlot
   pfUI.bars.buttons = buttoncache
   pfUI.bars.ButtonFullUpdate = ButtonFullUpdate
-  pfUI.bars.ButtonEnter = ButtonEnter
-  pfUI.bars.ButtonLeave = ButtonLeave
 
   pfUI.bars.UpdateGrid = function(self, state, typ)
     if not typ then

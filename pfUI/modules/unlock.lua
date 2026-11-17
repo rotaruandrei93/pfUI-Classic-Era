@@ -19,74 +19,74 @@ pfUI:RegisterModule("unlock", function ()
   local spanframe = CreateFrame("Frame", "pfUnlockSelector", UIParent)
   spanframe:Hide()
 
-  -- frame labels and their config section relation
+  -- the config page of each frame label (the page ids of gui_pages.lua)
   local frame_configs = {
     -- unitframes
-    ["Player"]             = { T["Unit Frames"], T["Player"] },
-    ["Target"]             = { T["Unit Frames"], T["Target"] },
-    ["TargetTarget"]       = { T["Unit Frames"], T["Target-Target"] },
-    ["TargetTargetTarget"] = { T["Unit Frames"], T["Target-Target-Target"] },
-    ["Pet"]                = { T["Unit Frames"], T["Pet"] },
-    ["PetTarget"]          = { T["Unit Frames"], T["Pet-Target"] },
-    ["Focus"]              = { T["Unit Frames"], T["Focus"] },
+    ["Player"]             = "unitframes.player",
+    ["Target"]             = "unitframes.target",
+    ["TargetTarget"]       = "unitframes.ttarget",
+    ["TargetTargetTarget"] = "unitframes.tttarget",
+    ["Pet"]                = "unitframes.pet",
+    ["PetTarget"]          = "unitframes.ptarget",
+    ["Focus"]              = "unitframes.focus",
 
     -- combopoints
-    ["Combo%d"]       = { T["Unit Frames"], T["General"] },
+    ["Combo%d"]       = "unitframes.general",
 
     -- groupframes
-    ["Raid%d"]        = { T["Group Frames"], T["Raid"] },
-    ["Raid%d%d"]      = { T["Group Frames"], T["Raid"] },
-    ["RaidPet%d"]     = { T["Group Frames"], T["Raid-Pet"] },
-    ["RaidPet%d%d"]   = { T["Group Frames"], T["Raid-Pet"] },
-    ["Group%d"]       = { T["Group Frames"], T["Group"] },
-    ["Party%dTarget"] = { T["Group Frames"], T["Group-Target"] },
-    ["PartyPet%d"]    = { T["Group Frames"], T["Group-Pet"] },
+    ["Raid%d"]        = "unitframes.raid",
+    ["Raid%d%d"]      = "unitframes.raid",
+    ["RaidPet%d"]     = "unitframes.raidpet",
+    ["RaidPet%d%d"]   = "unitframes.raidpet",
+    ["Group%d"]       = "unitframes.group",
+    ["Party%dTarget"] = "unitframes.grouptarget",
+    ["PartyPet%d"]    = "unitframes.grouppet",
 
     -- chat
-    ["ChatLeft"]      = { T["Chat"], nil },
-    ["ChatRight"]     = { T["Chat"], nil },
-    ["ChatInputBox"]  = { T["Chat"], nil },
+    ["ChatLeft"]      = "chat",
+    ["ChatRight"]     = "chat",
+    ["ChatInputBox"]  = "chat",
 
     -- loot
-    ["LootRollFrame%d"] = { T["Loot"], nil },
+    ["LootRollFrame%d"] = "loot",
 
     -- panel
-    ["PanelLeft"]        = { T["Panel"], T["General"] },
-    ["PanelRight"]       = { T["Panel"], T["General"] },
-    ["PanelMinimap"]     = { T["Panel"], T["General"] },
-    ["PanelMicroButton"] = { T["Panel"], T["General"] },
+    ["PanelLeft"]        = "panel",
+    ["PanelRight"]       = "panel",
+    ["PanelMinimap"]     = "panel",
+    ["PanelMicroButton"] = "panel",
 
     -- actionbar
-    ["ActionBarMain"]        = { T["Actionbar"], T["Main Actionbar"]},
-    ["ActionBarPaging"]      = { T["Actionbar"], T["Paging Actionbar"]},
-    ["ActionBarRight"]       = { T["Actionbar"], T["Right Actionbar"]},
-    ["ActionBarVertical"]    = { T["Actionbar"], T["Vertical Actionbar"]},
-    ["ActionBarLeft"]        = { T["Actionbar"], T["Left Actionbar"]},
-    ["ActionBarTop"]         = { T["Actionbar"], T["Top Actionbar"]},
-    ["ActionBarStanceBar1"]  = { T["Actionbar"], T["Stance Bar 1"]},
-    ["ActionBarStanceBar2"]  = { T["Actionbar"], T["Stance Bar 2"]},
-    ["ActionBarStanceBar3"]  = { T["Actionbar"], T["Stance Bar 3"]},
-    ["ActionBarStanceBar4"]  = { T["Actionbar"], T["Stance Bar 4"]},
-    ["ActionBarStances"]     = { T["Actionbar"], T["Stance/Shapeshift Actionbar"]},
-    ["ActionBarPet"]         = { T["Actionbar"], T["Pet Actionbar"]},
+    ["ActionBarMain"]        = "actionbar.bar1",
+    ["ActionBarPaging"]      = "actionbar.bar2",
+    ["ActionBarRight"]       = "actionbar.bar3",
+    ["ActionBarVertical"]    = "actionbar.bar4",
+    ["ActionBarLeft"]        = "actionbar.bar5",
+    ["ActionBarTop"]         = "actionbar.bar6",
+    ["ActionBarStanceBar1"]  = "actionbar.bar7",
+    ["ActionBarStanceBar2"]  = "actionbar.bar8",
+    ["ActionBarStanceBar3"]  = "actionbar.bar9",
+    ["ActionBarStanceBar4"]  = "actionbar.bar10",
+    ["ActionBarStances"]     = "actionbar.bar11",
+    ["ActionBarPet"]         = "actionbar.bar12",
 
     -- castbar
-    ["TargetCastbar"]  = { T["Castbar"], nil },
-    ["PlayerCastbar"]  = { T["Castbar"], nil },
-    ["FocusCastbar"]   = { T["Castbar"], nil },
+    ["TargetCastbar"]  = "castbar.target",
+    ["PlayerCastbar"]  = "castbar.player",
+    ["FocusCastbar"]   = "castbar.focus",
 
     -- minimap
-    ["Minimap"]        = { T["Minimap"], T["Minimap"] },
-    ["UITracking"]     = { T["Minimap"], T["Minimap"] },
+    ["Minimap"]        = "minimap.minimap",
+    ["UITracking"]     = "minimap.minimap",
 
     -- buffs
-    ["BuffFrame"]      = { T["Buffs"], T["Buff/Debuff Icons"] },
-    ["DebuffFrame"]    = { T["Buffs"], T["Buff/Debuff Icons"] },
+    ["BuffFrame"]      = "buffs.icons",
+    ["DebuffFrame"]    = "buffs.icons",
 
     -- buffbars
-    ["PlayerBuffBar"]   = { T["Buffs"], T["Player Buff Bar"] },
-    ["PlayerDebuffBar"] = { T["Buffs"], T["Player Debuff Bar"] },
-    ["TargetDebuffBar"] = { T["Buffs"], T["Target Debuff Bar"] },
+    ["PlayerBuffBar"]   = "buffs.pbuff",
+    ["PlayerDebuffBar"] = "buffs.pdebuff",
+    ["TargetDebuffBar"] = "buffs.tdebuff",
   }
 
   local function GetFrames()
@@ -194,25 +194,16 @@ pfUI:RegisterModule("unlock", function ()
     return grid
   end
 
-  local function GetConfigTable(dlabel)
-    local cat, conf = nil, nil
-    for label, config in pairs(frame_configs) do
+  -- the id of the config page of a frame label
+  local function GetConfigPage(dlabel)
+    local page
+    for label, id in pairs(frame_configs) do
       if string.gsub(dlabel, label, "") == "" then
-        cat, conf = config[1], config[2]
+        page = id
       end
     end
 
-    return cat, conf
-  end
-
-  local function OpenConfigDialog(category, view)
-    pfUI.gui:Show()
-
-    if not pfUI.gui.frames[category] then return end
-    pfUI.gui.frames[category]:Click()
-
-    if not view or not pfUI.gui.frames[category][view] then return end
-    pfUI.gui.frames[category][view]:Click()
+    return page
   end
 
   local function UpdateDockValues()
@@ -230,7 +221,7 @@ pfUI:RegisterModule("unlock", function ()
     if pfUI_config["position"] and pfUI_config["position"][drag.fname] and pfUI_config["position"][drag.fname]["xpos"] then
       dock.xcoord:SetText(pfUI_config["position"][drag.fname]["xpos"])
       dock.ycoord:SetText(pfUI_config["position"][drag.fname]["ypos"])
-      dock.reset:SetText(T["Reset"])
+      dock.reset:SetText(RESET)
 
       dock.up:Enable()
       dock.down:Enable()
@@ -243,8 +234,8 @@ pfUI:RegisterModule("unlock", function ()
       dock.right.texture:SetVertexColor(1,.8,0)
     else
       dock.reset:SetText(T["Unlock"])
-      dock.xcoord:SetText(T["N/A"])
-      dock.ycoord:SetText(T["N/A"])
+      dock.xcoord:SetText(NOT_APPLICABLE)
+      dock.ycoord:SetText(NOT_APPLICABLE)
 
       dock.up:Disable()
       dock.down:Disable()
@@ -261,8 +252,7 @@ pfUI:RegisterModule("unlock", function ()
     dock.anchor:GenerateMenu()
 
     -- update config button
-    local cat, conf = GetConfigTable(drag.label)
-    if cat then
+    if GetConfigPage(drag.label) then
       dock.config:Enable()
     else
       dock.config:Disable()
@@ -557,7 +547,7 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.anchor = CreateFrame("DropdownButton", nil, pfUI.unlock.dock, "pfUIDropdownTemplate")
   pfUI.unlock.dock.anchor:SetPoint("TOP", 0, -28)
   pfUI.unlock.dock.anchor:SetWidth(140)
-  pfUI.unlock.dock.anchor:SetDefaultText(T["N/A"])
+  pfUI.unlock.dock.anchor:SetDefaultText(NOT_APPLICABLE)
   CreateBackdrop(pfUI.unlock.dock.anchor, nil, true)
   pfUI.unlock.dock.anchor:SetupMenu(function(dropdown, rootDescription)
     for _, anchor in ipairs(anchors) do
@@ -649,7 +639,7 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.reset:SetScript("OnClick", function()
     local frame = pfUI.unlock.dock.parent.frame
 
-    if this:GetText() == T["Reset"] then
+    if this:GetText() == RESET then
       pfUI_config["position"][frame:GetName()] = nil
       frame:ClearAllPoints()
       UpdateMovable(frame)
@@ -748,8 +738,8 @@ pfUI:RegisterModule("unlock", function ()
   pfUI.unlock.dock.config:SetPoint("BOTTOMRIGHT", -5, 5)
   pfUI.unlock.dock.config:SetText(T["Configure"])
   pfUI.unlock.dock.config:SetScript("OnClick", function()
-    local cat, conf = GetConfigTable(pfUI.unlock.dock.parent.label)
-    if cat then OpenConfigDialog(cat, conf) end
+    local page = GetConfigPage(pfUI.unlock.dock.parent.label)
+    if page then pfUI.gui:OpenPage(page) end
   end)
   SkinButton(pfUI.unlock.dock.config,.2,1,.8)
 end)

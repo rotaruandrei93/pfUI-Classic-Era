@@ -41,7 +41,7 @@ pfUI:RegisterModule("innervatecall", function ()
     C_Timer.After(cd.startTime + cd.duration - GetTime(), function()
       local ch = GetAnnounceChannel()
       if ch then
-        SendChatMessage(">> Innervate is ready <<", ch)
+        SendChatMessage(T[">> Innervate is ready <<"], ch)
       end
     end)
   end
@@ -50,9 +50,9 @@ pfUI:RegisterModule("innervatecall", function ()
     if pending then ScheduleReady() end
   end)
 
-  pfUI.events:RegisterFrameEventAndCallback("COMBAT_LOG_EVENT_UNFILTERED", function()
+  -- the callback takes the owner, then the event's values
+  pfUI.events:RegisterFrameEventAndCallback("COMBAT_LOG_EVENT_UNFILTERED", function(_, _, subevent, _, sourceGUID, _, _, _, _, destName, _, _, spellId)
     -- Innervate is instant, so it logs SPELL_CAST_SUCCESS with its target
-    local _, subevent, _, sourceGUID, _, _, _, _, destName, _, _, spellId = CombatLogGetCurrentEventInfo()
     if subevent ~= "SPELL_CAST_SUCCESS" or spellId ~= INNERVATE_SPELLID then return end
 
     -- Only announce our own casts
@@ -62,7 +62,7 @@ pfUI:RegisterModule("innervatecall", function ()
     local channel = GetAnnounceChannel()
     if not channel then return end -- solo, no announcement
 
-    SendChatMessage(">> Innervate cast on " .. (destName or "Unknown") .. " <<", channel)
+    SendChatMessage(format(T[">> Innervate cast on %s <<"], destName or UNKNOWN), channel)
 
     pending = true
     ScheduleReady()

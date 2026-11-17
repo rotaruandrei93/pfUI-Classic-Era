@@ -360,7 +360,7 @@ function pfUI.api.GetUnitStats(unitstr)
 end
 
 -- Who each hostile unit attacks, by the attacker's GUID. UNIT_TARGET fires for
--- every unit in view (SuperWoW registers them all for unit events), so this
+-- every unit in view (ClassicAPI gives each one unit events), so this
 -- sees every attacker, not only the ones some token reaches. The server
 -- clears a unit's target when it dies or stops attacking. A unit that comes
 -- into view mid-fight fires nothing until it retargets, so it is noted when a
@@ -1707,7 +1707,7 @@ function pfUI.uf:CreateUnitFrame(unit, id, config, tick)
     f.group:SetFont(pfUI.font_unit, 8, "OUTLINE")
     f.group:SetTextColor(1,1,1,.8)
     f.group:SetHeight(16)
-    f.group:SetText(T["Group"] .. " " .. group)
+    f.group:SetText(GROUP .. " " .. group)
     f.group:Hide()
   end
 
