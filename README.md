@@ -30,6 +30,16 @@ Not possible on 1.14 (and what replaces it):
 
 Still open in build 34: swing timer parry haste and range colour, macro icon picker skin, radar clicks.
 
+## Build history
+- **34**: bag sorting, chat class colours for everyone, swing timer from the combat log, every chat window's typing
+  bar styled, unit menu entries (master loot, tank toggle, GM) without touching Blizzard's menus, profile share
+  without the DLL, skins for the battlefield map, Time Manager, Communities and the auction dress up preview.
+  Hunter range paging and map reveal turned off on 1.14 (not possible there).
+- **33**: rebased on current upstream pfUI; the main cause of "Interface action failed because of an AddOn" removed
+  (pfUI no longer patches or replaces Blizzard frames and functions); new config window working on 1.14; totem bar
+  rebuilt with secure buttons; action bar range / mana colours; 22-row quest log; native combat log and nameplate clicks.
+- **32 and earlier**: the first port builds (see PORTING_NOTES.md).
+
 ## Repository layout
 | Path | What |
 |---|---|
