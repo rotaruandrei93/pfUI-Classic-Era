@@ -687,8 +687,8 @@ do
   fill(LH, "GetPlayerInfo", function() return nil end)
   fill(LH, "Clear", function() end)
 
-  local PC = namespace("C_PlayerCache")
-  fill(PC, "GetPlayerInfoByName", function() return nil end)
+  -- C_PlayerCache.GetPlayerInfoByName (ClassicAPI's name -> class cache) is built in
+  -- compat/playercache114.lua from chat senders and the group / guild rosters.
 
   local ST = namespace("C_SwingTimer")
   fill(ST, "EnableRangeCheck", function() end)

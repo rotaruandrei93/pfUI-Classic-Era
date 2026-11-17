@@ -19,6 +19,7 @@ compat\duration114.lua
 compat\menu114.lua
 compat\final114.lua
 compat\scroll114.lua
+compat\playercache114.lua
 compat\required.lua
 
 pfUI.lua

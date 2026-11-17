@@ -101,6 +101,16 @@ if cf and cf.AddMessage then
   check(out:find("hello", 1, true), "chat: guild line keeps its text (" .. out .. ")")
   out = line("|Hplayer:Bob:13:SAY:|h[Bob]|h says: hi")
   check(not out:find(" says: ", 1, true), "chat: say line shortened (" .. out .. ")")
+  -- class colour from the 1.14 player cache: the chat filters see Bob's GUID before the line prints
+  G.GetPlayerInfoByGUID = function(guid) if guid == "Player-1-0000B0B" then return "Mage", "MAGE", "Human", "Human", 2, "Bob" end end
+  for _, f in ipairs(G.ChatFrame_GetMessageEventFilters and G.ChatFrame_GetMessageEventFilters("CHAT_MSG_GUILD") or {}) do
+    f(cf, "CHAT_MSG_GUILD", "hello", "Bob", "", "", "", "", 0, 0, "", 0, 14, "Player-1-0000B0B")
+  end
+  local _, mageClass = G.C_PlayerCache.GetPlayerInfoByName("Bob")
+  check(mageClass == "MAGE", "player cache: Bob is a mage (" .. tostring(mageClass) .. ")")
+  out = line("|Hchannel:GUILD|h[Guild]|h |Hplayer:Bob:14:GUILD:|h[Bob]|h: hello again")
+  local magecolor = G.PFUI_CLASS_COLORS and G.PFUI_CLASS_COLORS.MAGE and G.PFUI_CLASS_COLORS.MAGE.colorStr
+  check(magecolor and out:find(magecolor, 1, true), "chat: Bob in the mage colour (" .. out .. ")")
   out = line("You have been afk")
   check(out:find("You have been afk", 1, true), "chat: system line unchanged (" .. out .. ")")
 end
