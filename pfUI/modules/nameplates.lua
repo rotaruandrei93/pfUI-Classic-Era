@@ -192,6 +192,13 @@ pfUI:RegisterModule("nameplates", function ()
     cfg.useoverlay = cfg.overlap or N.vertical_offset ~= "0"  -- the overlay takes the clicks
     cfg.clickable = N.clickthrough ~= "1"
     cfg.rightclick = N.rightclick == "1"
+    if pfUI_Compat114 then
+      -- 1.14: the engine plate takes the clicks (target, right click attacks); forwarding clicks
+      -- or attacking from addon code is Blizzard-only. Overlap and click-through are client
+      -- settings there (nameplateMotion, C_NamePlate click-through).
+      cfg.useoverlay = false
+      cfg.rightclick = false
+    end
     cfg.hlr, cfg.hlg, cfg.hlb, cfg.hla = GetStringColor(N.highlightcolor)
     cfg.br, cfg.bg, cfg.bb, cfg.ba = GetStringColor(C.appearance.border.color)
 
@@ -1087,6 +1094,11 @@ pfUI:RegisterModule("nameplates", function ()
   -- plates apart; otherwise it matches the overlay so it stays the click target.
   local function ApplyFrameLayout(parent)
     local plate = parent.nameplate
+    if pfUI_Compat114 then
+      -- the engine sizes its plate (and its click area); pfUI's plate never takes the mouse
+      plate:EnableMouse(false)
+      return
+    end
     if cfg.overlap then
       parent:SetSize(1, 1)
     else
@@ -1375,11 +1387,17 @@ pfUI:RegisterModule("nameplates", function ()
 
     -- click routing: the overlay forwards to the engine plate when it is the
     -- one under the mouse; right mouse-look on whichever takes the clicks
-    local clicker = cfg.useoverlay and nameplate or parent
-    local other = cfg.useoverlay and parent or nameplate
-    nameplate:SetScript("OnClick", pfScript("OnClick", cfg.useoverlay and OverlayClick or nil))
-    clicker:SetScript("OnMouseDown", pfScript("OnMouseDown", cfg.rightclick and nameplates.mouselook.OnMouseDown or nil))
-    other:SetScript("OnMouseDown", nil)
+    if pfUI_Compat114 then
+      -- (no handlers on the engine's plate: it is Blizzard's frame)
+      nameplate:SetScript("OnClick", nil)
+      nameplate:SetScript("OnMouseDown", nil)
+    else
+      local clicker = cfg.useoverlay and nameplate or parent
+      local other = cfg.useoverlay and parent or nameplate
+      nameplate:SetScript("OnClick", pfScript("OnClick", cfg.useoverlay and OverlayClick or nil))
+      clicker:SetScript("OnMouseDown", pfScript("OnMouseDown", cfg.rightclick and nameplates.mouselook.OnMouseDown or nil))
+      other:SetScript("OnMouseDown", nil)
+    end
 
     ApplyFrameLayout(parent)
   end
@@ -1387,22 +1405,41 @@ pfUI:RegisterModule("nameplates", function ()
   -- ============================================================================
   -- Nameplate visibility switches
   -- ============================================================================
+  -- 1.12 option globals; on 1.14 the Show/Hide functions (CVars) are the whole switch and the
+  -- Blizzard globals stay untouched
+  local function SetPlateGlobal(name, value)
+    if not pfUI_Compat114 then _G[name] = value end
+  end
+
+  -- 1.14: overlap and click-through are client settings; nameplate CVars are locked in combat
+  local function ApplyClientPlateSettings()
+    if not pfUI_Compat114 then return end
+    AfterCombat("pfNameplateCVars", function()
+      SetCVar("nameplateMotion", cfg.overlap and "0" or "1")
+      if C_NamePlate and C_NamePlate.SetNamePlateEnemyClickThrough then
+        C_NamePlate.SetNamePlateEnemyClickThrough(not cfg.clickable)
+        C_NamePlate.SetNamePlateFriendlyClickThrough(not cfg.clickable)
+      end
+    end)
+  end
+
   nameplates.SetGameVariables = function()
+    ApplyClientPlateSettings()
     -- update visibility (hostile)
     if C.nameplates["showhostile"] == "1" then
-      _G.NAMEPLATES_ON = true
+      SetPlateGlobal("NAMEPLATES_ON", true)
       ShowNameplates()
     else
-      _G.NAMEPLATES_ON = nil
+      SetPlateGlobal("NAMEPLATES_ON", nil)
       HideNameplates()
     end
 
     -- update visibility (friendly)
     if C.nameplates["showfriendly"] == "1" then
-      _G.FRIENDNAMEPLATES_ON = true
+      SetPlateGlobal("FRIENDNAMEPLATES_ON", true)
       ShowFriendNameplates()
     else
-      _G.FRIENDNAMEPLATES_ON = nil
+      SetPlateGlobal("FRIENDNAMEPLATES_ON", nil)
       HideFriendNameplates()
     end
   end
@@ -1424,12 +1461,12 @@ pfUI:RegisterModule("nameplates", function ()
       savedFriendlyState = C.nameplates["showfriendly"]
 
       if disableHostile then
-        _G.NAMEPLATES_ON = nil
+        SetPlateGlobal("NAMEPLATES_ON", nil)
         HideNameplates()
       end
 
       if disableFriendly then
-        _G.FRIENDNAMEPLATES_ON = nil
+        SetPlateGlobal("FRIENDNAMEPLATES_ON", nil)
         HideFriendNameplates()
       end
     elseif not nowFriendly and inFriendlyZone then
@@ -1437,12 +1474,12 @@ pfUI:RegisterModule("nameplates", function ()
       inFriendlyZone = false
 
       if savedHostileState == "1" then
-        _G.NAMEPLATES_ON = true
+        SetPlateGlobal("NAMEPLATES_ON", true)
         ShowNameplates()
       end
 
       if savedFriendlyState == "1" then
-        _G.FRIENDNAMEPLATES_ON = true
+        SetPlateGlobal("FRIENDNAMEPLATES_ON", true)
         ShowFriendNameplates()
       end
 
@@ -1453,6 +1490,7 @@ pfUI:RegisterModule("nameplates", function ()
 
   nameplates.UpdateConfig = function()
     CacheConfig()
+    ApplyClientPlateSettings()
 
     -- Check friendly zone state when config changes
     local disableHostile = C.nameplates["disable_hostile_in_friendly"] == "1"
@@ -1469,20 +1507,20 @@ pfUI:RegisterModule("nameplates", function ()
 
       -- Apply current settings based on options
       if disableHostile then
-        _G.NAMEPLATES_ON = nil
+        SetPlateGlobal("NAMEPLATES_ON", nil)
         HideNameplates()
       elseif savedHostileState == "1" then
         -- Restore hostile if option is off but we're in friendly zone
-        _G.NAMEPLATES_ON = true
+        SetPlateGlobal("NAMEPLATES_ON", true)
         ShowNameplates()
       end
 
       if disableFriendly then
-        _G.FRIENDNAMEPLATES_ON = nil
+        SetPlateGlobal("FRIENDNAMEPLATES_ON", nil)
         HideFriendNameplates()
       elseif savedFriendlyState == "1" then
         -- Restore friendly if option is off but we're in friendly zone
-        _G.FRIENDNAMEPLATES_ON = true
+        SetPlateGlobal("FRIENDNAMEPLATES_ON", true)
         ShowFriendNameplates()
       end
     else
@@ -1700,7 +1738,8 @@ pfUI:RegisterModule("nameplates", function ()
   -- releasing the button ends the mouselook. GLOBAL_MOUSE_UP fires for every
   -- release, while PLAYER_STOPPED_LOOKING needs the camera to have moved, and
   -- a click doesn't move it.
-  pfUI.events:RegisterFrameEventAndCallback("GLOBAL_MOUSE_UP", function(_, button)
+  -- (1.12 only: 1.14 has no GLOBAL_MOUSE_UP and no right-click emulation, see CacheConfig)
+  if not pfUI_Compat114 then pfUI.events:RegisterFrameEventAndCallback("GLOBAL_MOUSE_UP", function(_, button)
     local mouselook = nameplates.mouselook
     if button ~= "RightButton" or not mouselook.frame then return end
 
@@ -1712,6 +1751,7 @@ pfUI:RegisterModule("nameplates", function ()
     end
     mouselook.frame = nil
   end)
+  end
 
   pfUI.nameplates = nameplates
 end)

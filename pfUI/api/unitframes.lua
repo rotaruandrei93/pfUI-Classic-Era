@@ -837,8 +837,10 @@ function pfUI.uf:UpdateConfig()
   -- which UNIT_DISTANCE_CHECK_UPDATE reports.
   local fade = f.config.faderange == "1" and C.unitframes.rangecheck == "1"
   local unitxp = C.unitframes.rangecheck_mode == "unitxp" and pfUI.api.HasUnitXP()
-  f.rangeevent = fade and not unitxp or nil
-  f.rangepoll = fade and unitxp and true or nil
+  -- (1.14.2 has no UNIT_IN_RANGE_UPDATE: its UnitInRange answer is polled like a UnitXP one)
+  local rangeevents = not pfUI_Compat114
+  f.rangeevent = fade and not unitxp and rangeevents or nil
+  f.rangepoll = fade and (unitxp or not rangeevents) and true or nil
 
   -- aggro:changed reaches only the frames that show aggro
   f.aggro = (f.config.squareaggro == "1" or f.config.glowaggro == "1") or nil

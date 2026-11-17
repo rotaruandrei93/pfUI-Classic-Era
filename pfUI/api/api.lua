@@ -1,6 +1,14 @@
 -- load pfUI environment
 setfenv(1, pfUI:GetEnvironment())
 
+-- [ HasUnitXP ]
+-- Returns true if the UnitXP_SP3 DLL is active (precise distances). On 1.14
+-- UnitXP is Blizzard's player-XP function, not the DLL, and there is no DLL.
+function pfUI.api.HasUnitXP()
+  if pfUI_Compat114 then return false end
+  return pcall(UnitXP, "nop", "nop") and true or false
+end
+
 -- [ HasNampower ]
 -- Returns true if the Nampower DLL is active, which queues spells
 function pfUI.api.HasNampower()

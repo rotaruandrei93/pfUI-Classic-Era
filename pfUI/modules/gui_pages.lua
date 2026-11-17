@@ -1760,8 +1760,11 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Checkbox(T["Enable Combo Point Display"], C.nameplates, "cpdisplay", U["nameplates"])
     p:Checkbox(T["Enable Clickthrough"], C.nameplates, "clickthrough", U["nameplates"])
     p:Checkbox(T["Enable Overlap"], C.nameplates, "overlap", U["nameplates"])
-    p:Checkbox(T["Enable Mouselook With Right Click"], C.nameplates, "rightclick", U["nameplates"])
-    p:Number(T["Right Click Auto Attack Threshold"], C.nameplates, "clickthreshold", U["nameplates"])
+    -- (1.12 only: on 1.14 the client's own plate handles right clicks)
+    if not pfUI_Compat114 then
+      p:Checkbox(T["Enable Mouselook With Right Click"], C.nameplates, "rightclick", U["nameplates"])
+      p:Number(T["Right Click Auto Attack Threshold"], C.nameplates, "clickthreshold", U["nameplates"])
+    end
     p:Checkbox(T["Use Unit Fonts"], C.nameplates, "use_unitfonts", U["nameplates"])
     p:Dropdown(T["Font Style"], C.nameplates.name, "fontstyle", D.fontstyle, U["nameplates"])
     p:Checkbox(T["Replace Totems With Icons"], C.nameplates, "totemicons", U["nameplates"])
