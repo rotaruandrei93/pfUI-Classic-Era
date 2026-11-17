@@ -7,7 +7,8 @@ client** (interface 11402 and later). No DLLs needed.
 Current build: **35**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_35.zip` (from the release, or from the `releases/` folder of this repository).
+1. Download `pfUI-1.14-port_35.zip`, the newest build, from the `releases/` folder of this repository (older builds
+   are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
 4. If your game build is newer than the TOC lists, tick "Load out of date AddOns" on the character screen.
