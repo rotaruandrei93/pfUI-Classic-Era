@@ -96,7 +96,8 @@ return function(mock)
     for _, c in ipairs(d.children or {}) do
       local cd = D(c)
       -- (a scroll frame clips what is in it: its contents are not checked)
-      if cd and cd.shown and (cd.alpha or 1) > 0 and cd.type ~= "ScrollFrame" then
+      -- (a frame that clips its children, such as a ScrollBox, hides what is outside it)
+      if cd and cd.shown and (cd.alpha or 1) > 0 and cd.type ~= "ScrollFrame" and not cd.clips then
         if CONTROL[cd.type] then out[#out + 1] = c end
         collect(c, out, depth + 1)
       end
@@ -157,6 +158,23 @@ return function(mock)
         if l and w > 0 and h > 0 then
           local isText = D(o).type == "FontString"
           local t = isText and 8 or tol
+          -- text in a box of fixed width (an explicit width, or anchored on both sides) that is
+          -- clearly longer than the box: the game cuts it ("...") or lets it run over
+          if isText then
+            local od = D(o)
+            local hasL, hasR = false, false
+            for _, p in ipairs(od.points) do
+              if p[1]:find("LEFT") then hasL = true end
+              if p[1]:find("RIGHT") then hasR = true end
+            end
+            local wrapping = od.wordwrap ~= false and (od.h or 0) > 0 and h > (select(2, textSize(od)) * 1.8)
+            if ((od.w or 0) > 0 or (hasL and hasR)) and not wrapping then
+              local need = textSize(od) * effScale(o)
+              if need > w * 1.15 + 4 then
+                issue(label, "text cut", name(o), ("needs about %d px, has %d"):format(math.floor(need), math.floor(w)))
+              end
+            end
+          end
           -- (pfUI's game menu puts its title above the menu on purpose)
           local titleAbove = isText and D(o).text == G.MAIN_MENU
           if not allowedOutside(o, opts.allow) and not titleAbove then

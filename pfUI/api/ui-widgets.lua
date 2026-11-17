@@ -586,7 +586,14 @@ function pfUI.api.SkinCollapseButton(button, all)
   b.icon = name and _G[name] or CreateFrame("Button", name, b)
   if all then size = 14 end
   b.icon:SetSize(size, size)
-  b.icon:SetPoint("LEFT", 2, 2)
+  if pfUI_Compat114 then
+    -- inside its row whatever the border size: centred, a border's width in from the left (with
+    -- thick borders, 2 px up reached into the row above)
+    local _, border = GetBorderSize()
+    b.icon:SetPoint("LEFT", border + 1, 0)
+  else
+    b.icon:SetPoint("LEFT", 2, 2)
+  end
   CreateBackdrop(b.icon)
   b.icon:EnableMouse(false)
   b.icon.text = b.icon:CreateFontString(nil, "OVERLAY")

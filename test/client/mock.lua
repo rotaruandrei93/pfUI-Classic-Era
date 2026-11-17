@@ -310,6 +310,8 @@ local function resolveRel(rel)
   return rel
 end
 mock.resolveRel = resolveRel
+function impl:SetClipsChildren(v) D(self).clips = v and true or nil end
+function impl:DoesClipChildren() return D(self).clips and true or false end
 function impl:GetPoint(i) local p = D(self).points[i or 1]; if p then return p[1], resolveRel(p[2]), p[3], p[4], p[5] end end
 local function size(o, axis)
   local d = D(o)
@@ -800,6 +802,7 @@ local function applyNode(o, node, isTemplate)
   if node.h then d.h = node.h end
   -- XML anchors (for the layout check): relativeTo by name ($parent resolved), relativeKey as a
   -- path from this frame ("$parent.Inset"); a frame not made yet stays a name, looked up later
+  if node.clip then d.clips = true end
   if node.sap then d.points = { { "TOPLEFT", d.parent, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", d.parent, "BOTTOMRIGHT", 0, 0 } } end
   if node.an then
     for _, a in ipairs(node.an) do

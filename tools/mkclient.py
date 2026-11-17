@@ -82,6 +82,7 @@ def node(el, layer=None, special=None):
     if w is not None: n['w'] = w
     if h is not None: n['h'] = h
     if el.get('setAllPoints') == 'true': n['sap'] = True
+    if el.get('clipChildren') == 'true': n['clip'] = True
     an = parse_anchors(el)
     if an: n['an'] = an
     ch, kv, sc, attrs = [], [], [], []
@@ -134,7 +135,7 @@ def emit(n, ind=''):
         if k in n: parts.append('%s=%s' % (k, lua_str(n[k])))
     if 'an' in n:
         parts.append('an={' + ','.join('{%s,%s,%s,%s,%g,%g}' % (lua_str(a), lua_str(b), lua_str(c), lua_str(d), x, y) for a, b, c, d, x, y in n['an']) + '}')
-    for k in ('v', 'intr', 'hid', 'prot', 'scrollchild', 'sap'):
+    for k in ('v', 'intr', 'hid', 'prot', 'scrollchild', 'sap', 'clip'):
         if n.get(k): parts.append('%s=true' % k)
     for k in ('w', 'h'):
         if k in n: parts.append('%s=%g' % (k, n[k]))

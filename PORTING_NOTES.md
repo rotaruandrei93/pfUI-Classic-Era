@@ -3,7 +3,36 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 41 (this build)
+## Build 42 (this build)
+
+### Layout check, wider
+- Every page behind a tab is checked while it is open (Character: Reputation, Skills, Honor; Friends: Who, Guild,
+  Raid; Spellbook; Talents; Looking For Group; Mailbox; Merchant; Macros), and pfUI's own windows (bags, add-on list,
+  Share, config): 62 windows and pages, 1127 items placed.
+- Frames that clip their children (Blizzard's ScrollBox lists, clipChildren in XML or SetClipsChildren) hide what
+  lies outside them; their contents are not checked (as for scroll frames).
+- New kind "text cut": text in a box of fixed width (an explicit width, or anchored on both sides) clearly longer than
+  the box. With the mock's mostly empty data it finds nothing yet; it stays for when it can.
+- The check runs in every profile session and in the session with every option on too, and the full test fails on
+  any finding there.
+
+### Fixed in build 42 (found by the check)
+- **Quest log, collapse boxes** (the +/- in front of a quest header): with thick borders (Nostalgia: 3 px) the box
+  sat 2 px up and reached into the row above. It is now centred in its row, a border's width in from the left.
+
+### Not problems (checked)
+- `BaseScrollBoxEvents` and `ScrollBoxConstants` exist in 1.14.2 (Blizzard builds them with CopyValuesAsKeys, which
+  the API check cannot read); the config window's scroll callbacks are fine.
+
+### Checks in build 42 (offline)
+0 syntax errors; unit tests 237/237; mock session 40/40 checks; 0 pfUI errors and 0 layout findings in the default
+session, in all six profiles and with every option on; only the two documented exceptions in the taint scan; 0
+protected changes in combat.
+
+### In-game checklist for build 42
+1. Load Nostalgia (or set a 3 px border): quest log headers' +/- boxes sit inside their rows.
+
+## Build 41
 
 ### New check: layout
 Most reports since build 38 were about looks (text outside boxes, overlapping buttons). The mock now places every frame

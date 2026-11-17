@@ -163,11 +163,31 @@ do
   for _, t in pairs(mock.taint) do if t.kind == "protected call" and t.name == "CopyToClipboard()" then blocked = t.where end end
   check(G.pfShare and not blocked, "share: export without CopyToClipboard (" .. tostring(blocked) .. ")")
 end
--- the tabs of the tabbed windows
-for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do
-  for i = 1, 6 do
-    local tab = G[prefix .. i]
-    if tab and tab.Click then step("click " .. prefix .. i, function() tab:Click() end) end
+-- the tabs of the tabbed windows, each page checked for layout while it is open
+for _, entry in ipairs({ { "CharacterFrame", "CharacterFrameTab" }, { "FriendsFrame", "FriendsFrameTab" },
+  { "SpellBookFrame", "SpellBookFrameTabButton" }, { "PlayerTalentFrame", "PlayerTalentFrameTab" },
+  { "LFGParentFrame", "LFGParentFrameTab" }, { "MailFrame", "MailFrameTab" }, { "MerchantFrame", "MerchantFrameTab" },
+  { "MacroFrame", "MacroFrameTab" } }) do
+  local window, prefix = G[entry[1]], entry[2]
+  if type(window) == "table" and window.Show then
+    step("show " .. entry[1] .. " for its tabs", function() window:Show() end)
+    for i = 1, 6 do
+      local tab = G[prefix .. i]
+      if tab and tab.Click and tab:IsShown() then
+        step("click " .. prefix .. i, function() tab:Click() end)
+        mock.safecall("layout " .. prefix .. i, layout.CheckWindow, window, entry[1] .. " (tab " .. i .. ")")
+      end
+    end
+    step("hide " .. entry[1], function() window:Hide() end)
+  end
+end
+-- pfUI's own windows (bags, the add-on list, Share; the config window has its own pages)
+for _, name in ipairs({ "pfBag", "pfAddons", "pfShare", "pfConfigGUI" }) do
+  local f = G[name]
+  if type(f) == "table" and f.Show then
+    step("show " .. name, function() f:Show() end)
+    mock.safecall("layout " .. name, layout.CheckWindow, f, name)
+    step("hide " .. name, function() f:Hide() end)
   end
 end
 

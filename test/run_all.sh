@@ -61,20 +61,22 @@ echo "   (full report: $CACHE/session.txt)"
 # the defaults leave off: Nostalgia found the hover and chat errors of build 38)
 echo "== mock session per built-in profile"
 for p in Modern Nostalgia Legacy Adapta Light Slim; do
-  (ulimit -v 4000000; PROFILE=$p timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+  (ulimit -v 4000000; LAYOUT_BASELINE="$CACHE/layout_base.txt" PROFILE=$p timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
     > "$CACHE/profile_$p.txt" 2>&1
-  echo "   $p: $(grep '^== pfUI errors' "$CACHE/profile_$p.txt" | sed 's/== //'), $(grep '^== scenario checks' "$CACHE/profile_$p.txt" | sed 's/== //')"
+  echo "   $p: $(grep '^== pfUI errors' "$CACHE/profile_$p.txt" | sed 's/== //'), $(grep '^== scenario checks' "$CACHE/profile_$p.txt" | sed 's/== //'), $(grep '^== layout findings' "$CACHE/profile_$p.txt" | sed 's/== layout findings in skinned windows: \([0-9]*\).*/\1 layout findings/')"
   grep -q "^== pfUI errors: 0 distinct" "$CACHE/profile_$p.txt" || fail=1
+  grep -q "^== layout findings in skinned windows: 0 " "$CACHE/profile_$p.txt" || fail=1
 done
 
 # every on/off option on (from the default config this session ends with): code paths the
 # defaults and the profiles leave off run too
 echo "== mock session with every option on"
 (ulimit -v 4000000; DUMP_CONFIG="$CACHE/config_default.lua" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) > /dev/null 2>&1
-(ulimit -v 4000000; CONFIG_FILE="$CACHE/config_default.lua" ALLON=1 timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+(ulimit -v 4000000; LAYOUT_BASELINE="$CACHE/layout_base.txt" CONFIG_FILE="$CACHE/config_default.lua" ALLON=1 timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
   > "$CACHE/allon.txt" 2>&1
-grep "^== pfUI errors\|^== scenario checks\|^== pfUI modules" "$CACHE/allon.txt" | sed 's/^/   /'
+grep "^== pfUI errors\|^== scenario checks\|^== pfUI modules\|^== layout findings" "$CACHE/allon.txt" | sed 's/^/   /'
 grep -q "^== pfUI errors: 0 distinct" "$CACHE/allon.txt" || fail=1
+grep -q "^== layout findings in skinned windows: 0 " "$CACHE/allon.txt" || fail=1
 
 echo "== API check against 1.14.2"
 NAMES="$CACHE/names.txt" python3 tools/apicheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/apicheck.txt" 2>&1
