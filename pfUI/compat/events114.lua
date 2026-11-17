@@ -51,6 +51,9 @@ local ALIAS = {
   UNIT_COMBO_POINTS = "UNIT_POWER_FREQUENT",
   FACTION_STANDING_CHANGED = "UPDATE_FACTION",
   MINIMAP_ZONE_CHANGED = "ZONE_CHANGED",
+  -- Nampower's auto attack events: 1.14's own
+  START_AUTOATTACK = "PLAYER_ENTER_COMBAT",
+  STOP_AUTOATTACK = "PLAYER_LEAVE_COMBAT",
 }
 -- legacy names that stand for one unit of the real event (its first argument)
 local ALIAS_UNIT = {

@@ -522,6 +522,37 @@ pfUI:RegisterModule("swingtimer", function ()
     end
   end))
 
+  -- 1.14 has no swing clock (PLAYER_SWING is Nampower's): the combat log names every white hit
+  -- and miss (with its hand) and the abilities that replace a swing. Classic's combat log gives
+  -- spells by name (their IDs are 0), so the on-next-swing ones and Auto Shot / Shoot match by name.
+  -- Not covered: parry haste and the swing pause while casting.
+  if pfUI_Compat114 and CombatLogGetCurrentEventInfo then
+    local RANGED_NAMES = {}
+    for _, id in ipairs({ 75, 5019 }) do -- Auto Shot, Shoot (wands)
+      local name = GetSpellInfo(id)
+      if name then RANGED_NAMES[name] = true end
+    end
+    local playerGUID
+    local clog = CreateFrame("Frame")
+    clog:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+    clog:SetScript("OnEvent", pfScript("OnEvent", function()
+      local _, sub, _, sourceGUID, _, _, _, _, _, _, _, a12, a13, _, _, _, _, _, _, _, a21 = CombatLogGetCurrentEventInfo()
+      playerGUID = playerGUID or UnitGUID("player")
+      if sourceGUID ~= playerGUID then return end
+      if sub == "SWING_DAMAGE" then
+        if a21 then StartOH(S.ohSpeed) else StartMH(S.mhSpeed) end
+      elseif sub == "SWING_MISSED" then
+        if a13 then StartOH(S.ohSpeed) else StartMH(S.mhSpeed) end
+      elseif (sub == "SPELL_DAMAGE" or sub == "SPELL_MISSED") and IsOnSwingSpell(a13) then
+        StartMH(S.mhSpeed)
+        S.hsQueued, S.cleaveQueued, S.maulQueued = false, false, false
+        UpdateColors()
+      elseif sub == "SPELL_CAST_SUCCEEDED" and RANGED_NAMES[a13] then
+        StartRanged(S.raSpeed)
+      end
+    end))
+  end
+
   local function Remaining(bar)
     return bar.active and bar.swing:GetRemainingDuration() or 0
   end

@@ -126,6 +126,21 @@ do
   check(table.concat(seen, ",") == "PLAYER_AURAS_CHANGED:player", "events: PLAYER_AURAS_CHANGED only for the player (" .. table.concat(seen, ",") .. ")")
 end
 
+-- ---------------------------------------------------------------- swing timer from the combat log
+do
+  local api = G.pfUI.swingtimer and G.pfUI.swingtimer.api
+  if api then
+    local ev = { 1000, "SWING_DAMAGE", false, mock.state.player.guid, "Tester", 0, 0, "Creature-1", "Wolf", 0, 0,
+      50, 0, 1, 0, 0, 0, nil, nil, nil, false }
+    G.CombatLogGetCurrentEventInfo = function() return unpack(ev, 1, 21) end
+    G.UnitAttackSpeed = function() return 2.6, 0 end
+    mock.safecall("swing", mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
+    check(api.IsMHActive(), "swing timer: a white hit starts the main hand bar")
+  else
+    check(false, "swing timer: module loaded")
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

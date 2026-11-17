@@ -621,7 +621,20 @@ do
   fill(CS, "UnitChannelInfo", _G.UnitChannelInfo or function() return nil end)
   fill(CS, "CastingInfo", _G.CastingInfo or function() return UnitCastingInfo("player") end)
 
-  fill(CS, "IsNextMeleeSpell", function() return false end)
+  -- the on-next-swing abilities of Classic, by name (every rank shares it): Heroic Strike,
+  -- Cleave, Maul, Raptor Strike
+  local nextSwing
+  fill(CS, "IsNextMeleeSpell", function(spell)
+    if not nextSwing then
+      nextSwing = {}
+      for _, id in ipairs({ 78, 845, 6807, 2973 }) do
+        local name = GetSpellInfo(id)
+        if name then nextSwing[name] = true end
+      end
+    end
+    local name = type(spell) == "string" and spell or (spell and GetSpellInfo(spell))
+    return name and nextSwing[name] or false
+  end)
   -- (no GetSpellEffectInfo stub: a nil-returning one hid the totem bar; totems.lua reads the
   -- spellbook the 1.14 way instead)
   fill(CS, "GetSpellReagents", function() return nil end)
