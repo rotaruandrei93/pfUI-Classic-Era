@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **39**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+Current build: **40**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_39.zip`, the newest build, from the `releases/` folder of this repository (older builds
+1. Download `pfUI-1.14-port_40.zip`, the newest build, from the `releases/` folder of this repository (older builds
    are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -39,9 +39,12 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 39: nothing known; looks, real combat and group features are checked in the game.
+Still open in build 40: nothing known; looks, real combat and group features are checked in the game.
 
 ## Build history
+- **40**: map layout, friends status and tabs, AddOn list, colour picker, config list scrolling and search, Share
+  without the "blocked" message, skill bars, Who list menu; tests with every option on found and fixed the
+  screenshot module, tooltip IDs, item counts and the five second rule bar.
 - **39**: map error, double AddOns entry and Nostalgia profile errors fixed; tab text, friends status (AFK / DND
   without Battle.net), macro window, PvP rank, clock drop downs and pfUI's addon list; no more Blizzard handlers or
   functions replaced (two documented exceptions: font constants, chat lines).

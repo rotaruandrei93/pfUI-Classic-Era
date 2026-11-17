@@ -77,7 +77,48 @@ pfUI:RegisterSkin("AddOn List (1.14)", function ()
   local bar = _G.AddonListScrollFrameScrollBar
   if bar then SkinScrollbar(bar) end
   SkinControls(AddonList)
-  AddonList:HookScript("OnShow", pfScript("OnShow", function() SkinControls(AddonList) end))
+
+  -- the bottom buttons: a small gap between them (Blizzard butts them together behind dividers)
+  local gap = 4
+  if AddonList.DisableAllButton and AddonList.EnableAllButton then
+    AddonList.DisableAllButton:ClearAllPoints()
+    AddonList.DisableAllButton:SetPoint("LEFT", AddonList.EnableAllButton, "RIGHT", gap, 0)
+  end
+  if AddonList.OkayButton and AddonList.CancelButton then
+    AddonList.OkayButton:ClearAllPoints()
+    AddonList.OkayButton:SetPoint("RIGHT", AddonList.CancelButton, "LEFT", -gap, 0)
+  end
+
+  -- "Load out of date AddOns": a normal sized box with its label beside it
+  local force = _G.AddonListForceLoad
+  if force then
+    force:SetSize(24, 24)
+    for _, region in ipairs({ force:GetRegions() }) do
+      if region:GetObjectType() == "FontString" then
+        region:ClearAllPoints()
+        region:SetPoint("LEFT", force, "RIGHT", 4, 0)
+      end
+    end
+  end
+
+  -- the character drop down is made without a width: give it one, the text left of the arrow
+  local fitted
+  local function FitCharacterDropDown()
+    local drop = _G.AddonCharacterDropDown
+    if not drop or fitted then return end
+    fitted = true
+    if not drop.backdrop then SkinDropDown(drop) end
+    -- (sizes set directly: UIDropDownMenu_SetWidth would also write its flag onto the frame)
+    drop:SetWidth(170)
+    local text = _G.AddonCharacterDropDownText
+    if text then text:SetWidth(120) end
+    FitDropDownText(drop, 0)
+  end
+  FitCharacterDropDown()
+  AddonList:HookScript("OnShow", pfScript("OnShow", function()
+    SkinControls(AddonList)
+    FitCharacterDropDown()
+  end))
 end)
 
 pfUI:RegisterSkin("Looking For Group (1.14)", function ()

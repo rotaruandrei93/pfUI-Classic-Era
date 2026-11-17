@@ -401,6 +401,19 @@ pfUI:RegisterSkin("Character", function ()
       frame:SetHeight(12)
     end
 
+    -- Blizzard puts the skill name 1 px above the middle of its 15 px bars on every update; on
+    -- pfUI's 12 px bars the text goes back to the vertical middle (the indent stays Blizzard's)
+    if pfUI_Compat114 and _G.SkillFrame_SetStatusBar then
+      hooksecurefunc("SkillFrame_SetStatusBar", function(id)
+        local name = _G["SkillRankFrame" .. tostring(id) .. "SkillName"]
+        local bar = _G["SkillRankFrame" .. tostring(id)]
+        if not name or not bar then return end
+        local _, _, _, x = name:GetPoint(1)
+        name:ClearAllPoints()
+        name:SetPoint("LEFT", bar, "LEFT", x or 6, 0)
+      end)
+    end
+
     StripTextures(SkillListScrollFrame)
     SkinScrollbar(SkillListScrollFrameScrollBar)
 

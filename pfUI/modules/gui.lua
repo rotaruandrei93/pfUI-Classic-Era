@@ -826,6 +826,19 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui.search:SetHeight(25)
   StripTextures(pfUI.gui.search, nil, "BACKGROUND")
   CreateBackdrop(pfUI.gui.search, nil, true)
+  -- 1.14's SearchBoxTemplate puts its icon on the left edge and the text 16 px in, for Blizzard's
+  -- frame art around the box; inside pfUI's border both move in
+  local search = pfUI.gui.search
+  if pfUI_Compat114 and search.searchIcon then
+    search.searchIcon:ClearAllPoints()
+    search.searchIcon:SetPoint("LEFT", search, "LEFT", 6, -1)
+    search:SetTextInsets(24, 20, 0, 0)
+    if search.Instructions then
+      search.Instructions:ClearAllPoints()
+      search.Instructions:SetPoint("TOPLEFT", search, "TOPLEFT", 24, 0)
+      search.Instructions:SetPoint("BOTTOMRIGHT", search, "BOTTOMRIGHT", -20, 0)
+    end
+  end
 
   pfUI.gui.search:HookScript("OnEditFocusGained", pfScript("OnEditFocusGained", function(self)
     if not self.indexed then

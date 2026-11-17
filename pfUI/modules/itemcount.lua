@@ -40,14 +40,14 @@ pfUI:RegisterModule("itemcount", function ()
   pfUI.itemcount = CreateFrame("Frame", "pfItemCountTooltip", GameTooltip)
   pfUI.itemcount:SetScript("OnShow", pfScript("OnShow", function()
     if GameTooltip:HasItem() then
-      local _, _, id = GameTooltip:GetItem()
+      local id = GetTooltipItemID(GameTooltip)
       if id then AddCounts(GameTooltip, id) end
     end
   end))
 
   hooksecurefunc("SetItemRef", function()
     if ItemRefTooltip:HasItem() then
-      local _, _, id = ItemRefTooltip:GetItem()
+      local id = GetTooltipItemID(ItemRefTooltip)
       if id then AddCounts(ItemRefTooltip, id) end
     end
   end)

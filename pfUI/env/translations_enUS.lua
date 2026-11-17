@@ -213,6 +213,7 @@ pfUI_translation["enUS"] = {
   ["Coordinates Location"] = nil,
   ["Coordinates On Minimap"] = nil,
   ["Copied to clipboard"] = nil,
+  ["Press Ctrl+C to copy"] = nil,
   ["Couldn't apply settings. Chat module is disabled."] = nil,
   ["Count"] = nil,
   ["Create an equipment set first."] = nil,

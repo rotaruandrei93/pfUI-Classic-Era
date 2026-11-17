@@ -440,9 +440,41 @@ end
 -- [ CopyText ]
 -- Copies text to the clipboard and says so in the colour of a UI_INFO_MESSAGE
 -- 'text'       [string]          the text to copy
-function pfUI.api.CopyText(text)
-  CopyToClipboard(text)
-  UIErrorsFrame:AddMessage(T["Copied to clipboard"], 1, 1, 0, 1)
+-- 'editbox'    [frame]           optional: an edit box that already shows the text
+-- 1.14: CopyToClipboard is reserved for Blizzard code (calling it shows "pfUI has been blocked
+-- from an action only available to the Blizzard UI"). There the text is selected for the player
+-- to copy with Ctrl+C: in the given edit box, or in a small pfUI dialog.
+function pfUI.api.CopyText(text, editbox)
+  if not pfUI_Compat114 then
+    CopyToClipboard(text)
+    UIErrorsFrame:AddMessage(T["Copied to clipboard"], 1, 1, 0, 1)
+    return
+  end
+  local hint = T["Press Ctrl+C to copy"]
+  if editbox and editbox.HighlightText then
+    editbox:SetFocus()
+    editbox:HighlightText()
+    UIErrorsFrame:AddMessage(hint, 1, 1, 0, 1)
+    return
+  end
+  if not StaticPopupDialogs["PFUI_COPY_TEXT"] then
+    StaticPopupDialogs["PFUI_COPY_TEXT"] = {
+      text = hint,
+      button1 = OKAY,
+      hasEditBox = 1,
+      editBoxWidth = 350,
+      maxLetters = 0,
+      OnShow = function(self, data)
+        self.editBox:SetText(data or "")
+        self.editBox:SetFocus()
+        self.editBox:HighlightText()
+      end,
+      EditBoxOnEnterPressed = function(self) self:GetParent():Hide() end,
+      EditBoxOnEscapePressed = function(self) self:GetParent():Hide() end,
+      timeout = 0, whileDead = 1, hideOnEscape = 1,
+    }
+  end
+  StaticPopup_Show("PFUI_COPY_TEXT", nil, nil, text)
 end
 
 -- [ GroupInfoByName ]
@@ -492,6 +524,17 @@ do -- create a scope so we don't have to worry about upvalue collisions
     unitinfo.lclass,unitinfo.class = _G.UNKNOWN, "UNKNOWN"
     return unitinfo
   end
+end
+
+-- [ GetTooltipItemID ]
+-- The item ID of the item a tooltip shows. 1.12 with ClassicAPI gives it as GetItem's third value;
+-- 1.14's GetItem gives name and link only, so it is read from the link there.
+-- 'tooltip'    [frame]   a GameTooltip
+-- return       the item ID or nil
+function pfUI.api.GetTooltipItemID(tooltip)
+  if not tooltip or not tooltip.GetItem then return nil end
+  local _, link, id = tooltip:GetItem()
+  return id or (type(link) == "string" and tonumber(link:match("item:(%d+)"))) or nil
 end
 
 -- [ HookScript ]

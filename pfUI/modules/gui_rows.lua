@@ -296,8 +296,9 @@ function ColorRowMixin:OpenColorPicker()
     r, g, b, a = round(r, 3), round(g, 3), round(b, 3), round(a, 3)
     Preview(r, g, b, a)
 
-    -- the Okay button hides the picker, then calls this
-    if not this:GetParent():IsShown() then
+    -- the Okay button hides the picker, then calls this (Blizzard's scripts call it, so there is no
+    -- `this` to go by on 1.14: the picker itself says whether it is still open)
+    if not ColorPickerFrame:IsShown() then
       Write(setting, r .. "," .. g .. "," .. b .. "," .. a)
     end
   end

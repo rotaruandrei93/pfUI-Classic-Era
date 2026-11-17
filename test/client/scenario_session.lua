@@ -111,13 +111,53 @@ do
 end
 -- friends status without Battle.net: Away sets the in-game AFK flag (/afk)
 do
-  local sent
+  local sent, count = nil, 0
   local old = G.SendChatMessage
-  G.SendChatMessage = function(msg, kind) sent = kind end
+  G.SendChatMessage = function(msg, kind) sent = kind; count = count + 1 end
   G.BNConnected = function() return false end
-  step("status: away", function() G.FriendsFrame_SetOnlineStatus({ value = G.FRIENDS_TEXTURE_AFK }) end)
+  -- (twice in a row, as a menu click can: /afk toggles, so it must go out once)
+  step("status: away", function()
+    G.FriendsFrame_SetOnlineStatus({ value = G.FRIENDS_TEXTURE_AFK })
+    G.FriendsFrame_SetOnlineStatus({ value = G.FRIENDS_TEXTURE_AFK })
+  end)
   G.SendChatMessage = old
-  check(sent == "AFK", "friends: Away sets the in-game AFK flag without Battle.net (" .. tostring(sent) .. ")")
+  check(sent == "AFK" and count == 1, ("friends: Away sets the in-game AFK flag once without Battle.net (%s, %dx)"):format(tostring(sent), count))
+end
+-- tooltips: 1.14's GetItem gives (name, link), GetSpell (name, spellID); pfUI reads the IDs from those
+do
+  local tip = G.GameTooltip
+  local oldItem, oldSpell = tip.GetItem, tip.GetSpell
+  tip.GetItem = function() return "Linen Cloth", "|cffffffff|Hitem:2589::::::::1:::::::|h[Linen Cloth]|h|r" end
+  check(G.pfUI.api.GetTooltipItemID(tip) == 2589, "tooltip: item ID from a 1.14 link (" .. tostring(G.pfUI.api.GetTooltipItemID(tip)) .. ")")
+  local C = G.pfUI_config
+  local oldOpt = C.tooltip.itemid
+  C.tooltip.itemid = "1"
+  local before = mock.errorCount or 0
+  step("tooltip with an item, item ID option on", function() tip:SetOwner(G.UIParent, "ANCHOR_NONE"); tip:Show(); tip:Hide() end)
+  check((mock.errorCount or 0) == before, "tooltip: item ID line without errors")
+  C.tooltip.itemid = oldOpt
+  tip.GetItem, tip.GetSpell = oldItem, oldSpell
+end
+-- the config's page list: a tree whose collapsed entries do not count for the scroll range
+do
+  local make = G.pfUI_Compat114.envExtras.CreateTreeDataProvider or G.CreateTreeDataProvider
+  local tree = make()
+  local cat = tree:Insert({ title = "Category" })
+  for i = 1, 5 do cat:Insert({ title = "Page " .. i }) end
+  tree:Insert({ title = "Other" })
+  cat:SetCollapsed(true)
+  check(tree:GetSize() == 2, "config: a collapsed category's pages do not count for the scroll range (" .. tree:GetSize() .. ")")
+  cat:SetCollapsed(false)
+  check(tree:GetSize() == 7, "config: open category's pages count (" .. tree:GetSize() .. ")")
+end
+-- Share: opening it exports the config without a Blizzard-only call (CopyToClipboard)
+step("open share and export", function()
+  if G.pfShare then G.pfShare:Show(); G.pfShareExport:Click(); G.pfShare:Hide() end
+end)
+do
+  local blocked
+  for _, t in pairs(mock.taint) do if t.kind == "protected call" and t.name == "CopyToClipboard()" then blocked = t.where end end
+  check(G.pfShare and not blocked, "share: export without CopyToClipboard (" .. tostring(blocked) .. ")")
 end
 -- the tabs of the tabbed windows
 for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do

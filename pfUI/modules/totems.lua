@@ -474,14 +474,25 @@ pfUI:RegisterModule("totems", function ()
     button2 = CANCEL,
     hasEditBox = 1,
     maxLetters = 32,
-    OnAccept = function(mode)
-      NameSet(mode, _G[this:GetParent():GetName() .. "EditBox"]:GetText())
+    -- 1.14 calls these as (dialog, data) and (editBox, data) and sets no `this`;
+    -- 1.12 as (data) with `this` set
+    OnAccept = function(a, b)
+      if pfUI_Compat114 then
+        NameSet(b, a.editBox:GetText())
+      else
+        NameSet(a, _G[this:GetParent():GetName() .. "EditBox"]:GetText())
+      end
     end,
-    EditBoxOnEnterPressed = function(mode)
-      NameSet(mode, this:GetText())
-      this:GetParent():Hide()
+    EditBoxOnEnterPressed = function(a, b)
+      local box, mode = a, b
+      if not pfUI_Compat114 then box, mode = this, a end
+      NameSet(mode, box:GetText())
+      box:GetParent():Hide()
     end,
-    EditBoxOnEscapePressed = function() this:GetParent():Hide() end,
+    EditBoxOnEscapePressed = function(a)
+      local box = pfUI_Compat114 and a or this
+      box:GetParent():Hide()
+    end,
     timeout = 0, whileDead = 1, hideOnEscape = 1,
   }
 

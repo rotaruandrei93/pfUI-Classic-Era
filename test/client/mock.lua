@@ -468,6 +468,7 @@ function impl:GetFont()
   if d.fontObject and d.fontObject ~= self and D(d.fontObject) then return impl.GetFont(d.fontObject) end
   return "Fonts\\FRIZQT__.TTF", 12, ""
 end
+function impl:GetLineHeight() local _, size = impl.GetFont(self); return size or 12 end
 function impl:SetFontObject(f) if type(f) == "string" then f = REAL_G[f] end D(self).fontObject = f end
 function impl:GetFontObject() return D(self).fontObject end
 function impl:SetTextColor(r, g, b, a) D(self).tc = { r, g, b, a } end

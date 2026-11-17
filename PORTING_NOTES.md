@@ -3,7 +3,62 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 39 (this build)
+## Build 40 (this build)
+
+### Reported in game and fixed
+- **Map** (build 39's resize): the map area now has the map art's shape (no empty strip on the right); title,
+  drop downs and the zoom hint sit inside the window; the Battle Map drop down moved to the strip below the map, beside
+  "Switch to current zone" (the drop down row is wider than a small map).
+- **Friends status**: /afk toggles, and a menu click reached pfUI twice (AFK on, then off). The choice is applied once
+  on the next frame and only when it differs from the current flag; the icon follows the in-game flag. (The status
+  tooltip is Blizzard's Battle.net value and stays "Available".)
+- **Guild tab highlighted without a guild**: a tab is disabled both when selected and when unavailable; "selected" is
+  now the tab the window records as selected. Friends bottom tabs all have the same width.
+- **AddOn List**: the bottom buttons lose Blizzard's dividers (MagicButton separators, in the shared button skin) and
+  get a small gap; the character drop down gets a width with its text left of the arrow; "Load out of date AddOns" is
+  a normal size box with its label beside it.
+- **Colour picker errors** (gui_rows.lua:300): the colour row's callback used 1.12's `this`, which Blizzard's picker
+  does not set; it asks the picker whether it is still open.
+- **Who list drop down**: 1.14 drop down menus are nearly opaque (the rows showed through at 80 %).
+- **Skill bars**: the skill name sits in the vertical middle of pfUI's 12 px bars (Blizzard puts it 1 px up on every
+  update, for its 15 px bars).
+- **Config window**: the page list scrolled far below its last entry. 1.14.2's tree list counts collapsed entries for
+  the scroll range but shows only open ones; pfUI's tree counts what is shown. The search icon and text sit inside the
+  search box.
+- **Share: "pfUI has been blocked from an action only available to the Blizzard UI"**: CopyToClipboard is
+  Blizzard-only on 1.14. The shared CopyText helper selects the text instead (in the Share window, or in a small
+  dialog for links) and says "Press Ctrl+C to copy".
+- **Cursor jumping when clicking**: nothing in pfUI moves the cursor or starts mouse look on 1.14 (the nameplate
+  right-click mouse look is 1.12 only). A cursor that jumps when clicking to turn the camera is a known Wine / Proton
+  issue under Wayland. To be confirmed in game with pfUI disabled.
+
+### Found by the new checks and fixed
+- New mock session with **every on/off option on** (from the default config, without the "disable" / "hide"
+  switches): code paths no profile turns on now run in the tests. Found: the auto-screenshot module did not load on
+  1.14 (1.12's item quality colour at -1); the mana five second rule bar's duration had no IsActive.
+- Tooltip item / spell ID lines, item counts, quest item and sell value tooltips read GetItem's third value, which
+  only the 1.12 DLL gives; on 1.14 the ID comes from the link (shared helper GetTooltipItemID) and GetSpell's second
+  value. GameTooltip:HasSpell added in compat (HasItem was there).
+- Totem set name dialog: 1.14 calls a popup's functions as (dialog, data) and sets no `this`.
+- A static scan of every SetScript on a Blizzard frame found no more replaced handlers (the rest are frames without a
+  Blizzard handler, or 1.12-only code).
+
+### Checks in build 40 (offline)
+0 syntax errors; unit tests 237/237; mock session 39/39 checks (new: tree size of the config list, Share without
+CopyToClipboard, tooltip item ID from a 1.14 link, AFK sent once), 0 pfUI errors in all six profiles and with every
+option on, only the two documented exceptions in the taint scan, 0 protected changes in combat.
+
+### In-game checklist for build 40
+1. M: the map fills its frame, nothing outside it; Battle Map at the bottom right; Ctrl + wheel resizes.
+2. Friends: Away / Busy / Available switch your flag once (one chat line each), the icon follows. Without a guild the
+   Guild tab is grey, without a border; the bottom tabs are one even row.
+3. Esc > AddOns: no dividers between the bottom buttons, the drop down shows "All" in its box.
+4. /pfui: colour pickers change colours without errors; the page list stops at its last entry; search text inside the box.
+5. Share: no "blocked" message; the text is selected, Ctrl+C copies it.
+6. Who list: the column drop down's menu hides the rows behind it. Skills: names centred on the bars.
+7. With pfUI disabled: does the cursor still jump when you click to turn the camera? (If yes, it is not pfUI.)
+
+## Build 39
 
 ### Reported in game and fixed
 - **Error when opening the map** (UIParent.lua: WorldMapFrame:SetPoint). pfUI replaced Blizzard's panel entry for the

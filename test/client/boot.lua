@@ -165,7 +165,28 @@ for k in pairs(mock.templates) do if not templatesBefore[k] then mock.addonTempl
 -- PROFILE=<name>: start with one of pfUI's built-in profiles, as loading it in the config does
 -- (pfUI_config = a copy of the profile, the rest filled with defaults when pfUI loads it)
 local profile = os.getenv("PROFILE")
-if profile and profile ~= "" then
+-- CONFIG_FILE=<file>: start with that saved config (a Lua chunk returning the table), as written by
+-- DUMP_CONFIG=<file> at the end of an earlier session; ALLON=1 turns every "0"/"1" option on
+local configFile = os.getenv("CONFIG_FILE")
+if configFile and configFile ~= "" then
+  local cfg = assert(loadfile(configFile))()
+  if os.getenv("ALLON") == "1" then
+    local function flip(t, path)
+      for k, v in pairs(t) do
+        if type(v) == "table" then
+          -- positions and other addons' settings stay as they are
+          if k ~= "position" and k ~= "disabled" and k ~= "thirdparty" then flip(v, path .. "." .. k) end
+        -- (click-cast slots are spell names or actions, not switches)
+        -- ("disable..." and "hide..." switches stay off: they would take code out, not run more)
+        elseif v == "0" and not (type(k) == "string" and (k:find("^clickcast.") or k:find("^disable") or k:find("^hide"))) then t[k] = "1" end
+      end
+    end
+    flip(cfg, "")
+  end
+  G.pfUI_config = cfg
+  G.pfUI_init = G.pfUI_init or {}
+  print("== config: " .. configFile .. (os.getenv("ALLON") == "1" and " (every option on)" or ""))
+elseif profile and profile ~= "" then
   assert(G.pfUI_profiles and G.pfUI_profiles[profile], "no such profile: " .. profile)
   G.pfUI_config = G.CopyTable(G.pfUI_profiles[profile])
   G.pfUI_init = G.pfUI_init or {}
@@ -203,6 +224,29 @@ if os.getenv("DUMP_NAMES") then
   out:close()
 end
 
+
+-- DUMP_CONFIG=<file>: the config pfUI ended the session with (its defaults filled in)
+if os.getenv("DUMP_CONFIG") and G.pfUI_config then
+  local out = assert(io.open(os.getenv("DUMP_CONFIG"), "w"))
+  local function ser(v, ind)
+    if type(v) == "table" then
+      local keys = {}
+      for k in pairs_(v) do keys[#keys + 1] = k end
+      table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+      local parts = {}
+      for _, k in ipairs(keys) do
+        local kv = v[k]
+        if type(kv) == "table" or type(kv) == "string" or type(kv) == "number" or type(kv) == "boolean" then
+          parts[#parts + 1] = ind .. "  [" .. string.format("%q", k) .. "] = " .. ser(kv, ind .. "  ") .. ","
+        end
+      end
+      return "{\n" .. table.concat(parts, "\n") .. "\n" .. ind .. "}"
+    elseif type(v) == "string" then return string.format("%q", v)
+    else return tostring(v) end
+  end
+  out:write("return " .. ser(G.pfUI_config, ""))
+  out:close()
+end
 
 -- ---------------------------------------------------------------- report
 local function sortedValues(t, f)

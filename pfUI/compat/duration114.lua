@@ -75,6 +75,8 @@ function Duration:SetTimeSpan(start, finish)
   notify(self)
 end
 function Duration:HasExpired() return self.total <= 0 or GetTime() >= self.start + self.total end
+-- running: has a length and has not ended yet (the five second rule bar asks this)
+function Duration:IsActive() return self.total > 0 and GetTime() < self.start + self.total end
 function Duration:GetElapsedPercent()
   if self.total <= 0 then return 0 end
   return clamp((GetTime() - self.start) / self.total, 0, 1)

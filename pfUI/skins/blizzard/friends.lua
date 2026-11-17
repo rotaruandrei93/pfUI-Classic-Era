@@ -101,11 +101,17 @@ pfUI:RegisterSkin("Friends", function ()
     return math.max(50, width + 20)
   end
   local function LayoutTabs()
+    -- the bottom row: all tabs as wide as the widest, so they line up as one row
+    local width = 0
+    for i = 1, 6 do
+      local tab = _G["FriendsFrameTab" .. i]
+      if tab and tab:IsShown() then width = math.max(width, TabWidth(tab)) end
+    end
     local last
     for i = 1, 6 do
       local tab = _G["FriendsFrameTab" .. i]
       if tab and tab:IsShown() then
-        tab:SetWidth(TabWidth(tab))
+        tab:SetWidth(width)
         tab:ClearAllPoints()
         if last then
           tab:SetPoint("LEFT", last, "RIGHT", gap, 0)
@@ -141,7 +147,7 @@ pfUI:RegisterSkin("Friends", function ()
     hooksecurefunc("PanelTemplates_TabResize", function(tab)
       local name = tab and tab.GetName and tab:GetName()
       if name and (name:find("^FriendsFrameTab%d") or name:find("^FriendsTabHeaderTab%d")) then
-        tab:SetWidth(TabWidth(tab))
+        LayoutTabs()
       end
     end)
   end
@@ -152,9 +158,14 @@ pfUI:RegisterSkin("Friends", function ()
   -- functions stay as they are.)
   if pfUI_Compat114 and _G.FriendsFrame_SetOnlineStatus and _G.FriendsFrameStatusDropDown_Update then
     local function NoBattleNet() return not (BNConnected and BNConnected()) end
-    hooksecurefunc("FriendsFrame_SetOnlineStatus", function(button)
-      if not NoBattleNet() or not button then return end
-      local want, afk, dnd = button.value, UnitIsAFK("player"), UnitIsDND("player")
+    -- /afk and /dnd toggle, so the choice is applied once, on the next frame, and only when it
+    -- differs from the current flag (a menu click can reach this more than once)
+    local wanted
+    local function Apply()
+      local want = wanted
+      wanted = nil
+      if not want then return end
+      local afk, dnd = UnitIsAFK("player"), UnitIsDND("player")
       if want == FRIENDS_TEXTURE_ONLINE then
         if afk then SendChatMessage("", "AFK") end
         if dnd then SendChatMessage("", "DND") end
@@ -163,6 +174,11 @@ pfUI:RegisterSkin("Friends", function ()
       elseif want == FRIENDS_TEXTURE_DND then
         if not dnd then SendChatMessage("", "DND") end
       end
+    end
+    hooksecurefunc("FriendsFrame_SetOnlineStatus", function(button)
+      if not NoBattleNet() or not button or not button.value then return end
+      if not wanted then C_Timer.After(0, Apply) end
+      wanted = button.value
     end)
     local function ShowFlag()
       if not NoBattleNet() or not _G.FriendsFrameStatusDropDownStatus then return end

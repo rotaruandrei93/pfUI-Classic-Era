@@ -62,6 +62,15 @@ for p in Modern Nostalgia Legacy Adapta Light Slim; do
   grep -q "^== pfUI errors: 0 distinct" "$CACHE/profile_$p.txt" || fail=1
 done
 
+# every on/off option on (from the default config this session ends with): code paths the
+# defaults and the profiles leave off run too
+echo "== mock session with every option on"
+(ulimit -v 4000000; DUMP_CONFIG="$CACHE/config_default.lua" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) > /dev/null 2>&1
+(ulimit -v 4000000; CONFIG_FILE="$CACHE/config_default.lua" ALLON=1 timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+  > "$CACHE/allon.txt" 2>&1
+grep "^== pfUI errors\|^== scenario checks\|^== pfUI modules" "$CACHE/allon.txt" | sed 's/^/   /'
+grep -q "^== pfUI errors: 0 distinct" "$CACHE/allon.txt" || fail=1
+
 echo "== API check against 1.14.2"
 NAMES="$CACHE/names.txt" python3 tools/apicheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/apicheck.txt" 2>&1
 grep "^==" "$CACHE/apicheck.txt" | sed 's/^/   /'

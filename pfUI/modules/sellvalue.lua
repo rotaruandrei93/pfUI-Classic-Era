@@ -32,7 +32,7 @@ pfUI:RegisterModule("sellvalue", function ()
   hooksecurefunc("SetItemRef", function()
     if IsModifierKeyDown() then return end
     if ItemRefTooltip:HasItem() then
-      local _, _, id = ItemRefTooltip:GetItem()
+      local id = GetTooltipItemID(ItemRefTooltip)
       if id then AddVendorPrices(ItemRefTooltip, id, 1) end
     end
   end)

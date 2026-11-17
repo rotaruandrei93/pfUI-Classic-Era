@@ -85,4 +85,12 @@ bb:SetFontString(badFS); bb:SetDuration(bd); bd:SetTimeFromStart(now, 5)
 local okFS = newFS(); local ob = C_DurationUtil.CreateDurationTextBinding(); ob:SetFontString(okFS); ob:SetFormatter(f1); ob:SetDuration(bd)
 check(pcall(tick, 0.2), "tick survives a failing FontString"); eq(okFS.text, "5.0", "other binding still updated")
 
+-- IsActive: running while it has a length and has not ended
+local act = C_DurationUtil.CreateDuration()
+eq(act:IsActive(), false, "empty duration not active")
+act:SetTimeFromStart(now, 5)
+eq(act:IsActive(), true, "started duration active")
+now = now + 6
+eq(act:IsActive(), false, "ended duration not active")
+
 print(passes .. " passed, " .. fails .. " failed"); os.exit(fails == 0 and 0 or 1)

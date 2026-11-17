@@ -142,6 +142,14 @@ if not _G.CreateTreeDataProvider and type(_G.CreateTreeListDataProvider) == "fun
     local provider = CreateTreeListDataProvider()
     if provider.node then PatchNode(provider.node) end
     function provider:GetRootNode() return self.node end
+    -- 1.14.2's tree provider counts the collapsed entries too, while its view shows only the open
+    -- ones: the scroll range then reached far below the last shown entry (the config's page list).
+    -- pfUI's provider counts what is shown.
+    function provider:GetSize()
+      local count = 0
+      for _ in self:EnumerateUncollapsed() do count = count + 1 end
+      return count
+    end
     return provider
   end
   compat.PatchTreeNode = PatchNode

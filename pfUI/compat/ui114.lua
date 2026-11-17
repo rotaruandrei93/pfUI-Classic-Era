@@ -339,6 +339,8 @@ do
   local idx = ok and tip and getmetatable(tip) and getmetatable(tip).__index
   if type(idx) == "table" then
     fill(idx, "HasItem", function(self) return (self:GetItem()) ~= nil end, "GameTooltip.HasItem")
+    -- and HasSpell, the same for a spell (the tooltip's spell ID option uses it)
+    fill(idx, "HasSpell", function(self) return (self:GetSpell()) ~= nil end, "GameTooltip.HasSpell")
   end
 end
 

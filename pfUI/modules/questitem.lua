@@ -107,7 +107,7 @@ pfUI:RegisterModule("questitem", function ()
   pfUI.questitem.tooltip = CreateFrame("Frame", "pfQuestItems", GameTooltip)
   pfUI.questitem.tooltip:SetScript("OnShow", pfScript("OnShow", function()
     if GameTooltip:HasItem() then
-      local _, _, id = GameTooltip:GetItem()
+      local id = GetTooltipItemID(GameTooltip)
       if id then AddTooltip(GameTooltip, id) end
     end
   end))
@@ -115,7 +115,7 @@ pfUI:RegisterModule("questitem", function ()
   hooksecurefunc("SetItemRef", function()
     if IsModifierKeyDown() then return end
     if ItemRefTooltip:HasItem() then
-      local _, _, id = ItemRefTooltip:GetItem()
+      local id = GetTooltipItemID(ItemRefTooltip)
       if id then AddTooltip(ItemRefTooltip, id) end
     end
   end)

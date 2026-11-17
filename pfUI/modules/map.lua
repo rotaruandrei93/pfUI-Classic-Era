@@ -43,12 +43,15 @@ pfUI:RegisterModule("map", function ()
   -- canvas is anchored to the frame's edges and refits on OnFrameSizeChanged, Blizzard's own call
   -- after a resize. The scale setting stays a number, saved by pfUI itself.
   local resizeMap = pfUI_Compat114 and WorldMapFrame.OnFrameSizeChanged and true
+  -- the canvas sits 11 px in from the sides, 70 from the top and 30 from the bottom; it is sized
+  -- to the map art's shape (1002 x 668 at full size), or the art leaves an empty strip beside it
   local baseW, baseH = WorldMapFrame:GetSize()
+  local artW, artH = baseW - 22, baseH - 100
   local function ApplyScale(s)
     scale = s or scale or .85
     if resizeMap then
       WorldMapFrame:SetScale(1)
-      WorldMapFrame:SetSize(baseW * scale, baseH * scale)
+      WorldMapFrame:SetSize(22 + artW * scale, 100 + artH * scale)
       WorldMapFrame:OnFrameSizeChanged()
     else
       WorldMapFrame:SetScale(scale)
@@ -240,6 +243,40 @@ pfUI:RegisterModule("map", function ()
     if WorldMapZoneMinimapDropDown then
       SkinDropDown(WorldMapZoneMinimapDropDown)
     end
+    -- 1.14: Blizzard places the title, the drop down row, the zoom hint and the close button at
+    -- fixed distances for a 1024 px wide map; a smaller map gets them inside its own edges. The
+    -- drop down row starts at the left edge, and the Battle Map drop down goes to the strip below
+    -- the map (beside "Switch to current zone"), as the row is too wide for a small map
+    if resizeMap and not pfUI.map.laidOut then
+      pfUI.map.laidOut = true
+      local border = WorldMapFrame.BorderFrame
+      for _, region in ipairs(border and { border:GetRegions() } or {}) do
+        if region:GetObjectType() == "FontString" and region:GetText() == WORLD_MAP then
+          region:ClearAllPoints()
+          region:SetPoint("TOP", WorldMapFrame, "TOP", 0, -8)
+        end
+      end
+      if WorldMapContinentDropDown then
+        WorldMapContinentDropDown:ClearAllPoints()
+        WorldMapContinentDropDown:SetPoint("TOPLEFT", WorldMapFrame, "TOPLEFT", -4, -35)
+      end
+      if WorldMapMagnifyingGlassButton then
+        WorldMapMagnifyingGlassButton:ClearAllPoints()
+        WorldMapMagnifyingGlassButton:SetPoint("TOPLEFT", WorldMapFrame.ScrollContainer, "TOPLEFT", 4, -4)
+      end
+      local battle = WorldMapZoneMinimapDropDown
+      if battle then
+        battle:ClearAllPoints()
+        battle:SetPoint("BOTTOMRIGHT", WorldMapFrame, "BOTTOMRIGHT", 0, -3)
+        for _, region in ipairs({ battle:GetRegions() }) do
+          if region:GetObjectType() == "FontString" and region:GetText() == BATTLEFIELD_MINIMAP then
+            region:ClearAllPoints()
+            region:SetPoint("RIGHT", battle.backdrop or battle, "LEFT", -6, 0)
+          end
+        end
+      end
+    end
+
     if WorldMapZoneDropDown and not WorldMapZoneDropDown.pfMoved then
       -- once: this runs on every zone change
       WorldMapZoneDropDown.pfMoved = true

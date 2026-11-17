@@ -371,6 +371,11 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   if not icon then pfUI.api.HideButtonArt(b) end
   pfUI.api.CreateBackdrop(b, nil, true)
   if b.backdropInfo and type(b.Center) == "table" and b.Center.SetAlpha then b.Center:SetAlpha(1) end
+  -- 1.14 MagicButtons (the button rows at the bottom of windows) draw a divider between buttons
+  for _, key in ipairs({ "LeftSeparator", "RightSeparator" }) do
+    local sep = b[key]
+    if type(sep) == "table" and sep.SetAlpha then sep:SetAlpha(0) end
+  end
   b:SetNormalTexture("")
   b:SetHighlightTexture("")
   b:SetPushedTexture("")
@@ -869,6 +874,13 @@ local function TabLayout(tab, selected)
     end
   end
 end
+-- selected = the tab the window's PanelTemplates record (a tab is disabled both when selected
+-- and when unavailable, like Guild without a guild)
+local function TabSelected(tab)
+  local parent = tab.GetParent and tab:GetParent()
+  local id = tab.GetID and tab:GetID()
+  return parent and parent.selectedTab ~= nil and id ~= nil and parent.selectedTab == id or false
+end
 local function TabWidth(tab)
   -- a disabled tab (no guild) reports no text width on 1.14: measure the font string too
   local width = tab.GetTextWidth and tab:GetTextWidth() or 0
@@ -877,7 +889,7 @@ local function TabWidth(tab)
     width = math.max(width, fs:GetStringWidth() or 0, fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or 0)
   end
   tab:SetWidth(math.max(width + 20, 50))
-  TabLayout(tab, pfUI_Compat114 and tab.IsEnabled and not tab:IsEnabled())
+  TabLayout(tab, TabSelected(tab))
 end
 
 function pfUI.api.SkinTab(frame, fixed)
@@ -901,7 +913,7 @@ function pfUI.api.SkinTab(frame, fixed)
       frame:HookScript("OnShow", pfScript("OnShow", function() TabWidth(this) end))
       if frame:IsShown() then TabWidth(frame) end
     else
-      TabLayout(frame, frame.IsEnabled and not frame:IsEnabled())
+      TabLayout(frame, TabSelected(frame))
     end
     return
   end

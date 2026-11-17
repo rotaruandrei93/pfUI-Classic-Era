@@ -91,14 +91,21 @@ pfUI:RegisterModule("tooltip", function ()
 
   pfUI.tooltip:SetAllPoints()
   pfUI.tooltip:SetScript("OnShow", pfScript("OnShow", function()
+      -- (1.12 with ClassicAPI: GetItem / GetSpell give the ID third; 1.14: GetItem gives
+      -- name, link and GetSpell name, spellID)
       if C.tooltip.itemid == "1" and GameTooltip:HasItem() then
-        local _, _, itemID = GameTooltip:GetItem()
-        GameTooltip:AddLine(T["ItemID"] .. ": " .. itemID, .25,.5,1)
-        GameTooltip:Show()
+        local itemID = GetTooltipItemID(GameTooltip)
+        if itemID then
+          GameTooltip:AddLine(T["ItemID"] .. ": " .. itemID, .25,.5,1)
+          GameTooltip:Show()
+        end
       elseif C.tooltip.spellid == "1" and GameTooltip:HasSpell() then
-        local _, _, spellID = GameTooltip:GetSpell()
-        GameTooltip:AddLine("SpellID: " .. spellID, .25,.5,1)
-        GameTooltip:Show()
+        local _, second, third = GameTooltip:GetSpell()
+        local spellID = third or (type(second) == "number" and second) or nil
+        if spellID then
+          GameTooltip:AddLine("SpellID: " .. spellID, .25,.5,1)
+          GameTooltip:Show()
+        end
       end
 
       if GameTooltip:GetAnchorType() == "ANCHOR_NONE" then

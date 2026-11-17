@@ -385,7 +385,7 @@ pfUI:RegisterModule("share", function ()
 
         local encoded = Encode(DiffConfig(myconfig, defconfig, ignored) or {})
         f.scroll:SetText(encoded)
-        CopyText(encoded)
+        CopyText(encoded, f.scroll)
       end))
     end
 

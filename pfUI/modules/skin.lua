@@ -28,7 +28,8 @@ pfUI:RegisterModule("skin", function ()
         local border = _G["DropDownList"..i..name]
         if border then border:SetAlpha(0) end
       end
-      CreateBackdrop(list, nil, nil, .8)
+      -- (nearly opaque: a menu over a list, as in the Who list, let the rows show through at .8)
+      CreateBackdrop(list, nil, nil, .95)
       CreateBackdropShadow(list)
     else
       CreateBackdrop(_G["DropDownList"..i.."MenuBackdrop"], nil, true, .8)

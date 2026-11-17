@@ -13,8 +13,9 @@ pfUI:RegisterModule("screenshot", function ()
   local FACTION_STANDING_CHANGEDregex = SanitizePattern(_G.FACTION_STANDING_CHANGED)
 
   local color2quality = {}
-  for i=-1,6 do
-    color2quality[_G.ITEM_QUALITY_COLORS[i].hex] = i
+  -- (1.12 had a colour at -1; 1.14 has 0..7: whatever the client has)
+  for i, color in pairs(_G.ITEM_QUALITY_COLORS) do
+    if type(color) == "table" and color.hex then color2quality[color.hex] = i end
   end
   pfUI.screenshot = CreateFrame("Frame")
   pfUI.screenshot.caption = CreateFrame("Frame")

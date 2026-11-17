@@ -444,6 +444,7 @@ G.ChannelPulloutRoster = nil
 G.C_Map = G.C_Map or {}
 G.C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256,
   minScale = 1, maxScale = 1, additionalZoomSteps = 0 } } end
+G.GetItemCount = function() return 0 end  -- nothing in the bags
 G.C_Club = G.C_Club or {}
 -- a player in no community: the lists are empty tables, not nil
 G.C_Club.GetSubscribedClubs = function() return {} end
@@ -573,7 +574,7 @@ for _, name in ipairs({ "TargetUnit", "CastSpellByName", "CastSpellByID", "CastS
   "ClearFocus", "ClearTarget", "TargetNearestEnemy", "TargetLastTarget", "SpellStopCasting", "SpellTargetUnit",
   "PickupAction", "PlaceAction", "PickupPetAction", "ChangeActionBarPage", "RunMacroText", "RunMacro", "SitStandOrDescendStart",
   "MoveForwardStart", "JumpOrAscendStart", "AttackTarget", "StartAttack", "StopAttack", "TargetNearest", "UseItemByName",
-  "CancelShapeshiftForm", "SetRaidTarget" }) do
+  "CancelShapeshiftForm", "SetRaidTarget", "CopyToClipboard" }) do
   G[name] = function()
     local isAddon, src = mock.fromAddon()
     if isAddon then
