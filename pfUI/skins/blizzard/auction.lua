@@ -208,7 +208,23 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       AuctionsCancelAuctionButton:SetPoint("RIGHT", AuctionsCloseButton, "LEFT", -2*bpad, 0)
     end
 
-    do -- AuctionDressUpFrame
+    if not AuctionDressUpFrame and SideDressUpFrame then -- 1.14: the shared side dress up frame
+      local side = SideDressUpFrame
+      if not side.pfSkinned then
+        side.pfSkinned = true
+        StripTextures(side, nil, "BACKGROUND")
+        CreateBackdrop(side, nil, true, .75)
+        CreateBackdropShadow(side)
+        local close = _G.SideDressUpModelCloseButton
+        if close then
+          StripTextures(close)
+          SkinCloseButton(close, side, -6, -6)
+        end
+        if SideDressUpModel then EnableModelControls(SideDressUpModel) end
+        local reset = _G.SideDressUpModelResetButton or (SideDressUpModel and SideDressUpModel.ResetButton)
+        if reset then SkinButton(reset) end
+      end
+    elseif AuctionDressUpFrame then -- AuctionDressUpFrame
       StripTextures(AuctionDressUpFrame, nil, "BACKGROUND")
       CreateBackdrop(AuctionDressUpFrame, nil, true, .75)
       CreateBackdropShadow(AuctionDressUpFrame)
