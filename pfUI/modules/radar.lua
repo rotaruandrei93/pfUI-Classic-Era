@@ -98,9 +98,62 @@ pfUI:RegisterModule("radar", function ()
   local function TargetOrMenu()
     if arg1 == "RightButton" then
       OpenMenu()
-    else
+    elseif not pfUI_Compat114 then
       TargetUnit(this.unit)
     end
+  end
+
+  -- 1.14: targeting is Blizzard-only, so the click goes to a secure button (type "target") that
+  -- covers the blip or row. Secure buttons cannot move or change unit in combat, and blips move
+  -- every frame: the click buttons follow out of combat only (placed from UIParent, not anchored
+  -- to the moving blip), hide as combat starts and come back after it. In combat the blips still
+  -- show their tooltip; right click still opens the menu.
+  local clickers = {}
+  local function GetClicker(owner)
+    local c = clickers[owner]
+    if c then return c end
+    c = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    c:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    c:SetAttribute("type1", "target")
+    c:SetFrameStrata(radar:GetFrameStrata())
+    c:SetFrameLevel(owner:GetFrameLevel() + 5)
+    c:SetScript("PostClick", pfScript("PostClick", function(_, button) if button == "RightButton" then OpenMenu() end end))
+    c:SetScript("OnEnter", pfScript("OnEnter", function() owner:GetScript("OnEnter")(owner) end))
+    c:SetScript("OnLeave", pfScript("OnLeave", function() local f = owner:GetScript("OnLeave"); if f then f(owner) end end))
+    c:Hide()
+    clickers[owner] = c
+    return c
+  end
+
+  local function SyncClicker(owner)
+    if not pfUI_Compat114 or InCombatLockdown() then return end
+    local c = GetClicker(owner)
+    if not owner:IsVisible() or not owner.unit then
+      c:Hide()
+      return
+    end
+    local x, y = owner:GetCenter()
+    if not x then c:Hide() return end
+    local scale = owner:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    c:ClearAllPoints()
+    c:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
+    c:SetSize(owner:GetWidth() * scale, owner:GetHeight() * scale)
+    if c:GetAttribute("unit") ~= owner.unit then c:SetAttribute("unit", owner.unit) end
+    c:Show()
+  end
+
+  if pfUI_Compat114 then
+    local guard = CreateFrame("Frame")
+    guard:RegisterEvent("PLAYER_REGEN_DISABLED")
+    guard:SetScript("OnEvent", pfScript("OnEvent", function()
+      -- (the last moment before the lockdown: the click buttons step aside for the fight)
+      for _, c in pairs(clickers) do c:Hide() end
+    end))
+    -- a hidden radar stops updating: its click buttons go with it (in combat they are hidden already)
+    radar:HookScript("OnHide", pfScript("OnHide", function()
+      if InCombatLockdown() then return end
+      for _, c in pairs(clickers) do c:Hide() end
+    end))
   end
 
   -- unit -> true while terrain blocks the line of sight
@@ -306,6 +359,13 @@ pfUI:RegisterModule("radar", function ()
     end
     self.names:SetHeight(listed * LINE_HEIGHT + 4)
     self.names:SetShown(listed > 0)
+
+    -- 1.14: the secure click buttons follow, out of combat
+    if pfUI_Compat114 and not InCombatLockdown() then
+      for i = 1, LINES do SyncClicker(rows[i]) end
+      for _, blip in pairs(dots) do SyncClicker(blip) end
+      for i = 1, 8 do SyncClicker(markers[i]) end
+    end
 
     if inRange > 0 then
       self.ring:SetVertexColor(1, .2, .2)
