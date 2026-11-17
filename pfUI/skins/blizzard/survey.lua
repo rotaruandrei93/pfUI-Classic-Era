@@ -1,5 +1,8 @@
 pfUI:RegisterSkin("GM Survey", function ()
   HookAddon("Blizzard_GMSurveyUI", function()
+    -- no window, no skin: the survey frame is not always there (the published 1.14 UI source
+    -- lists the addon without its files)
+    if not GMSurveyFrame then return end
     StripTextures(GMSurveyFrame)
     CreateBackdrop(GMSurveyFrame, nil, nil, .75)
     CreateBackdropShadow(GMSurveyFrame)

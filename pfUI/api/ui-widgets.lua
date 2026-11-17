@@ -747,7 +747,11 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
   frame.backdrop:SetPoint("TOPLEFT", 15, -1)
   frame.backdrop:SetPoint("BOTTOMRIGHT", -15, 6)
 
-  local button = _G[frame:GetName() .. "Button"]
+  -- drop downs made by parentKey only (1.14 Communities) have no global name: use the
+  -- template's .Button key there
+  local name = frame:GetName()
+  local button = name and _G[name .. "Button"] or frame.Button
+  if not button then return end
   button:SetNormalTexture(nil)
   button:SetPushedTexture(nil)
   button:SetHighlightTexture(nil)

@@ -3,7 +3,39 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 36 (this build)
+## Build 37 (this build)
+
+### Fixed / added in build 37
+- **Right click on pfUI unit frames** opens the unit menu the secure way. 1.14.2's secure buttons have no "menu"
+  action (1.12 had one); pfUI's frames asked for it, so the click fell back to pfUI's own menu code. They now use
+  1.14's "togglemenu" action (also click-cast bindings set to "menu").
+- **Mark tracking works on 1.14**: it finds who wears each raid mark among your target, focus, mouseover, your
+  group's targets and the visible nameplates (1.12 used the DLL's mark units). Clicking a row to target is not possible
+  on 1.14 (addons may not target).
+- **Talents window skin**: 1.14 calls the window PlayerTalentFrame (1.12: TalentFrame); the skin failed and the window
+  kept Blizzard's look.
+- **Communities**: the community and member list rows get pfUI's look (dark rows, pfUI highlight and selection); the
+  window's drop downs are styled now (the shared drop down helper failed on drop downs without a global name, which
+  stopped the rest of this skin).
+- GM Survey skin: does nothing when the survey window is not there instead of failing.
+- Mock client: errors that reach the game's error handler are counted (pfUI's "errors to chat / hidden" setting had
+  hidden three of them from the tests: the three above); templates' parent keys are set like the client does; a
+  player in no community; three-part secure attributes (`*type2`).
+- Checked: nameplate cast bars use the casting info of other units, which 1.14.2 gives (Blizzard's own target cast bar
+  uses it), so they work.
+
+### Checks in build 37 (offline)
+0 syntax errors; unit tests 234/234; mock session 22/22 checks (new: right click opens the secure menu, talent window
+skinned, Communities rows and drop downs styled), 0 pfUI errors, 0 of 122 modules / skins failing, 0 protected changes
+in combat.
+
+### In-game checklist for build 37
+1. Right click your player, target, party and raid frames: the game's unit menu opens (also in combat).
+2. In a group, mark a few mobs, target one or look at their nameplates: the mark tracking list shows them.
+3. Open Talents (N): pfUI look, the tabs at the bottom.
+4. Communities: the lists' rows are dark with pfUI highlight; the drop downs at the top are pfUI style.
+
+## Build 36
 
 ### Added / fixed in build 36
 - **New skins for 1.14 windows pfUI left in Blizzard's look** (found by listing every window 1.14.2 registers and
@@ -174,7 +206,8 @@ works = loads and runs in the mock session without errors, nothing known missing
 | map, mapcolors | works | |
 | mapreveal | not possible | 1.14 gives addons only the explored overlays; options hidden |
 | totems | rebuilt | see above; "right click targets totem" not possible on 1.14 |
-| equipmentmanager, lossofcontrol, bgscore, innervatecall, marktracking, infight, autoshift, unusable, socialmod, macroicons | works | |
+| equipmentmanager, lossofcontrol, bgscore, innervatecall, infight, autoshift, unusable, socialmod, macroicons | works | |
+| marktracking | works (37) | finds marks on target, focus, mouseover, group targets and nameplates; row click to target not possible on 1.14 |
 | radar | works (35) | group members only (1.14 gives no positions of others); click to target out of combat |
 | friendnotes | native | 1.14 menus have Set Note; module off |
 | feigndeath, nampower, superwow, unitxp, dllstatus | not possible | DLL features, not loaded |
@@ -189,11 +222,12 @@ works = loads and runs in the mock session without errors, nothing known missing
 | Battlefield Minimap | works (34): BattlefieldMapFrame |
 | GM Survey | cannot be checked offline (its 1.14 files are not in the published UI source) |
 | Options (interface/new/sound/video), KeyBindings, Help, LFT, Transmog, Turtle Shop, Barbershop, Everlook | not loaded (1.12 / Turtle frames) |
-| Time Manager, Communities | new skins (34) |
+| Time Manager, Communities | new skins (34); Communities rows and drop downs (37) |
+| Talents | 1.14 window name PlayerTalentFrame (37) |
 | Not yet skinned on 1.14: new macro icon picker | open |
 
-### Still open (after build 36)
-The rows of the Communities lists keep Blizzard's art. Swing timer: a swing that falls inside a cast is not drawn as
+### Still open (after build 37)
+Swing timer: a swing that falls inside a cast is not drawn as
 waiting (the bar restarts with the next logged hit, which is when the server swings).
 
 ### In-game checklist for build 33

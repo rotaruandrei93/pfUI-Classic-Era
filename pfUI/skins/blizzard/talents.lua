@@ -4,7 +4,11 @@ pfUI:RegisterSkin("Talents", function ()
 
   HookAddon("Blizzard_TalentUI", function()
     -- Compatibility
-    local TALENT_FRAME, TALENT_FRAME_NAME = _G.TalentFrame, _G.TalentFrame:GetName()
+    -- 1.12 (ClassicAPI) names the window TalentFrame, the 1.14 client PlayerTalentFrame; the
+    -- children follow the window's name on both
+    local TALENT_FRAME = _G.TalentFrame or _G.PlayerTalentFrame
+    if not TALENT_FRAME then return end
+    local TALENT_FRAME_NAME = TALENT_FRAME:GetName()
 
     StripTextures(TALENT_FRAME)
     CreateBackdrop(TALENT_FRAME, nil, nil, .75)

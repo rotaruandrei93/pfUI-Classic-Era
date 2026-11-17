@@ -55,7 +55,11 @@ G.debugprofilestart = function() end
 -- the default handler reports like the client's error window: into the mock's error list
 local errhandler = function(e) mock.recordError(e, debug.traceback(tostring(e), 2), "error handler"); return e end
 G.geterrorhandler = function() return errhandler end
-G.seterrorhandler = function(f) errhandler = f end
+-- a handler set by an addon (pfUI's "errors to chat / hidden" setting) still reports to the
+-- mock first: every error reaching a handler counts, whatever the player chose to see
+G.seterrorhandler = function(f)
+  errhandler = function(e) mock.recordError(e, debug.traceback(tostring(e), 2), "error handler"); return f(e) end
+end
 -- secure while no addon code is on the stack (the engine's view, approximated)
 G.issecure = function() return not mock.fromAddon() end
 G.issecurevariable = function(t, k) return true, nil end
@@ -437,6 +441,12 @@ G.GetNumDisplayChannels = function() return 0 end
 G.GetSelectedDisplayChannel = function() return nil end
 G.ChannelPulloutRoster = nil
 G.C_Club = G.C_Club or {}
+-- a player in no community: the lists are empty tables, not nil
+G.C_Club.GetSubscribedClubs = function() return {} end
+G.C_Club.GetInvitationsForSelf = function() return {} end
+G.C_Club.GetClubInfo = function() return nil end
+G.C_Club.GetMemberInfoForSelf = function() return nil end
+G.C_Club.ShouldAllowClubType = function() return true end
 G.GetAutoCompleteRealms = function(t) return t or {} end
 G.GetPetExperience = function() return 0, 0 end
 G.HasPetUI = function() return false, false end

@@ -841,7 +841,23 @@ function mock.Instantiate(node, parent)
   if REGION[otype] or node.lay then d.isRegion = true end
   if parent then impl.SetParent(o, parent, true) end
   if intr then applyNode(o, intr, true) end
-  if node.pk and parent then rawset(parent, node.pk, o) end
+  if parent then
+    -- the client sets the parentKey of every inherited template too (HybridScrollBarTemplate's
+    -- "scrollBar" next to an instance's "ScrollBar"); the instance's own key last
+    local seen = {}
+    local function templateKeys(inh)
+      for tn in tostring(inh or ""):gmatch("[^,%s]+") do
+        local t = mock.templates[tn]
+        if t and not seen[t] then
+          seen[t] = true
+          templateKeys(t.inh)
+          if t.pk then rawset(parent, t.pk, o) end
+        end
+      end
+    end
+    templateKeys(node.inh)
+    if node.pk then rawset(parent, node.pk, o) end
+  end
   if node.pa and parent then local arr = rawget(parent, node.pa) or {}; rawset(parent, node.pa, arr); table.insert(arr, o) end
   if node.sp and parent then
     local slot = SPECIAL_SLOT[node.sp]

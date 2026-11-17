@@ -49,6 +49,18 @@ for _, name in ipairs(windows) do
     step("hide " .. name, function() f:Hide() end)
   end
 end
+-- the Communities list rows get pfUI's look (rows exist once the list was shown)
+do
+  local list = G.CommunitiesFrame and G.CommunitiesFrame.CommunitiesList
+  local rows = list and list.ListScrollFrame and list.ListScrollFrame.buttons
+  local row = rows and rows[1]
+  check(row and row.Background and row.Background:GetAlpha() == 0,
+    "communities: list rows lose Blizzard's art (" .. tostring(rows and #rows) .. " rows)")
+end
+-- the talent window is PlayerTalentFrame on 1.14; the Communities drop downs have no global name
+check(G.PlayerTalentFrame and rawget(G.PlayerTalentFrame, "backdrop"), "talents: the 1.14 talent window is skinned")
+check(G.CommunitiesFrame and G.CommunitiesFrame.StreamDropDownMenu and rawget(G.CommunitiesFrame.StreamDropDownMenu, "backdrop"),
+  "communities: unnamed drop downs are skinned")
 -- the tabs of the tabbed windows
 for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do
   for i = 1, 6 do
