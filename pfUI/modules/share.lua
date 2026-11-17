@@ -41,7 +41,13 @@ pfUI:RegisterModule("share", function ()
     return table.concat(out, "\n")
   end
 
+  -- 1.14 has no CompressString (ClassicAPI's): its exports are the same CBOR, uncompressed, under
+  -- their own prefix, so neither client mistakes the other's format
+  local MAGIC_PLAIN = "!pf1n!"
   local function Encode(tbl)
+    if not C_EncodingUtil.CompressString then
+      return MAGIC_PLAIN .. wrap(C_EncodingUtil.EncodeBase64(C_EncodingUtil.SerializeCBOR(tbl)), 92)
+    end
     return MAGIC .. wrap(C_EncodingUtil.EncodeBase64(
       C_EncodingUtil.CompressString(
         C_EncodingUtil.SerializeCBOR(tbl))), 92)
@@ -50,7 +56,16 @@ pfUI:RegisterModule("share", function ()
   local function Decode(text)
     if not text then return nil end
     text = gsub(text, "%s", "")
+    if strsub(text, 1, strlen(MAGIC_PLAIN)) == MAGIC_PLAIN then
+      local ok, result = pcall(function()
+        return C_EncodingUtil.DeserializeCBOR(C_EncodingUtil.DecodeBase64(strsub(text, strlen(MAGIC_PLAIN) + 1)))
+      end)
+      if ok and type(result) == "table" then return result end
+      return nil
+    end
     if strsub(text, 1, strlen(MAGIC)) ~= MAGIC then return nil end
+    -- (a compressed export needs the client's DecompressString)
+    if not C_EncodingUtil.DecompressString then return nil end
     local ok, result = pcall(function()
       return C_EncodingUtil.DeserializeCBOR(
         C_EncodingUtil.DecompressString(
