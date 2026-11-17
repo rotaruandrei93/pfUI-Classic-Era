@@ -31,6 +31,9 @@ pfUI never replaces Blizzard's functions, handlers or settings, with two documen
 game engine reads (combat text, names over heads) and the chat windows' AddMessage, which pfUI's chat features need;
 both are explained in PORTING_NOTES.md (builds 38 and 39) and checked by the offline tests.
 
+Copying text (Share, chat links, the website on the About page): 1.14 lets only Blizzard's own code use the
+clipboard, so pfUI selects the text and you press Ctrl+C.
+
 Not possible on 1.14 (and what replaces it):
 - `/pfcast`, `/castfocus`, `/swapfocus`, `/focusname`: addons may not cast, target or focus. The commands print the
   game's own macro line that does the same, e.g. `/cast [@mouseover,exists][@target,exists][@player] Spell`.
@@ -39,7 +42,9 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 40: nothing known; looks, real combat and group features are checked in the game.
+Still open in build 40: nothing known in pfUI. To be confirmed: a cursor that jumps when clicking to turn the camera
+(seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in
+the game.
 
 ## Build history
 - **40**: map layout, friends status and tabs, AddOn list, colour picker, config list scrolling and search, Share
@@ -78,7 +83,7 @@ Still open in build 40: nothing known; looks, real combat and group features are
 ## Offline checks
 `test/run_all.sh` (needs `lua5.1`, `python3`, `git`) checks the syntax of every file, runs the unit tests, checks
 every API, event and template pfUI uses against the real 1.14.2 lists, and plays a session in a mock 1.14.2 client
-built from Blizzard's 1.14.2 UI source: login, every config page, every window, a fight under combat lockdown. It
+built from Blizzard's 1.14.2 UI source: login, every config page, every window, a fight under combat lockdown. The session also runs with each built-in profile and with every on/off option switched on. It
 reports Lua errors, protected frames changed in combat and taint. It cannot show looks or real combat: those are
 checked in the game.
 
