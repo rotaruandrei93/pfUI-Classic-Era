@@ -24,12 +24,20 @@ the game's option windows, Key Bindings, the AddOn list, Looking For Group) get 
 skin checklist, with what is still open and what
 cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
 
+Without Battle.net (private servers) the Friends list's Available / Away / Busy menu sets your in-game AFK / DND, as
+/afk and /dnd do (Blizzard's menu only sets the Battle.net status).
+
+pfUI never replaces Blizzard's functions, handlers or settings, with two documented exceptions: the font constants the
+game engine reads (combat text, names over heads) and the chat windows' AddMessage, which pfUI's chat features need;
+both are explained in PORTING_NOTES.md (builds 38 and 39) and checked by the offline tests.
+
 Not possible on 1.14 (and what replaces it):
 - `/pfcast`, `/castfocus`, `/swapfocus`, `/focusname`: addons may not cast, target or focus. The commands print the
   game's own macro line that does the same, e.g. `/cast [@mouseover,exists][@target,exists][@player] Spell`.
 - Hunter range paging (no secure range condition; use modifier paging), map reveal (1.14 gives addons no data on
   unexplored areas), right click on a totem to target it, pet autocast toggle by right click.
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
+- More macro slots: 120 general and 18 per character are the game's limits.
 
 Still open in build 39: nothing known; looks, real combat and group features are checked in the game.
 
