@@ -1,1 +1,51 @@
-# pfUI-Classic-Era
+# pfUI for WoW Classic Era (1.14)
+
+A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interface replacement, from the
+1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
+client** (interface 11402 and later). No DLLs needed.
+
+Current build: **33**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+
+## Install
+1. Download `pfUI-1.14-port_33.zip` (from the release, or from the `releases/` folder of this repository).
+2. Delete the folder `Interface/AddOns/pfUI` of your game.
+3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
+4. If your game build is newer than the TOC lists, tick "Load out of date AddOns" on the character screen.
+
+Your settings are kept. Type `/pfui` in game to open the settings. `/pfcompat` prints what the compatibility
+layer filled in for your client, `/pfcompat log` shows the first pfUI errors of the session.
+
+## What works
+Nearly every pfUI module and skin loads and runs on 1.14. Features the 1.14 client forbids to addons were rebuilt
+the 1.14 way: action bars, unit frames and the totem bar use secure buttons, so they work in combat and never cause
+"Interface action failed because of an AddOn". The full module and skin checklist, with what is still open and what
+cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
+
+Not possible on 1.14 (and what replaces it):
+- `/pfcast`, `/castfocus`, `/swapfocus`, `/focusname`: addons may not cast, target or focus. The commands print the
+  game's own macro line that does the same, e.g. `/cast [@mouseover,exists][@target,exists][@player] Spell`.
+- Right click on a totem to target it, pet autocast toggle by right click.
+- DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
+
+Still open in build 33: bag sorting, chat class colours for players outside the group, restyle of the edit box of
+every chat window, swing timer, map reveal, and a few skins (Auction House parts, Battlefield Minimap, GM Survey).
+
+## Repository layout
+| Path | What |
+|---|---|
+| `pfUI/` | the addon (copy this folder) |
+| `pfUI/compat/` | the 1.14 compatibility layer, loaded before pfUI |
+| `PORTING_NOTES.md` | every change, the module/skin checklist, the in-game checklist |
+| `test/` | offline tests: unit tests and a mock 1.14.2 client |
+| `tools/` | the 1.14.2 API checker and the helpers that generate the mock client |
+| `releases/` | the packaged builds |
+
+## Offline checks
+`test/run_all.sh` (needs `lua5.1`, `python3`, `git`) checks the syntax of every file, runs the unit tests, checks
+every API, event and template pfUI uses against the real 1.14.2 lists, and plays a session in a mock 1.14.2 client
+built from Blizzard's 1.14.2 UI source: login, every config page, every window, a fight under combat lockdown. It
+reports Lua errors, protected frames changed in combat and taint. It cannot show looks or real combat: those are
+checked in the game.
+
+## Credits
+pfUI by Shagu, modified by me0wg4ming and brues. This port keeps pfUI's license (see `pfUI/LICENSE`).
