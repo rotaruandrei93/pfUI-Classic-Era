@@ -707,10 +707,8 @@ do
   fill(ST, "EnableRangeCheck", function() end)
   fill(ST, "IsTargetWithinSwingRange", function() return nil end)
 
-  local CMap = namespace("C_Map")
-  fill(CMap, "GetMapOverlays", function() return nil end)
-  local CME = namespace("C_MapExplorationInfo")
-  fill(CME, "GetUnexploredMapTextures", function() return nil end)
+  -- (no C_Map.GetMapOverlays / GetUnexploredMapTextures stubs: map reveal is off on 1.14,
+  -- which only reports explored overlays)
 
   local PD = namespace("C_PaperDollInfo")
   do

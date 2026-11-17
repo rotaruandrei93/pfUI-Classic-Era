@@ -796,8 +796,11 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
   gui:AddPage("settings.appearance", T["Settings"], T["Appearance"], function(p)
     p:Color(T["Background Color"], C.appearance.border, "background")
     p:Color(T["Border Color"], C.appearance.border, "color")
-    p:Color(T["Map Reveal Color"], C.appearance.worldmap, "mapreveal_color", U["mapreveal"])
-    p:Checkbox(T["Map Exploration Points"], C.appearance.worldmap, "mapexploration", U["mapreveal"])
+    -- (map reveal needs ClassicAPI's map overlay data; not on 1.14)
+    if not pfUI_Compat114 then
+      p:Color(T["Map Reveal Color"], C.appearance.worldmap, "mapreveal_color", U["mapreveal"])
+      p:Checkbox(T["Map Exploration Points"], C.appearance.worldmap, "mapexploration", U["mapreveal"])
+    end
     p:Dropdown(T["Map Group/Raid Circle Size"], C.appearance.worldmap, "groupcircles", D.mapcircle, U["mapcolors"])
     p:Checkbox(T["Colorize player name on WorldMap and BattlefieldMinimap"], C.appearance.worldmap, "colornames", U["mapcolors"])
     p:Dropdown(T["Map Tooltip Scale"], C.appearance.worldmap, "tooltipsize", D.maptooltip, U["map"])

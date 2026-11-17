@@ -1,4 +1,7 @@
 pfUI:RegisterModule("mapreveal", function ()
+  -- 1.14 only reports the explored map overlays (C_MapExplorationInfo.GetExploredMapTextures);
+  -- the unexplored ones and the exploration points come from ClassicAPI
+  if not (C_MapExplorationInfo and C_MapExplorationInfo.GetUnexploredMapTextures and C_Map.GetMapOverlays) then return end
   if Cartographer then return end
   if METAMAP_TITLE then return end
 
