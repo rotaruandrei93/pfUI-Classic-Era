@@ -75,7 +75,14 @@ local function loadUnit(name)
   if u.deps and u.deps ~= "" then for d in u.deps:gmatch("[%w_]+") do loadUnit(d) end end
   if a then a.loaded = true end
   -- FrameXML files get no varargs; Blizzard addons get (name, table) like any addon
+  local before = {}
+  for k in pairs(G) do before[k] = true end
   if name == "FrameXML" then runItems(u, uisrc, nil) else runItems(u, uisrc, nil, name, {}) end
+  if mock.snapshotTables then
+    local new = {}
+    for k in pairs(G) do if not before[k] then new[k] = true end end
+    mock.snapshotTables(new)
+  end
   if name ~= "FrameXML" and mock.events.ADDON_LOADED then mock.FireEvent("ADDON_LOADED", name, false) end
   return true
 end
@@ -93,9 +100,27 @@ mock.notes.blizzardBootErrors = mock.blzErrors
 if not G.DEFAULT_CHAT_FRAME then G.DEFAULT_CHAT_FRAME = G.ChatFrame1 end
 if not G.SELECTED_CHAT_FRAME then G.SELECTED_CHAT_FRAME = G.ChatFrame1 end
 
+-- Blizzard's global tables (mixins, data tables, namespaces) and the functions in them, taken
+-- before pfUI loads and after each Blizzard addon loads: a function pfUI puts in their place
+-- later is a replaced Blizzard function (the end-of-session scan reports it)
+local blzTables = {}
+mock.blzTables = blzTables
+local function snapshotTables(keys)
+  for k in pairs(keys) do
+    local v = rawget(G, k)
+    if type(k) == "string" and type(v) == "table" and not mock.D(v) and not blzTables[v] then
+      local fns = {}
+      for fk, fv in pairs(v) do if type(fk) == "string" and type(fv) == "function" then fns[fk] = fv end end
+      blzTables[v] = { name = k, fns = fns }
+    end
+  end
+end
+mock.snapshotTables = snapshotTables
+
 -- ---------------------------------------------------------------- addon (pfUI)
 local blzKeys = {}
 for k in pairs(G) do blzKeys[k] = true end
+snapshotTables(blzKeys)
 mock.blzKeys = blzKeys
 local proxy = {}
 local proxyMT = {
@@ -131,8 +156,21 @@ local a = { name = "pfUI", title = "pfUI", lod = false, security = "INSECURE", l
 mock.addonList[#mock.addonList + 1] = a; mock.addonByName.pfUI = a
 -- loadfile chunk names must contain AddOns/pfUI/ so errors are attributed to the addon
 local realLoadfile = loadfile
+local templatesBefore = {}
+for k in pairs(mock.templates) do templatesBefore[k] = true end
 runItems({ items = pf.items }, addonRoot, proxy, "pfUI", {})
+mock.addonTemplates = {}
+for k in pairs(mock.templates) do if not templatesBefore[k] then mock.addonTemplates[k] = true end end
 
+-- PROFILE=<name>: start with one of pfUI's built-in profiles, as loading it in the config does
+-- (pfUI_config = a copy of the profile, the rest filled with defaults when pfUI loads it)
+local profile = os.getenv("PROFILE")
+if profile and profile ~= "" then
+  assert(G.pfUI_profiles and G.pfUI_profiles[profile], "no such profile: " .. profile)
+  G.pfUI_config = G.CopyTable(G.pfUI_profiles[profile])
+  G.pfUI_init = G.pfUI_init or {}
+  print("== profile: " .. profile)
+end
 mock.FireEvent("ADDON_LOADED", "pfUI", false)
 mock.FireEvent("SPELLS_CHANGED")
 mock.FireEvent("VARIABLES_LOADED")
@@ -190,9 +228,60 @@ end
 local bl = sortedValues(mock.blocked)
 print(("== protected frame changes during combat from pfUI: %d"):format(#bl))
 for _, b in ipairs(bl) do print(("  [%dx] %s %s:%s()"):format(b.count, b.where, tostring(b.frame), b.op)) end
+-- end-of-session scan: functions written in pfUI's files that now sit where Blizzard had its own
+-- function (a field of a Blizzard global table or object), or that hide a widget method of a
+-- Blizzard object. hooksecurefunc's wrappers are the client's, not pfUI's, so hooks do not count.
+do
+  local function fromPfUI(f)
+    local info = debug.getinfo(f, "S")
+    return info and info.source and info.source:find("AddOns/pfUI/", 1, true) and info.source:match("AddOns/pfUI/(.*)")
+  end
+  local function report(kind, name, f)
+    local info = debug.getinfo(f, "S")
+    local where = "pfUI/" .. tostring(fromPfUI(f)) .. ":" .. tostring(info.linedefined)
+    mock.taint[kind .. " " .. name] = { kind = kind, where = where, name = name }
+  end
+  for t, info in pairs_(mock.blzTables) do
+    for k, orig in pairs_(info.fns) do
+      local cur = rawget_(t, k)
+      if cur ~= orig and type(cur) == "function" and fromPfUI(cur) and not fromPfUI(orig) then report("overwrite", info.name .. "." .. k, cur) end
+    end
+  end
+  for ud, d in pairs_(mock.byUD) do
+    local o = d.obj
+    if mock.blizzard[o] then
+      local methods = getmetatable(o) and getmetatable(o).__index
+      local orig = mock.blzFrameFns[o]
+      for k, v in pairs_(o) do
+        if type(k) == "string" and type(v) == "function" and fromPfUI(v) then
+          local pd = d.parent and mock.D(d.parent)
+          local oname = (d.name or ("<anon " .. tostring(d.type) .. " in " .. tostring(pd and pd.name or "?") .. ">")) .. "." .. k
+          if orig and orig[k] ~= nil and orig[k] ~= v and not fromPfUI(orig[k]) then report("overwrite", oname, v)
+          elseif type(methods) == "table" and methods[k] ~= nil then report("method", oname, v) end
+        end
+      end
+    end
+  end
+end
 local tt = sortedValues(mock.taint)
-print(("== taint (writes to Blizzard globals/frames, protected calls): %d"):format(#tt))
-for _, t in ipairs(tt) do print(("  %-16s %-40s %s"):format(t.kind, t.name, t.where)) end
+-- what the rules forbid first: Blizzard globals re-assigned, Blizzard functions / widget methods
+-- replaced, protected calls; then the new fields pfUI adds to Blizzard frames
+local bad, added = {}, {}
+for _, t in ipairs(tt) do if t.kind == "field" then added[#added + 1] = t else bad[#bad + 1] = t end end
+-- the two documented exceptions (PORTING_NOTES.md, build 38 and 39): the font constants only the
+-- engine reads, and the chat frames' AddMessage (Blizzard's own chat filter API puts addon code at
+-- the same place in the same handler)
+local function allowed(t)
+  if t.kind == "global" and (t.name == "STANDARD_TEXT_FONT" or t.name == "DAMAGE_TEXT_FONT" or
+    t.name == "NAMEPLATE_FONT" or t.name == "UNIT_NAME_FONT") then return true end
+  if t.kind == "overwrite" and t.name:match("^ChatFrame%d+%.AddMessage$") then return true end
+end
+local unexpected = 0
+for _, t in ipairs(bad) do if not allowed(t) then unexpected = unexpected + 1 end end
+print(("== taint: Blizzard globals, functions or methods pfUI replaced, protected calls: %d, not allowed: %d"):format(#bad, unexpected))
+for _, t in ipairs(bad) do print(("  %-16s %-40s %s%s"):format(t.kind, t.name, t.where, allowed(t) and "  (documented exception)" or "")) end
+print(("== new fields pfUI added to Blizzard frames: %d"):format(#added))
+if os.getenv("FIELDS") then for _, t in ipairs(added) do print(("  %-16s %-40s %s"):format(t.kind, t.name, t.where)) end end
 print(("== Blizzard UI errors in the mock (not pfUI): %d (at boot %d)"):format(mock.blzErrors, mock.notes.blizzardBootErrors))
 if os.getenv("BLZ") then for _, e in ipairs(mock.blzErrorList) do print("  " .. e) end end
 os.exit(#errs == 0 and 0 or 1)

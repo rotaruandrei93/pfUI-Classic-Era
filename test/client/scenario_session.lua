@@ -65,6 +65,36 @@ check(G.CommunitiesFrame and G.CommunitiesFrame.StreamDropDownMenu and rawget(G.
 local function bordered(f) return f and f.GetBackdrop and f:GetBackdrop() ~= nil end
 check(bordered(G.SendMailAttachment12) and bordered(G.OpenMailAttachmentButton16), "mail: the attachment slots are skinned")
 check(G.MailFrameCloseButton and G.MailFrameCloseButton.texture, "mail: the mail window's close button is skinned")
+-- the map opens through Blizzard's panel code (M key): no error there, and Blizzard's own panel
+-- entry for the map (with its maximizePoint) is left as Blizzard made it
+do
+  -- (errors of the panel code, UIParent.lua; the mock's thin map data makes the map's own data
+  -- providers fail, which is not what this checks)
+  local function panelErrors()
+    local n = 0
+    for _, e in ipairs(mock.blzErrorList) do if e:find("UIParent.lua", 1, true) and e:find("SetPoint", 1, true) then n = n + 1 end end
+    return n
+  end
+  local before = panelErrors()
+  step("toggle world map", function() G.ToggleWorldMap() end)
+  local entry = G.UIPanelWindows and G.UIPanelWindows.WorldMapFrame
+  check(entry and entry.maximizePoint == "CENTER", "map: Blizzard's panel entry for the map kept (maximizePoint " ..
+    tostring(entry and entry.maximizePoint) .. ")")
+  check(panelErrors() == before, ("map: opening it raises no panel error (%d new)"):format(panelErrors() - before))
+  step("toggle world map again", function() G.ToggleWorldMap() end)
+end
+-- 1.14's game menu has its own AddOns button: no second one from pfUI
+check(G.GameMenuButtonAddons and not G.GameMenuButtonPFUIAddOns, "game menu: one AddOns button")
+-- master loot: Blizzard's confirmation keeps its own OnAccept; pfUI's has (self, data)
+do
+  local given
+  local old = G.GiveMasterLoot
+  G.GiveMasterLoot = function(slot, candidate) given = candidate end
+  local dlg = G.StaticPopupDialogs.PFUI_CONFIRM_LOOT_DISTRIBUTION
+  if dlg then dlg.OnAccept({}, 3) end
+  G.GiveMasterLoot = old
+  check(dlg and given == 3, "loot: pfUI's master loot confirmation gives to the chosen candidate (" .. tostring(given) .. ")")
+end
 -- the tabs of the tabbed windows
 for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do
   for i = 1, 6 do

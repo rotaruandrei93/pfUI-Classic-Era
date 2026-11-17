@@ -440,6 +440,10 @@ G.IsInInstance = function() return false, "none" end
 G.GetNumDisplayChannels = function() return 0 end
 G.GetSelectedDisplayChannel = function() return nil end
 G.ChannelPulloutRoster = nil
+-- one map with one art layer (Azeroth-sized), enough for the map canvas to lay itself out
+G.C_Map = G.C_Map or {}
+G.C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256,
+  minScale = 1, maxScale = 1, additionalZoomSteps = 0 } } end
 G.C_Club = G.C_Club or {}
 -- a player in no community: the lists are empty tables, not nil
 G.C_Club.GetSubscribedClubs = function() return {} end

@@ -150,7 +150,7 @@ pfUI:RegisterModule("loot", function ()
   -- gives the selected slot to a candidate, asking first for epic items
   local function GiveLoot(index)
     if ( pfUI.loot.selectedQuality >= MASTER_LOOT_THREHOLD ) then
-      local dialog = StaticPopup_Show("CONFIRM_LOOT_DISTRIBUTION", ITEM_QUALITY_COLORS[pfUI.loot.selectedQuality].hex..pfUI.loot.selectedItemName..FONT_COLOR_CODE_CLOSE, GetMasterLootCandidate(index))
+      local dialog = StaticPopup_Show("PFUI_CONFIRM_LOOT_DISTRIBUTION", ITEM_QUALITY_COLORS[pfUI.loot.selectedQuality].hex..pfUI.loot.selectedItemName..FONT_COLOR_CODE_CLOSE, GetMasterLootCandidate(index))
       if ( dialog ) then
         dialog.data = index
       end
@@ -457,7 +457,7 @@ pfUI:RegisterModule("loot", function ()
         end
       end
 
-      StaticPopup_Hide("CONFIRM_LOOT_DISTRIBUTION")
+      StaticPopup_Hide("PFUI_CONFIRM_LOOT_DISTRIBUTION")
       local numItems = GetNumLootItems()
       pfUI.loot.selectedLootButton = this
       pfUI.loot.selectedSlot = this:GetID()
@@ -544,7 +544,7 @@ pfUI:RegisterModule("loot", function ()
   end
 
   pfUI.loot:SetScript("OnHide", pfScript("OnHide", function()
-    StaticPopup_Hide("CONFIRM_LOOT_DISTRIBUTION")
+    StaticPopup_Hide("PFUI_CONFIRM_LOOT_DISTRIBUTION")
     CloseLoot()
   end))
 
@@ -640,7 +640,18 @@ pfUI:RegisterModule("loot", function ()
   LootFrame:UnregisterAllEvents()
   table.insert(UISpecialFrames, "pfLootFrame")
 
-  StaticPopupDialogs["CONFIRM_LOOT_DISTRIBUTION"].OnAccept = function(data)
-    GiveMasterLoot(pfUI.loot.selectedSlot, data)
-  end
+  -- pfUI's own confirmation (a new dialog, not Blizzard's with a replaced OnAccept: that is a
+  -- Blizzard function, and 1.14 calls OnAccept with (self, data), so the candidate came in second)
+  StaticPopupDialogs["PFUI_CONFIRM_LOOT_DISTRIBUTION"] = {
+    text = CONFIRM_LOOT_DISTRIBUTION,
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(self, data)
+      if not pfUI_Compat114 then data = self end -- 1.12: OnAccept(data)
+      GiveMasterLoot(pfUI.loot.selectedSlot, data)
+    end,
+    timeout = 0,
+    hideOnEscape = 1,
+    whileDead = 1,
+  }
 end)

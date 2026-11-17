@@ -1373,7 +1373,52 @@ end
 -- 'overlay'  optional: a frame that sits on top of 'frame' without being its
 --            child, and counts as part of it. It passes its motion on too.
 -- return     the hover frame
+-- 1.14 has no mouse motion propagation (SetPropagateMouseMotion came later; compat only adds a
+-- no-op so menus do not fail): a child button would take the motion and the frame would count as
+-- left. There the hover frame takes no mouse at all and polls whether the cursor is over the frame
+-- (or the overlay) with the same 10 px margin, then runs its own OnEnter / OnLeave scripts.
+local pollHover = pfUI_Compat114 and true or false
+
+local function HoverInside(hover)
+  local f, o = hover.parent, hover.overlay
+  if f:IsVisible() and f:IsMouseOver(10, -10, -10, 10) then return true end
+  return o and o:IsVisible() and o:IsMouseOver(10, -10, -10, 10) or false
+end
+
+local function HoverSet(hover, inside)
+  if inside == (hover.inside or false) then return end
+  hover.inside = inside
+  local script = hover:GetScript(inside and "OnEnter" or "OnLeave")
+  if script then script(hover) end
+end
+
+local function HoverPoll(self, elapsed)
+  self, elapsed = self or this, elapsed or arg1 or 0
+  self.tick = (self.tick or 0) + elapsed
+  if self.tick < .05 then return end
+  self.tick = 0
+  HoverSet(self, HoverInside(self))
+end
+
+local function HoverMotionFocus(self) return self.inside and true or false end
+
 function pfUI.api.EnableHover(frame, overlay)
+  if pollHover then
+    local hover = frame.hover
+    if not hover then
+      hover = CreateFrame("Frame", nil, frame)
+      hover:SetAllPoints(frame)
+      hover:EnableMouse(false)
+      hover.parent = frame
+      hover.IsMouseMotionFocus = HoverMotionFocus
+      hover:SetScript("OnUpdate", pfScript("OnUpdate", HoverPoll))
+      frame.hover = hover
+    end
+    hover.overlay = overlay
+    hover:Show()
+    return hover
+  end
+
   local hover = frame.hover
   if not hover then
     hover = CreateFrame("Frame", nil, frame)
@@ -1397,6 +1442,11 @@ end
 -- 'frame'  the frame to stop watching
 function pfUI.api.DisableHover(frame)
   if not frame.hover then return end
+  if pollHover then
+    HoverSet(frame.hover, false)
+    frame.hover:Hide()
+    return
+  end
   frame.hover:Hide()
   PropagateMouseMotion(frame, false)
 end

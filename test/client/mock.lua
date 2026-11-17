@@ -79,7 +79,8 @@ end
 
 -- the client's "script ran too long": an instruction budget per top-level entry
 mock.depth, mock.ops = 0, 0
-local LIMIT = 4e7
+-- (8e7: loading pfUI with a full profile, such as Nostalgia, runs in one ADDON_LOADED)
+local LIMIT = tonumber(os.getenv("MOCK_LIMIT") or "") or 8e7
 debug.sethook(function()
   mock.ops = mock.ops + 10000
   -- keeps failing until control is back at the top level, so inner pcalls cannot swallow it
@@ -139,6 +140,18 @@ local blizzardUD = {}
 local blizzard = setmetatable({}, { __index = function(_, o) return type(o) == "table" and blizzardUD[rawget(o, 0)] or nil end,
   __newindex = function(_, o, v) blizzardUD[rawget(o, 0)] = v end })
 mock.objects, mock.blizzard, mock.byUD = objects, blizzard, byUD
+-- function fields Blizzard code put on its own objects (mixins, XML key values, assignments):
+-- the end-of-session scan in boot.lua compares them with what the fields hold then
+local blzFrameFns = setmetatable({}, { __mode = "k" })
+mock.blzFrameFns = blzFrameFns
+local function noteBlizzardField(o, k, v)
+  if type(v) == "function" and type(k) == "string" then
+    local t = blzFrameFns[o]
+    if not t then t = {}; blzFrameFns[o] = t end
+    if t[k] == nil then t[k] = v end
+  end
+end
+mock.noteBlizzardField = noteBlizzardField
 local D = function(o) return type(o) == "table" and byUD[rawget(o, 0)] or nil end
 
 local typeMT = {}      -- type -> metatable (shared by every object of the type, like the client)
@@ -647,6 +660,8 @@ for t, methods in pairs(methodsOf) do
         local where = addonFrameOf(tb) or shortSource(src)
         local key = where .. " " .. tostring(o.GetName and o:GetName() or "?") .. "." .. k
         if not mock.taint[key] then mock.taint[key] = { kind = "field", where = where, name = (o.GetName and o:GetName() or "<anon " .. D(o).type .. ">") .. "." .. k } end
+      else
+        noteBlizzardField(o, k, v)
       end
     end
     rawset(o, k, v)
@@ -731,13 +746,13 @@ local function applyNode(o, node, isTemplate)
   if node.mix then
     for _, m in ipairs(splitList(node.mix)) do
       local mixin = REAL_G[m]
-      if type(mixin) == "table" then for k, v in pairs(mixin) do rawset(o, k, v) end end
+      if type(mixin) == "table" then for k, v in pairs(mixin) do rawset(o, k, v); noteBlizzardField(o, k, v) end end
     end
   end
   if node.smix then
     for _, m in ipairs(splitList(node.smix)) do
       local mixin = REAL_G[m]
-      if type(mixin) == "table" then for k, v in pairs(mixin) do rawset(o, k, v) end end
+      if type(mixin) == "table" then for k, v in pairs(mixin) do rawset(o, k, v); noteBlizzardField(o, k, v) end end
     end
   end
   if node.kv then
@@ -745,7 +760,7 @@ local function applyNode(o, node, isTemplate)
       local k, v, ty = kv[1], kv[2], kv[3]
       local val = v
       if ty == "number" then val = tonumber(v) elseif ty == "boolean" then val = (v == "true") elseif ty == "global" then val = REAL_G[v] end
-      rawset(o, k, val)
+      rawset(o, k, val); noteBlizzardField(o, k, val)
     end
   end
   if node.at then
@@ -836,7 +851,9 @@ function mock.Instantiate(node, parent)
   end
   if not otype then return end
   local name = resolveName(node.n, parent)
-  local o = newObject(otype, name, nil, true)
+  -- a frame built from XML is Blizzard's unless an addon's code builds it (CreateFrame with a template)
+  -- (a child of an addon's frame belongs to the addon too)
+  local o = newObject(otype, name, nil, not fromAddon() and not (parent and not blizzard[parent]))
   local d = D(o)
   if REGION[otype] or node.lay then d.isRegion = true end
   if parent then impl.SetParent(o, parent, true) end
@@ -892,7 +909,13 @@ function mock.CreateFrame(otype, name, parent, templates, id)
   if base == "WorldFrame" or base == "Minimap" and REAL_G.Minimap then error("CreateFrame: Unable to create frame type " .. otype, 2) end
   if type(parent) == "string" then parent = REAL_G[parent] end
   name = resolveName(name, parent)
-  local o = newObject(base, name, nil, not fromAddon())
+  -- Blizzard's own frame unless addon code creates it, or it is built from an addon's template
+  -- (a Blizzard ScrollBox making the rows of pfUI's config list)
+  local fromAddonTemplate = false
+  if templates and mock.addonTemplates then
+    for _, tn in ipairs(splitList(templates)) do if mock.addonTemplates[tn] then fromAddonTemplate = true end end
+  end
+  local o = newObject(base, name, nil, not fromAddon() and not fromAddonTemplate)
   if parent then impl.SetParent(o, parent, true) end
   local mine = not onLoadQueue
   if mine then onLoadQueue = {} end

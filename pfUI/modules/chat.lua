@@ -633,9 +633,10 @@ pfUI:RegisterModule("chat", function ()
     pfUI.chat.editbox:ClearAllPoints()
 
     local anchor = pfUI.chat.left
-    if pfUI.bars and pfUI.bars[6]:IsShown() then
+    -- (a profile can leave bar 6 or 1 out, as Nostalgia does)
+    if pfUI.bars and pfUI.bars[6] and pfUI.bars[6]:IsShown() then
       anchor = pfUI.bars[6]
-    elseif pfUI.bars and pfUI.bars[1]:IsShown() then
+    elseif pfUI.bars and pfUI.bars[1] and pfUI.bars[1]:IsShown() then
       anchor = pfUI.bars[1]
     end
 

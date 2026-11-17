@@ -73,8 +73,15 @@ pfUI:RegisterSkin("Quest Log", function ()
     QuestLogQuestCount:SetPoint("TOPRIGHT", -10, -30)
 
     -- let the panel manager anchor this doublewide panel at 10, -114
-    UIPanelWindows["QuestLogFrame"].xoffset = 10
-    UIPanelWindows["QuestLogFrame"].yoffset = -10
+    -- (1.14: through the frame's own layout attributes, Blizzard's SetUIPanelAttribute;
+    -- writing into UIPanelWindows would put addon values into Blizzard's panel table)
+    if pfUI_Compat114 and SetUIPanelAttribute then
+      SetUIPanelAttribute(QuestLogFrame, "xoffset", 10)
+      SetUIPanelAttribute(QuestLogFrame, "yoffset", -10)
+    else
+      UIPanelWindows["QuestLogFrame"].xoffset = 10
+      UIPanelWindows["QuestLogFrame"].yoffset = -10
+    end
 
     -- match the 430px height and top edge of the other skinned panels
     QuestLogFrame:SetSize(676, 430)

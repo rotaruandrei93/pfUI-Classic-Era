@@ -1,20 +1,23 @@
 pfUI:RegisterModule("addons", function ()
   local rawborder, border = GetBorderSize()
 
-  -- add main menu button
-  local pfUIAddonButton = CreateFrame("Button", "GameMenuButtonPFUIAddOns", GameMenuFrame, "GameMenuButtonTemplate")
-  pfUIAddonButton:SetPoint("TOP", 0, -32)
-  -- 1.14 has an AddOns button of its own further down
-  pfUIAddonButton:SetText(_G.GameMenuButtonAddons and ("|cff33ffccpf|cffffffffUI|r " .. T["AddOns"]) or T["AddOns"])
-  pfUIAddonButton:SetScript("OnClick", pfScript("OnClick", function()
-    pfUI.addons:Show()
-    HideUIPanel(GameMenuFrame)
-  end))
+  -- add main menu button (1.12 only: 1.14's game menu has its own AddOns button, which opens
+  -- Blizzard's AddOn list in pfUI's look; a second entry was a duplicate)
+  if not (pfUI_Compat114 and _G.GameMenuButtonAddons) then
+    local pfUIAddonButton = CreateFrame("Button", "GameMenuButtonPFUIAddOns", GameMenuFrame, "GameMenuButtonTemplate")
+    pfUIAddonButton:SetPoint("TOP", 0, -32)
+    -- 1.14 has an AddOns button of its own further down
+    pfUIAddonButton:SetText(_G.GameMenuButtonAddons and ("|cff33ffccpf|cffffffffUI|r " .. T["AddOns"]) or T["AddOns"])
+    pfUIAddonButton:SetScript("OnClick", pfScript("OnClick", function()
+      pfUI.addons:Show()
+      HideUIPanel(GameMenuFrame)
+    end))
 
-  if not AddGameMenuButton(pfUIAddonButton) then
-    local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
-    GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
-    GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+    if not AddGameMenuButton(pfUIAddonButton) then
+      local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
+      GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
+      GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+    end
   end
 
   -- addon window

@@ -45,11 +45,22 @@ python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/pfui.lua" pfUI/pfUI.toc >/dev/
 echo "== mock 1.14.2 client: login, config pages, every window, a fight, chat"
 (ulimit -v 4000000; DUMP_NAMES="$CACHE/names.txt" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
   > "$CACHE/session.txt" 2>&1
-grep "^== " "$CACHE/session.txt" | grep -v "^== taint" | sed 's/^/   /'
+grep "^== " "$CACHE/session.txt" | grep -v "^== new fields" | sed 's/^/   /'
 grep -q "^== scenario checks: [0-9]* passed, 0 failed" "$CACHE/session.txt" || fail=1
 grep -q "^== pfUI errors: 0 distinct" "$CACHE/session.txt" || fail=1
 grep -q "^== protected frame changes during combat from pfUI: 0" "$CACHE/session.txt" || fail=1
+grep -q "not allowed: 0$" "$CACHE/session.txt" || fail=1
 echo "   (full report: $CACHE/session.txt)"
+
+# the same session with each of pfUI's built-in profiles (a profile turns on modules and options
+# the defaults leave off: Nostalgia found the hover and chat errors of build 38)
+echo "== mock session per built-in profile"
+for p in Modern Nostalgia Legacy Adapta Light Slim; do
+  (ulimit -v 4000000; PROFILE=$p timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+    > "$CACHE/profile_$p.txt" 2>&1
+  echo "   $p: $(grep '^== pfUI errors' "$CACHE/profile_$p.txt" | sed 's/== //'), $(grep '^== scenario checks' "$CACHE/profile_$p.txt" | sed 's/== //')"
+  grep -q "^== pfUI errors: 0 distinct" "$CACHE/profile_$p.txt" || fail=1
+done
 
 echo "== API check against 1.14.2"
 NAMES="$CACHE/names.txt" python3 tools/apicheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/apicheck.txt" 2>&1

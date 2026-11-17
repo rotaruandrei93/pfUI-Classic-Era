@@ -37,6 +37,32 @@ pfUI:RegisterModule("map", function ()
   local alpha = C.position["WorldMapFrame"].alpha
   local scale = C.position["WorldMapFrame"].scale
 
+  -- 1.14: the map ignores its parent's scale and its canvas does its cursor maths without the
+  -- frame's scale, so a scaled map put the cursor in the wrong place. Instead of replacing the
+  -- canvas' GetCursorPosition (a Blizzard function), the map keeps scale 1 and is resized; its
+  -- canvas is anchored to the frame's edges and refits on OnFrameSizeChanged, Blizzard's own call
+  -- after a resize. The scale setting stays a number, saved by pfUI itself.
+  local resizeMap = pfUI_Compat114 and WorldMapFrame.OnFrameSizeChanged and true
+  local baseW, baseH = WorldMapFrame:GetSize()
+  local function ApplyScale(s)
+    scale = s or scale or .85
+    if resizeMap then
+      WorldMapFrame:SetScale(1)
+      WorldMapFrame:SetSize(baseW * scale, baseH * scale)
+      WorldMapFrame:OnFrameSizeChanged()
+    else
+      WorldMapFrame:SetScale(scale)
+    end
+  end
+  local function SaveMap(frame)
+    if resizeMap then
+      SaveMovable(frame)
+      C.position["WorldMapFrame"].scale = scale
+    else
+      SaveMovable(frame, true)
+    end
+  end
+
   -- the hooks go on once, however often the loader runs: turtle-wow.lua also
   -- calls it, outside of an event
   local hooked
@@ -48,7 +74,9 @@ pfUI:RegisterModule("map", function ()
     if Cartographer then return end
     if METAMAP_TITLE then return end
 
-    UIPanelWindows["WorldMapFrame"] = { area = "center" }
+    -- (1.14: the map is not one of Blizzard's managed panels; adding it to UIPanelWindows would
+    -- put an addon-made entry into Blizzard's panel layout)
+    if not pfUI_Compat114 then UIPanelWindows["WorldMapFrame"] = { area = "center" } end
 
     WorldMapFrame:SetMovable(true)
     WorldMapFrame:EnableMouse(true)
@@ -63,7 +91,7 @@ pfUI:RegisterModule("map", function ()
         this:EnableMouseWheel(1)
 
         -- set back to default scale
-        WorldMapFrame:SetScale(scale or .85)
+        ApplyScale(scale or .85)
 
         -- always switch to current zone when opening the map
         pfOrigSetMapToCurrentZone()
@@ -77,12 +105,12 @@ pfUI:RegisterModule("map", function ()
         end
 
         if IsControlKeyDown() then
-          local oldscale = WorldMapFrame:GetScale()
+          local oldscale = resizeMap and scale or WorldMapFrame:GetScale()
           local point, rel, relpoint, offx, offy = WorldMapFrame:GetPoint()
           scale = Clamp(oldscale + delta/10, 0.1, 2.0)
 
           -- recalculate world frame position based on old and new scale
-          if point == "TOPLEFT" and relpoint == "TOPLEFT" then
+          if point == "TOPLEFT" and relpoint == "TOPLEFT" and not resizeMap then
             offx = offx*oldscale/scale
             offy = offy*oldscale/scale
             -- Anchor to the parent (3-arg SetPoint) rather than re-using the frame
@@ -94,11 +122,11 @@ pfUI:RegisterModule("map", function ()
             WorldMapFrame:SetPoint(point, offx, offy)
           end
 
-          WorldMapFrame:SetScale(scale)
+          ApplyScale(scale)
           UpdateTooltipScale()
         end
 
-        SaveMovable(WorldMapFrame, true)
+        SaveMap(WorldMapFrame)
       end
 
       WorldMapFrame:HookScript("OnMouseWheel", pfScript("OnMouseWheel", function() MapWheel(arg1) end))
@@ -115,40 +143,44 @@ pfUI:RegisterModule("map", function ()
 
       WorldMapFrame:HookScript("OnDragStop",pfScript("OnDragStop", function()
         WorldMapFrame:StopMovingOrSizing()
-        SaveMovable(this, true)
+        SaveMap(this)
       end))
     end
 
     WorldMapFrame:SetAlpha(alpha)
-    WorldMapFrame:SetScale(scale)
+    ApplyScale(scale)
     UpdateTooltipScale()
 
     WorldMapFrame:ClearAllPoints()
     WorldMapFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     local canvas = WorldMapFrame.ScrollContainer
     if canvas then
-      -- 1.14 map (a MapCanvas): its size is fixed and the canvas is anchored inside it. Only
-      -- the black fullscreen backdrop goes, and the cursor is corrected for the frame scale.
+      -- 1.14 map (a MapCanvas): the canvas is anchored inside it. Only the black fullscreen
+      -- backdrop goes (the scale is a resize, see ApplyScale).
       local blackout = WorldMapFrame.BlackoutFrame
       if blackout then
         blackout:Hide()
         blackout:SetAlpha(0)
         blackout:EnableMouse(false)
       end
-      if not canvas.pfCursorFix and MapCanvasScrollControllerMixin and MapCanvasScrollControllerMixin.GetCursorPosition then
-        canvas.pfCursorFix = true
-        canvas.GetCursorPosition = function(self)
-          local x, y = MapCanvasScrollControllerMixin.GetCursorPosition(self)
-          local s = WorldMapFrame:GetScale()
-          if not s or s == 0 then s = 1 end
-          return x / s, y / s
-        end
-      end
     else
       local wmWidth, wmHeight = (WorldMapButton or WorldMapFrame):GetSize()
       WorldMapFrame:SetSize(wmWidth + 15, wmHeight + 55)
     end
     LoadMovable(WorldMapFrame)
+    -- (LoadMovable puts the saved scale on the frame; on 1.14 that is a size)
+    if resizeMap then ApplyScale(scale) end
+
+    -- 1.14: Blizzard registers the map as a panel (with maximizePoint) and centres it on every
+    -- open (ToggleWorldMap -> MaximizeUIPanel); pfUI's saved place and size go back on after that
+    if pfUI_Compat114 and not pfUI.map.maximizeHooked then
+      pfUI.map.maximizeHooked = true
+      hooksecurefunc("MaximizeUIPanel", function(frame)
+        if frame ~= WorldMapFrame then return end
+        LoadMovable(WorldMapFrame)
+        if resizeMap then ApplyScale(scale) end
+      end)
+    end
 
     -- skin
     WorldMapFrameCloseButton:SetPoint("TOPRIGHT", WorldMapFrame, "TOPRIGHT", 0, 0)
