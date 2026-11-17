@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **35**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+Current build: **36**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_35.zip`, the newest build, from the `releases/` folder of this repository (older builds
+1. Download `pfUI-1.14-port_36.zip`, the newest build, from the `releases/` folder of this repository (older builds
    are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -29,9 +29,11 @@ Not possible on 1.14 (and what replaces it):
   unexplored areas), right click on a totem to target it, pet autocast toggle by right click.
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 
-Still open in build 35: the inner lists of the Communities window keep Blizzard's look.
+Still open in build 36: the rows of the Communities lists keep Blizzard's art.
 
 ## Build history
+- **36**: pfUI look for the game's Interface / Video / Sound options, Key Bindings, the AddOn list and Looking
+  For Group; option panels of other addons styled too.
 - **35**: radar click to target (out of combat), swing timer range colour and parry haste, macro icon picker
   skin, skins report their errors instead of hiding them.
 - **34**: bag sorting, chat class colours for everyone, swing timer from the combat log, every chat window's typing

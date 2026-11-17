@@ -1,6 +1,6 @@
 -- 1.14 only: the Communities window (Blizzard_Communities, opened from the chat channel list).
--- The window, its insets, buttons, drop downs and chat box get pfUI's look; the pooled rows of
--- the community and member lists keep Blizzard's.
+-- The window, its insets, buttons, drop downs, scroll bars and chat box get pfUI's look; the
+-- pooled rows of the community and member lists keep Blizzard's art.
 pfUI:RegisterSkin("Communities", function ()
   HookAddon("Blizzard_Communities", function()
     local frame = _G.CommunitiesFrame
@@ -34,6 +34,10 @@ pfUI:RegisterSkin("Communities", function ()
       end
       CreateBackdrop(edit, nil, true)
     end
+
+    -- scroll bars, buttons and drop downs inside the lists, also the ones made later
+    SkinControls(frame)
+    frame:HookScript("OnShow", pfScript("OnShow", function() SkinControls(frame) end))
 
     EnableMovable(frame)
   end)

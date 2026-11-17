@@ -3,7 +3,30 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 35 (this build)
+## Build 36 (this build)
+
+### Added / fixed in build 36
+- **New skins for 1.14 windows pfUI left in Blizzard's look** (found by listing every window 1.14.2 registers and
+  comparing it with pfUI's skins): the game's **Interface**, **Video** and **Sound** option windows, **Key Bindings**,
+  Blizzard's **AddOn list** (game menu > AddOns) and **Looking For Group**.
+- New shared helper `SkinControls`: styles the standard controls inside a panel (check boxes, sliders, drop downs,
+  panel buttons, scroll bars), again whenever the window opens, so option panels other addons add get the look too.
+  The Communities window uses it as well (its scroll bars, buttons, drop downs).
+- Slider skin: a label without an anchor no longer breaks it. This also fixes the Color Picker and Opacity skins, which
+  failed in the mock; every module and skin (122) now loads there.
+
+### Checks in build 36 (offline)
+0 syntax errors; unit tests 234/234; mock session 17/17 checks (new: option window buttons and check boxes styled),
+0 pfUI errors, 0 of 122 modules / skins failing, 0 protected changes in combat.
+
+### In-game checklist for build 36
+1. Esc > Interface, Video, Sound: pfUI backdrops, check boxes, sliders and drop downs in pfUI style; settings still change.
+2. Esc > Key Bindings: pfUI look; binding a key still works.
+3. Esc > AddOns: pfUI look; ticking an addon still works.
+4. Looking For Group window (the LFG button / key): pfUI look, the lists scroll.
+5. Communities: scroll bars and buttons in pfUI style.
+
+## Build 35
 
 ### Fixed / added in build 35
 - **Radar: click to target** group members again. The click goes to secure buttons that follow the blips and the name
@@ -169,8 +192,9 @@ works = loads and runs in the mock session without errors, nothing known missing
 | Time Manager, Communities | new skins (34) |
 | Not yet skinned on 1.14: new macro icon picker | open |
 
-### Still open (after build 35)
-Communities inner lists (community list, member list rows) keep Blizzard's look; swing pause while casting.
+### Still open (after build 36)
+The rows of the Communities lists keep Blizzard's art. Swing timer: a swing that falls inside a cast is not drawn as
+waiting (the bar restarts with the next logged hit, which is when the server swings).
 
 ### In-game checklist for build 33
 1. Log in, type /pfui: pages on the left, settings on the right; scroll a long page with the wheel, the bar and by dragging.
