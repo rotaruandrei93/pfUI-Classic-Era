@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **33**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+Current build: **34**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_33.zip` (from the release, or from the `releases/` folder of this repository).
+1. Download `pfUI-1.14-port_34.zip` (from the release, or from the `releases/` folder of this repository).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
 4. If your game build is newer than the TOC lists, tick "Load out of date AddOns" on the character screen.
@@ -24,11 +24,11 @@ cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
 Not possible on 1.14 (and what replaces it):
 - `/pfcast`, `/castfocus`, `/swapfocus`, `/focusname`: addons may not cast, target or focus. The commands print the
   game's own macro line that does the same, e.g. `/cast [@mouseover,exists][@target,exists][@player] Spell`.
-- Right click on a totem to target it, pet autocast toggle by right click.
+- Hunter range paging (no secure range condition; use modifier paging), map reveal (1.14 gives addons no data on
+  unexplored areas), right click on a totem to target it, pet autocast toggle by right click.
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 
-Still open in build 33: bag sorting, chat class colours for players outside the group, restyle of the edit box of
-every chat window, swing timer, map reveal, and a few skins (Auction House parts, Battlefield Minimap, GM Survey).
+Still open in build 34: swing timer parry haste and range colour, macro icon picker skin, radar clicks.
 
 ## Repository layout
 | Path | What |

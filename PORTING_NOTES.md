@@ -3,7 +3,53 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 33 (this build)
+## Build 34 (this build)
+
+### Fixed / added in build 34
+- **Bag sorting works on 1.14** (it did nothing): pfUI's own sorter (libs/libbagsort.lua) is back. It stacks partial stacks,
+  then sorts; it now waits for the server between steps (a swap locks both slots until confirmed), so one click sorts
+  everything. Bank bags too.
+- **Chat class colours** for names outside your group: a chat message filter (the supported way) records each sender's
+  class before the line is printed; group, guild, who list, target and mouseover fill it too.
+- **Swing timer** on 1.14: white hits and misses (main / off hand), Heroic Strike / Cleave / Maul / Raptor Strike and
+  Auto Shot / wand Shoot come from the combat log. Not covered: parry haste, out-of-range colouring.
+- **Every chat window's edit box** is restyled and sits in pfUI's input bar (1.14 has one per window, whisper windows
+  included); the build 10 "Enter did not send" safety net is gone (its cause was fixed long ago).
+- **Unit menus**: master looter entries (banker / disenchanter), raid "Toggle as Tank" and the GM entries are added after
+  Blizzard builds the menu, without editing Blizzard's menu tables (that tainted the chat name menu's "Target").
+  "Reset instances" fix and chat "Ignore" are native on 1.14.
+- **Profile sharing** works on 1.14: export / import / JSON view without the DLL's C_EncodingUtil (Lua CBOR and JSON).
+  1.14 exports start with `!pf1n!` (not compressed); 1.12 exports (`!pf1!`) need the DLL's decompression to be read.
+- **Skins**: Battlefield Map (1.14's map canvas), the Auction House dress up preview (SideDressUpFrame), new skins
+  **Time Manager** (alarm clock, stopwatch) and **Communities**. One shared helper for 1.14's ButtonFrameTemplate
+  windows (SkinButtonFrame); the Chat Channels skin no longer hides its errors behind pcall.
+- Action bars: paging goes only through the secure pager on 1.14 (the old page switch called a Blizzard-only function),
+  Priest Shadowform paging added to it ([stance:1]), the "Pageable" option is 1.12 only (on 1.14 it would block the
+  page keys).
+- Energy tick crash guard (a spell data call that 1.14 lacks).
+
+### Not possible on 1.14 (new in this build)
+- **Hunter range paging**: a bar page can only change in combat through a state driver, and those have no range
+  condition. Option hidden on 1.14. Use modifier paging (`[mod:shift]` etc.) instead.
+- **Map reveal and exploration points**: 1.14 only tells addons the explored map overlays. Options hidden on 1.14.
+
+### Checks in build 34 (offline)
+0 syntax errors; unit tests 234/234 (new: bag sort with server locks, CBOR / JSON with the RFC 8949 test vectors);
+mock session 14/14 checks (new: class colour from the chat filter, swing bar from a combat log hit, every chat window's
+edit box, Blizzard's unit menus untouched), 0 pfUI errors, 0 protected changes in combat.
+
+### In-game checklist for build 34
+1. Bags: messy bags, click the sort button: stacks merge, then items sort; no error. Same at the bank.
+2. Chat: a player from another guild says something in /say: name in class colour.
+3. Warrior / rogue: swing bar runs with each white hit; Heroic Strike hit restarts it.
+4. Open a whisper in a new window: its typing bar looks like the main one, at the same place.
+5. Raid leader / master looter: right click a raid member: "Set Banker", "Toggle as Tank"; right click a name in chat:
+   "Target" works.
+6. /pfui > Share: Export, copy, Import the same text: settings come back.
+7. Time Manager (click the panel clock), Communities, Battlefield map: pfUI look.
+
+## Build 33
+
 
 ### How the port is checked now (offline)
 `test/run_all.sh` runs everything. It fetches two references at fixed revisions into `test/.cache`:
@@ -66,18 +112,19 @@ works = loads and runs in the mock session without errors, nothing known missing
 | unlock, hoverbind, firstrun, share, addons, updatenotify, notify | works | |
 | actionbar | works | secure buttons, paging by state driver, range/usable colouring polled; pet autocast toggle not possible |
 | gryphons, xpbar, panel, minimap, tracking, farmmode, addonbuttons, afkcam, screenshot, easteregg, gm, custom | works | |
-| hunterbar | partly | swaps on ClassicAPI's swing range event; on 1.14 never swaps (open) |
-| chat, chatcopy, whisperproxy, bubbles | partly | restyle verified on ChatFrame1 only; edit boxes of other chat frames: open |
+| hunterbar | not possible | no secure range condition for paging; option hidden on 1.14 |
+| chat, chatcopy, whisperproxy, bubbles | works | every chat window's edit box restyled (build 34); class colours from the player cache |
 | combatlog, combatlog_config | works (native) | Blizzard's combat log, filter bar styled |
 | player, target, targettarget(+target), pet, pettarget, group, raid, focus, uf_tukui | works | secure unit buttons; focus is the native focus unit; members joining in combat show via unit watch |
 | mouseover (/pfcast), focus commands (/castfocus, /swapfocus, /focusname) | not possible | prints the native macro line (`/cast [@mouseover,exists]...`, `/cast [@focus]`, `/focus Name`) |
 | castbar, mirrortimers, energytick, buffwatch, buff, combopoints, reactive | works | |
-| swingtimer | partly | needs swing events ClassicAPI provides; 1.14 path from the combat log is open |
+| swingtimer | works (34) | combat log driven; no parry haste, no out-of-range colour |
 | nameplates | works offline, needs check | pfUI plates, debuffs, cast bars, raid icons; clicks native |
-| bags, itemclick, autovendor, sellvalue, itemcount, newitem, questitem | partly | **bag sort does nothing on 1.14 (open)**; item use goes through Blizzard's secure bag buttons |
+| bags, itemclick, autovendor, sellvalue, itemcount, newitem, questitem | works | sorting by libbagsort (34); item use goes through Blizzard's secure bag buttons |
 | loot, roll, loothistory | works | master loot menu on compat's Menu |
 | tooltip, eqcompare | works | |
-| map, mapcolors, mapreveal | partly | map reveal needs map overlay data 1.14 does not give addons (open) |
+| map, mapcolors | works | |
+| mapreveal | not possible | 1.14 gives addons only the explored overlays; options hidden |
 | totems | rebuilt | see above; "right click targets totem" not possible on 1.14 |
 | equipmentmanager, lossofcontrol, bgscore, innervatecall, marktracking, infight, autoshift, unusable, socialmod, macroicons | works | |
 | radar | partly | group units only (no positions of others on 1.14); clicks not possible |
@@ -90,15 +137,16 @@ works = loads and runs in the mock session without errors, nothing known missing
 |---|---|
 | Character, Spellbook, Talents, Inspect, Friends/Who/Guild/Raid, Honor, Quest Log, Gossip and Quest, Merchant, Trade, Trainer, Profession, Mailbox, Pet Stable, Taxi, Tabard, Petition, Guild Registrar, Game Menu, Popup Dialogs, Readycheck, RaidUI, Battlefield, Battlefield Score, Books (item text), Dress Up, Tooltips, Chat Channels, Macro, Stack Split, Coin Pickup, Quest Timer, Tutorial | load without errors in the mock; looks need your check |
 | Color Picker, Opacity | load in game (the mock has no XML anchors), check |
-| Auctionhouse | partly: AuctionDressUpFrame and the page buttons of Bid/Auctions do not exist on 1.14 (open) |
-| Battlefield Minimap | broken: 1.14 uses BattlefieldMapFrame (open) |
-| GM Survey | broken: frame names differ on 1.14 (open) |
+| Auctionhouse | works (34): 1.14's side dress up frame; Bid/Auctions have no page buttons on 1.14 |
+| Battlefield Minimap | works (34): BattlefieldMapFrame |
+| GM Survey | cannot be checked offline (its 1.14 files are not in the published UI source) |
 | Options (interface/new/sound/video), KeyBindings, Help, LFT, Transmog, Turtle Shop, Barbershop, Everlook | not loaded (1.12 / Turtle frames) |
-| Not yet skinned on 1.14: Communities, new macro icon picker, TimeManager clock window, voice buttons, chat minimise/resize | open |
+| Time Manager, Communities | new skins (34) |
+| Not yet skinned on 1.14: new macro icon picker | open |
 
-### Still open
-Bag sorting; chat class colours for names not in the group (1.14 has no name->class cache: needs a chat message filter);
-edit box restyle for every chat frame; swing timer and hunter bar swing range; map reveal; skins listed above.
+### Still open (after build 34)
+Swing timer parry haste / range colour; macro icon picker skin; radar clicks (secure targeting of group members);
+Communities inner lists keep Blizzard's look.
 
 ### In-game checklist for build 33
 1. Log in, type /pfui: pages on the left, settings on the right; scroll a long page with the wheel, the bar and by dragging.
