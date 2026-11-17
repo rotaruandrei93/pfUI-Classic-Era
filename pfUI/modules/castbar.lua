@@ -415,9 +415,14 @@ pfUI:RegisterModule("castbar", function ()
 
   -- hide blizzard
   if C.castbar.player.hide_blizz == "1" then
-    CastingBarFrame:SetScript("OnShow", pfScript("OnShow", function() CastingBarFrame:Hide() end))
-    CastingBarFrame:UnregisterAllEvents()
-    CastingBarFrame:Hide()
+    if pfUI_Compat114 then
+      -- the shared helper: no events, hidden, parented to a hidden frame (its OnShow stays Blizzard's)
+      HideBlizzard(CastingBarFrame)
+    else
+      CastingBarFrame:SetScript("OnShow", pfScript("OnShow", function() CastingBarFrame:Hide() end))
+      CastingBarFrame:UnregisterAllEvents()
+      CastingBarFrame:Hide()
+    end
   end
 
   -- [[ pfPlayerCastbar ]] --

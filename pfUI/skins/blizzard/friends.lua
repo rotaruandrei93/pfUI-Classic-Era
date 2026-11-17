@@ -81,10 +81,10 @@ pfUI:RegisterSkin("Friends", function ()
 
   -- tabs at the bottom and the Friends / Ignore tabs at the top
   for i = 1, 6 do
-    if exists("FriendsFrameTab" .. i) then try(SkinTab, _G["FriendsFrameTab" .. i]) end
+    if exists("FriendsFrameTab" .. i) then try(SkinTab, _G["FriendsFrameTab" .. i], true) end
   end
   for i = 1, 3 do
-    if exists("FriendsTabHeaderTab" .. i) then try(SkinTab, _G["FriendsTabHeaderTab" .. i]) end
+    if exists("FriendsTabHeaderTab" .. i) then try(SkinTab, _G["FriendsTabHeaderTab" .. i], true) end
   end
 
   -- Lay the tabs out by hand: Blizzard overlaps its tabs and sizes them itself, and a disabled
@@ -98,7 +98,7 @@ pfUI:RegisterSkin("Friends", function ()
       fs:SetWidth(0)
       width = math.max(width, fs:GetStringWidth() or 0)
     end
-    return math.max(30, width + 20)
+    return math.max(50, width + 20)
   end
   local function LayoutTabs()
     local last
@@ -144,6 +144,35 @@ pfUI:RegisterSkin("Friends", function ()
         tab:SetWidth(TabWidth(tab))
       end
     end)
+  end
+
+  -- Available / Away / Busy: Blizzard's menu sets the Battle.net status only, which does nothing
+  -- without a Battle.net connection (private servers). There the choice sets the in-game AFK / DND
+  -- flag instead, as /afk and /dnd do, and the menu's icon shows that flag. (Hooks: Blizzard's
+  -- functions stay as they are.)
+  if pfUI_Compat114 and _G.FriendsFrame_SetOnlineStatus and _G.FriendsFrameStatusDropDown_Update then
+    local function NoBattleNet() return not (BNConnected and BNConnected()) end
+    hooksecurefunc("FriendsFrame_SetOnlineStatus", function(button)
+      if not NoBattleNet() or not button then return end
+      local want, afk, dnd = button.value, UnitIsAFK("player"), UnitIsDND("player")
+      if want == FRIENDS_TEXTURE_ONLINE then
+        if afk then SendChatMessage("", "AFK") end
+        if dnd then SendChatMessage("", "DND") end
+      elseif want == FRIENDS_TEXTURE_AFK then
+        if not afk then SendChatMessage("", "AFK") end
+      elseif want == FRIENDS_TEXTURE_DND then
+        if not dnd then SendChatMessage("", "DND") end
+      end
+    end)
+    local function ShowFlag()
+      if not NoBattleNet() or not _G.FriendsFrameStatusDropDownStatus then return end
+      local tex = UnitIsAFK("player") and FRIENDS_TEXTURE_AFK or UnitIsDND("player") and FRIENDS_TEXTURE_DND or FRIENDS_TEXTURE_ONLINE
+      FriendsFrameStatusDropDownStatus:SetTexture(tex)
+    end
+    hooksecurefunc("FriendsFrameStatusDropDown_Update", ShowFlag)
+    local watch = CreateFrame("Frame")
+    watch:RegisterEvent("PLAYER_FLAGS_CHANGED")
+    watch:SetScript("OnEvent", pfScript("OnEvent", function() if arg1 == "player" then ShowFlag() end end))
   end
 
   -- raid page: the "all assist" check box

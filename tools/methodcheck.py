@@ -17,7 +17,8 @@ DEF = [re.compile(r'function\s+[\w.]+[:.](\w+)\s*\('),          # function X:Nam
        re.compile(r'[.:](\w+)\s*=\s*function\b'),                # t.Name = function
        re.compile(r'\b(\w+)\s*=\s*function\b'),                  # Name = function (table fields)
        re.compile(r'\[\s*"(\w+)"\s*\]\s*=\s*function\b'),
-       re.compile(r'\b\w+\.(\w+)\s*=\s*\w+\s*$', re.M)]          # t.Name = fn (aliases)
+       re.compile(r'\b\w+\.(\w+)\s*=\s*\w+\s*$', re.M),          # t.Name = fn (aliases)
+       re.compile(r'\bfill\(\s*\w+\s*,\s*"(\w+)"')]                # compat: fill(idx, "Name", fn)
 def scan_defs(root):
     for d, _, files in os.walk(root):
         for f in files:

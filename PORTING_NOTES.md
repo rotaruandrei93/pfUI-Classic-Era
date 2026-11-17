@@ -3,7 +3,77 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 38 (this build)
+## Build 39 (this build)
+
+### Reported in game and fixed
+- **Error when opening the map** (UIParent.lua: WorldMapFrame:SetPoint). pfUI replaced Blizzard's panel entry for the
+  map (`UIPanelWindows.WorldMapFrame`, which has the `maximizePoint` Blizzard's map needs) with its own. On 1.14 the
+  entry stays Blizzard's; pfUI puts the map back on its saved place after Blizzard centres it on opening.
+- **Two AddOns entries in the game menu**: 1.14's menu has its own AddOns button (its list has pfUI's look since 36),
+  so pfUI's "pfUI AddOns" entry is gone on 1.14.
+- **Nostalgia profile errors** (SetPropagateMouseMotion, IsMouseMotionFocus, chat.lua:636): the profile turns on
+  auto-hiding bars and chat tabs that show on mouse-over. Both used mouse motion passing (a newer client feature) and a
+  bar the profile leaves out. 1.14 has no motion passing, so the hover helper there checks 20 times a second whether
+  the cursor is over the frame (10 px margin) and runs the same enter / leave scripts. The mock now plays the session
+  with every built-in profile (Modern, Nostalgia, Legacy, Adapta, Light, Slim); it reproduced these three errors on
+  the old code and finds none now.
+- **Tab text moving when selected**: 1.14 moves a selected tab's text 3 px down and the others 2 px up; pfUI puts it
+  back in the centre after Blizzard selects / deselects, and the selected tab gets a class-coloured border. The tab
+  skin no longer replaces the tabs' OnShow (that dropped Blizzard's handler): it hooks it and Blizzard's tab resize.
+  The Friends tabs are laid out by the Friends skin only, all at least 50 px wide.
+- **Available / Away / Busy did nothing**: Blizzard's menu sets the Battle.net status only, which does nothing without
+  Battle.net (private servers). There pfUI sets the in-game AFK / DND flag (as /afk, /dnd) and the icon shows it.
+- **Macro window**: "Enter Macro Commands:" above the text box, the character count below it, the slot grid shows
+  whole rows. General macros have 120 slots and character macros 18: those are the game's limits (Blizzard's
+  MAX_ACCOUNT_MACROS / MAX_CHARACTER_MACROS), not pfUI's.
+- **PvP rank line**: "(Rank n)" uses the title's font, so both sit on one baseline.
+- **pfUI's AddOn list** (opened from the datatext panel): names in pfUI's font (1.14's SetFontObject replaced it),
+  cut before the check box, check boxes in pfUI's shared check box look.
+- **Clock drop downs**: the hour / minute / AM-PM drop downs are 30 px wide and the number sat under the arrow. New
+  shared helper `FitDropDownText` widens such a drop down a little and keeps its text left of the arrow, also after
+  Blizzard sizes it again.
+
+### Found by the new checks and fixed
+- Blizzard handlers replaced with SetScript (the rule: HookScript only), found by a new mock check: mirror timers
+  (pfUI's bar is its own now, Blizzard's keeps updating unseen), Blizzard cast bar (shared HideBlizzard helper), macro
+  New / Change buttons (pfUI's icon picker opens when Blizzard's popup would), inspect slots, battleground minimap
+  button (Blizzard's own click on 1.14), battleground join buttons. Tabs, see above.
+- World map scale: pfUI replaced the map canvas' GetCursorPosition to correct the cursor for its scale. On 1.14 the
+  map keeps scale 1 and is resized instead; its canvas refits through Blizzard's own OnFrameSizeChanged.
+- Quest log position: through Blizzard's SetUIPanelAttribute instead of writing into UIPanelWindows.
+- Master loot confirmation: pfUI's own dialog instead of a replaced OnAccept on Blizzard's (which on 1.14 also passed
+  the dialog where the candidate was expected).
+- GameTooltip:SetEquipmentSet and GetUnitGUID (equipment manager rows, tooltip health) are not on 1.14: guarded.
+
+### Second documented exception: chat lines
+pfUI's chat features (short channel tags, player levels, timestamps, links, class colours in the text) work on each
+line through the chat frames' AddMessage. Blizzard's own route for addons, chat message filters, runs addon code at the
+same place in the same Blizzard chat handler, so the replacement adds no taint the supported route would not, and the
+short tags and levels have no other route on 1.14 (they would need Blizzard's CHAT_*_GET globals changed). It stays,
+listed in the mock as a documented exception like the font constants of build 38.
+
+### Checks in build 39 (offline)
+New in the mock: a scan at the end of the session for Blizzard functions, widget methods and handlers pfUI replaced
+(only the two documented exceptions remain), frames made from pfUI's templates count as pfUI's, one session per
+built-in profile, map art data. New tool: tools/methodcheck.py lists frame methods pfUI calls that 1.14.2 does not
+have (the API check only covered global functions). Results: 0 syntax errors; unit tests 234/234; mock session 34/34
+checks (new: map opens without the panel error, one AddOns button, tab text centred, Away without Battle.net, master
+loot confirmation, macro and clock layout), 0 pfUI errors in all six profiles, 0 protected changes in combat.
+
+### In-game checklist for build 39
+1. Press M: no error; the map opens where you left it, at pfUI's scale; Ctrl + wheel resizes it.
+2. Esc: one AddOns button (Blizzard's).
+3. Load the Nostalgia profile: no errors; bars that auto-hide show when the cursor comes near and stay while it is over
+   their buttons; chat tabs show on mouse-over.
+4. Character and Friends tabs: text stays in place when you click a tab; the selected one has a coloured border.
+5. Friends list: Away / Busy / Available set your AFK / DND (your name shows <AFK> / <DND>).
+6. Macro window: label above the text box, character count below, slot rows not cut.
+7. Honor tab: rank name and "(Rank n)" on one line. Clock: the alarm numbers left of the arrows.
+8. pfUI's addon list (datatext panel): names readable, check boxes like in the options.
+9. Mirror timers (breath under water): pfUI bar in Blizzard's colour, counting down. Master loot: the confirmation for
+   an epic gives the item to the player you chose.
+
+## Build 38
 
 ### Fixed / added in build 38
 - **Mailbox skin really runs on 1.14.** It ran in a "lenient" mode (an earlier port workaround) in which every
@@ -274,8 +344,8 @@ works = loads and runs in the mock session without errors, nothing known missing
 | Talents | 1.14 window name PlayerTalentFrame (37) |
 | Not yet skinned on 1.14: new macro icon picker | open |
 
-### Still open (after build 38)
-Nothing from the earlier lists. Not checked offline (needs the game): looks, real combat, group features.
+### Still open (after build 39)
+Nothing known. Not checked offline (needs the game): looks, real combat, group features.
 
 ### In-game checklist for build 33
 1. Log in, type /pfui: pages on the left, settings on the right; scroll a long page with the wheel, the bar and by dragging.

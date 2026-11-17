@@ -95,6 +95,30 @@ do
   G.GiveMasterLoot = old
   check(dlg and given == 3, "loot: pfUI's master loot confirmation gives to the chosen candidate (" .. tostring(given) .. ")")
 end
+-- tabs: the text stays centred when Blizzard selects or deselects a tab (1.14 moves it 3 px down
+-- or 2 px up), and the selected one is shown by its border
+do
+  local tab = G.CharacterFrameTab2
+  if tab and G.PanelTemplates_SelectTab then
+    step("select a tab", function() G.PanelTemplates_SelectTab(tab) end)
+    local fs = tab.Text or G.CharacterFrameTab2Text
+    local _, _, _, x, y = fs:GetPoint(1)
+    check(x == 0 and y == 0, ("tabs: selected tab text centred (%s, %s)"):format(tostring(x), tostring(y)))
+    step("deselect a tab", function() G.PanelTemplates_DeselectTab(tab) end)
+    _, _, _, x, y = fs:GetPoint(1)
+    check(x == 0 and y == 0, ("tabs: deselected tab text centred (%s, %s)"):format(tostring(x), tostring(y)))
+  end
+end
+-- friends status without Battle.net: Away sets the in-game AFK flag (/afk)
+do
+  local sent
+  local old = G.SendChatMessage
+  G.SendChatMessage = function(msg, kind) sent = kind end
+  G.BNConnected = function() return false end
+  step("status: away", function() G.FriendsFrame_SetOnlineStatus({ value = G.FRIENDS_TEXTURE_AFK }) end)
+  G.SendChatMessage = old
+  check(sent == "AFK", "friends: Away sets the in-game AFK flag without Battle.net (" .. tostring(sent) .. ")")
+end
 -- the tabs of the tabbed windows
 for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do
   for i = 1, 6 do
@@ -248,6 +272,25 @@ do
   end
 end
 
+-- (after the session: the windows have laid themselves out by then)
+-- the alarm clock's small drop downs: the number sits left of the arrow
+do
+  local dd = G.TimeManagerAlarmHourDropDown
+  local text = dd and G.TimeManagerAlarmHourDropDownText
+  local p, rel
+  if text then p, rel = text:GetPoint(2) end
+  check(p == "RIGHT" and rel and rel == ((G.TimeManagerAlarmHourDropDownButton or {}).backdrop or G.TimeManagerAlarmHourDropDownButton),
+    "time manager: hour text ends at the arrow (" .. tostring(p) .. ")")
+end
+-- macro window: the character count below the text box, the label above it
+do
+  local count, label = G.MacroFrameCharLimitText, G.MacroFrameEnterMacroText
+  local p1, r1, p2, r2
+  if count then p1, r1 = count:GetPoint(1) end
+  if label then p2, r2 = label:GetPoint(1) end
+  check(p1 == "TOP" and r1 == G.MacroFrameTextBackground and p2 == "BOTTOMLEFT" and r2 == G.MacroFrameTextBackground,
+    "macro: label above and count below the text box")
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

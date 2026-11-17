@@ -8,7 +8,11 @@ pfUI:RegisterSkin("Time Manager", function ()
       EnableMovable(frame)
 
       for _, name in ipairs({ "TimeManagerAlarmHourDropDown", "TimeManagerAlarmMinuteDropDown", "TimeManagerAlarmAMPMDropDown" }) do
-        if _G[name] then SkinDropDown(_G[name], nil, nil, nil, true) end
+        if _G[name] then
+          SkinDropDown(_G[name], nil, nil, nil, true)
+          -- (30 px wide: the number would sit under the arrow)
+          FitDropDownText(_G[name], 10)
+        end
       end
       for _, name in ipairs({ "TimeManagerAlarmEnabledButton", "TimeManagerMilitaryTimeCheck", "TimeManagerLocalTimeCheck" }) do
         local check = _G[name]

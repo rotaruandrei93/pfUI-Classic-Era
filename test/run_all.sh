@@ -66,4 +66,7 @@ echo "== API check against 1.14.2"
 NAMES="$CACHE/names.txt" python3 tools/apicheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/apicheck.txt" 2>&1
 grep "^==" "$CACHE/apicheck.txt" | sed 's/^/   /'
 echo "   (full list: $CACHE/apicheck.txt)"
+python3 tools/methodcheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/methodcheck.txt" 2>&1
+grep "^==" "$CACHE/methodcheck.txt" | sed 's/^/   /'
+echo "   (full list, to read: $CACHE/methodcheck.txt; pfUI's own functions defined in other ways show up too)"
 exit $fail

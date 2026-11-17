@@ -278,22 +278,21 @@ pfUI:RegisterModule("addons", function ()
       row:SetScript("OnClick", pfScript("OnClick", RowOnClick))
 
       -- caption
+      -- (the font object first: on 1.14 SetFontObject replaces a font set before it)
       row.caption = row:CreateFontString(nil, "LOW", "GameFontNormal")
-      row.caption:SetFont(pfUI.font_default, C.global.font_size + 2, "OUTLINE")
-      row.caption:SetPoint("LEFT", row, "LEFT", 2, 0)
       row.caption:SetFontObject(GameFontWhite)
+      row.caption:SetFont(pfUI.font_default, C.global.font_size + 2, "OUTLINE")
       row.caption:SetJustifyH("LEFT")
+      row.caption:SetWordWrap(false)
 
-      -- input field
+      -- input field: pfUI's shared check box look, as in the option windows
       row.input = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-      row.input:SetNormalTexture("")
-      row.input:SetPushedTexture("")
-      row.input:SetHighlightTexture("")
-      CreateBackdrop(row.input, nil, true)
-      row.input:SetBackdropBorderColor(.3,.3,.3,1)
-      row.input:SetSize(14, 14)
-      row.input:SetPoint("RIGHT" , -5, 1)
+      SkinCheckbox(row.input, 22)
+      row.input:SetPoint("RIGHT", -2, 0)
       row.input:SetScript("OnClick", pfScript("OnClick", InputOnClick))
+
+      row.caption:SetPoint("LEFT", row, "LEFT", 6, 0)
+      row.caption:SetPoint("RIGHT", row.input, "LEFT", -4, 0)
     end
 
     row.addon = addon

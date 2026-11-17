@@ -74,17 +74,29 @@ pfUI:RegisterSkin("Inspect", function ()
 
         HandleIcon(frame.backdrop, _G["Inspect"..slot.."IconTexture"])
 
-        local funce = frame:GetScript("OnEnter")
-        frame:SetScript("OnEnter", pfScript("OnEnter", function()
-          local bid = this:GetID()
-          if not GetInventoryItemLink(InspectFrame.unit, this:GetID()) and this.hasItem then
-            GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT")
-            GameTooltip:SetHyperlink("item:"..cache[bid]["id"])
-            GameTooltip:Show()
-          else
-            funce()
-          end
-        end))
+        if pfUI_Compat114 then
+          -- after Blizzard's own OnEnter: an item the server did not send but pfUI has cached
+          frame:HookScript("OnEnter", pfScript("OnEnter", function()
+            local bid = this:GetID()
+            if not GetInventoryItemLink(InspectFrame.unit, bid) and this.hasItem and cache[bid] then
+              GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT")
+              GameTooltip:SetHyperlink("item:"..cache[bid]["id"])
+              GameTooltip:Show()
+            end
+          end))
+        else
+          local funce = frame:GetScript("OnEnter")
+          frame:SetScript("OnEnter", pfScript("OnEnter", function()
+            local bid = this:GetID()
+            if not GetInventoryItemLink(InspectFrame.unit, this:GetID()) and this.hasItem then
+              GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT")
+              GameTooltip:SetHyperlink("item:"..cache[bid]["id"])
+              GameTooltip:Show()
+            else
+              funce()
+            end
+          end))
+        end
       end
 
       local function ColorSlot(slot, id, itemID, vslot)

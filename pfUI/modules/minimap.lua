@@ -104,20 +104,23 @@ pfUI:RegisterModule("minimap", function ()
   MiniMapBattlefieldFrame:ClearAllPoints()
   MiniMapBattlefieldFrame:SetPoint("BOTTOMRIGHT", Minimap, 4, -4)
   MiniMapBattlefieldBorder:Hide()
-  MiniMapBattlefieldFrame:SetScript("OnClick", pfScript("OnClick", function()
-    GameTooltip:Hide()
-    if MiniMapBattlefieldFrame.status == "active" then
-      if arg1 == "RightButton" then
+  -- (1.14: the icon keeps Blizzard's own OnClick, which already opens the score and the menu)
+  if not pfUI_Compat114 then
+    MiniMapBattlefieldFrame:SetScript("OnClick", pfScript("OnClick", function()
+      GameTooltip:Hide()
+      if MiniMapBattlefieldFrame.status == "active" then
+        if arg1 == "RightButton" then
+          ToggleDropDownMenu(1, nil, MiniMapBattlefieldDropDown, "MiniMapBattlefieldFrame", -95, -5)
+        elseif IsShiftKeyDown() then
+          ToggleBattlefieldMinimap()
+        else
+          ToggleWorldStateScoreFrame()
+        end
+      elseif arg1 == "RightButton" then
         ToggleDropDownMenu(1, nil, MiniMapBattlefieldDropDown, "MiniMapBattlefieldFrame", -95, -5)
-      elseif IsShiftKeyDown() then
-        ToggleBattlefieldMinimap()
-      else
-        ToggleWorldStateScoreFrame()
       end
-    elseif arg1 == "RightButton" then
-      ToggleDropDownMenu(1, nil, MiniMapBattlefieldDropDown, "MiniMapBattlefieldFrame", -95, -5)
-    end
-  end))
+    end))
+  end
 
   -- mail icon
   MiniMapMailFrame:ClearAllPoints()

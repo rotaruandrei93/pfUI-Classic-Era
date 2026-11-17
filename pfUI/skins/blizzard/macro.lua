@@ -63,6 +63,30 @@ pfUI:RegisterSkin("Macro", function ()
         end
       end
 
+      -- layout (Blizzard's art spaced these parts; without it they overlap):
+      -- the slot grid shows whole rows only (rows of 36 px with 10 px between them: three rows);
+      -- the macro text box moves down a little so "Enter Macro Commands:" sits above it, and the
+      -- character count sits below it, clear of the box and of the buttons at the bottom
+      if MacroButtonScrollFrame then MacroButtonScrollFrame:SetHeight(3 * 36 + 2 * 10 + 2) end
+      if MacroFrameTextBackground then
+        MacroFrameTextBackground:ClearAllPoints()
+        MacroFrameTextBackground:SetPoint("TOPLEFT", MacroFrame, "TOPLEFT", 6, -301)
+        MacroFrameTextBackground:SetSize(322, 78)
+        if MacroFrameEnterMacroText then
+          MacroFrameEnterMacroText:ClearAllPoints()
+          MacroFrameEnterMacroText:SetPoint("BOTTOMLEFT", MacroFrameTextBackground, "TOPLEFT", 4, 3)
+        end
+        if MacroFrameCharLimitText then
+          MacroFrameCharLimitText:ClearAllPoints()
+          MacroFrameCharLimitText:SetPoint("TOP", MacroFrameTextBackground, "BOTTOM", 0, -4)
+        end
+        if MacroFrameScrollFrame then
+          MacroFrameScrollFrame:ClearAllPoints()
+          MacroFrameScrollFrame:SetPoint("TOPLEFT", MacroFrameTextBackground, "TOPLEFT", 8, -6)
+          MacroFrameScrollFrame:SetSize(286, 66)
+        end
+      end
+
       -- the icon popup
       if MacroPopupFrame then
         Kill(MacroPopupFrame)

@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **38**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+Current build: **39**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_38.zip`, the newest build, from the `releases/` folder of this repository (older builds
+1. Download `pfUI-1.14-port_39.zip`, the newest build, from the `releases/` folder of this repository (older builds
    are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -31,9 +31,12 @@ Not possible on 1.14 (and what replaces it):
   unexplored areas), right click on a totem to target it, pet autocast toggle by right click.
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 
-Still open in build 38: nothing known; looks, real combat and group features are checked in the game.
+Still open in build 39: nothing known; looks, real combat and group features are checked in the game.
 
 ## Build history
+- **39**: map error, double AddOns entry and Nostalgia profile errors fixed; tab text, friends status (AFK / DND
+  without Battle.net), macro window, PvP rank, clock drop downs and pfUI's addon list; no more Blizzard handlers or
+  functions replaced (two documented exceptions: font constants, chat lines).
 - **38**: mailbox skin fixed for 1.14 (12 / 16 attachment slots, close buttons), class colour circles on the
   maps, Slam restarts the swing timer, macro icon picker buttons, more hidden errors removed.
 - **37**: right click on unit frames opens the game's menu the secure way, mark tracking works, Talents window

@@ -8,6 +8,8 @@ pfUI:RegisterModule("mirrortimers", function ()
   -- object that spans the whole bar at that rate, and its text binding shows
   -- the value as m:ss. A paused bar holds its value.
   local function Sync(frame)
+    -- the colour Blizzard gives the timer (breath, fatigue, feign death) onto pfUI's bar
+    if frame.blizzbar ~= frame.statusbar then frame.statusbar:SetStatusBarColor(frame.blizzbar:GetStatusBarColor()) end
     local value = GetMirrorTimerProgress(frame.timer) / 1000
     local max, scale = frame.maxvalue, frame.scale
     local label = frame.label:GetText() or ""
@@ -49,7 +51,9 @@ pfUI:RegisterModule("mirrortimers", function ()
     frame:GetRegions():Hide()
     frame:SetWidth(200)
     frame:SetHeight(height)
-    frame:SetScript("OnUpdate", nil)
+    -- (Blizzard's OnUpdate stays: it keeps feeding its own bar, which is invisible now; pfUI's bar
+    -- below runs from a duration. Clearing a Blizzard handler would taint the frame.)
+    if not pfUI_Compat114 then frame:SetScript("OnUpdate", nil) end
 
     frame:ClearAllPoints()
     frame:SetPoint("TOP", UIParent, "TOP", 0, -120-(i-1)*(height + 10))
@@ -64,7 +68,13 @@ pfUI:RegisterModule("mirrortimers", function ()
     frame.label = _G["MirrorTimer"..i.."Text"]
     frame.label:Hide()
 
-    frame.statusbar = _G["MirrorTimer"..i.."StatusBar"]
+    frame.blizzbar = _G["MirrorTimer"..i.."StatusBar"]
+    if pfUI_Compat114 then
+      frame.blizzbar:SetAlpha(0)
+      frame.statusbar = CreateFrame("StatusBar", nil, frame)
+    else
+      frame.statusbar = frame.blizzbar
+    end
     frame.statusbar:SetStatusBarTexture(pfUI.media["img:bar"])
     frame.statusbar:SetAllPoints(frame)
 

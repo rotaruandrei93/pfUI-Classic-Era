@@ -166,7 +166,14 @@ pfUI:RegisterModule("tooltip", function ()
     if hpmax > 100 or (round(hpmax/100*hp) ~= hp) then
       rhp, rhpmax = hp, hpmax
     elseif pfUI.libhealth and pfUI.libhealth.enabled then
-      local _, guid = GameTooltip:GetUnitGUID()
+      -- (1.14 tooltips have no GetUnitGUID: the unit token from GetUnit names the unit there)
+      local guid
+      if GameTooltip.GetUnitGUID then
+        _, guid = GameTooltip:GetUnitGUID()
+      else
+        local _, unit = GameTooltip:GetUnit()
+        guid = unit
+      end
       if guid then
         rhp, rhpmax, estimated = pfUI.libhealth:GetUnitHealthByName(UnitName(guid), UnitLevel(guid), hp, hpmax)
       end

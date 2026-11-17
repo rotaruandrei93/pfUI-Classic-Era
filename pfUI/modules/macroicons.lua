@@ -112,15 +112,25 @@ pfUI:RegisterModule("macroicons", function ()
     -- Take over the New / Change-Icon buttons; retire Blizzard's popup
     -- ============================================================
 
-    MacroNewButton:SetScript("OnClick", pfScript("OnClick", function()
-      MacroFrame_SaveMacro()
-      OpenMacroPopup("new")
-    end))
+    if pfUI_Compat114 then
+      -- 1.14: New / Change Name keep Blizzard's handlers (they save the macro, set the popup's
+      -- mode and show it); the popup gives way to pfUI's picker in the same mode
+      MacroPopupFrame:HookScript("OnShow", pfScript("OnShow", function()
+        local mode = MacroPopupFrame.mode
+        MacroPopupFrame:Hide()
+        OpenMacroPopup(mode == "edit" and "edit" or "new")
+      end))
+    else
+      MacroNewButton:SetScript("OnClick", pfScript("OnClick", function()
+        MacroFrame_SaveMacro()
+        OpenMacroPopup("new")
+      end))
 
-    MacroEditButton:SetScript("OnClick", pfScript("OnClick", function()
-      MacroFrame_SaveMacro()
-      OpenMacroPopup("edit")
-    end))
+      MacroEditButton:SetScript("OnClick", pfScript("OnClick", function()
+        MacroFrame_SaveMacro()
+        OpenMacroPopup("edit")
+      end))
+    end
 
     -- Closing the macro window takes the picker with it.
     MacroFrame:HookScript("OnHide", pfScript("OnHide", function() picker:Hide() end))

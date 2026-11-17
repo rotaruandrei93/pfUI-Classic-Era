@@ -33,6 +33,9 @@ pfUI:RegisterSkin("Character", function ()
   if HonorFrameCurrentPVPTitle and HonorFrameCurrentPVPRank then
     local function AlignRank()
       local title, rank = HonorFrameCurrentPVPTitle, HonorFrameCurrentPVPRank
+      -- one font for both, or the smaller "(Rank n)" sits on another baseline than the title
+      local font, size, flags = title:GetFont()
+      if font then rank:SetFont(font, size, flags) end
       local shift = ((rank:GetStringWidth() or 0) + 4) / 2
       title:ClearAllPoints()
       title:SetPoint("CENTER", HonorFrameProgressBar, "CENTER", -shift, 0)

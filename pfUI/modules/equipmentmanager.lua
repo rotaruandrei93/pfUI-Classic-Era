@@ -307,7 +307,12 @@ pfUI:RegisterModule("equipmentmanager", function()
       local name = C_EquipmentSet.GetEquipmentSetInfo(row.setID)
       if name then
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:SetEquipmentSet(name)
+        if GameTooltip.SetEquipmentSet then
+          GameTooltip:SetEquipmentSet(name)
+        else
+          -- 1.14 tooltips cannot show a set: its name, the gear shows beside the row
+          GameTooltip:SetText(name)
+        end
         GameTooltip:Show()
       end
       row.gear:Show()

@@ -337,9 +337,17 @@ function impl:GetID() return D(self).id or 0 end
 function impl:SetScript(name, fn)
   local d = D(self)
   if not handlersOf[d.type][name] then error(("%s:SetScript(): %s doesn't have a \"%s\" script"):format(d.type, d.name or "<unnamed>", tostring(name)), 2) end
+  local isAddon, src = fromAddon()
+  -- the rule: never replace (or clear) the handler a Blizzard frame already has; HookScript instead
+  if isAddon and blizzard[self] and d.scripts[name] and not (d.scriptOwner and d.scriptOwner[name] == "addon") then
+    local tb = debug.traceback("", 2)
+    local where = addonFrameOf(tb) or shortSource(src)
+    local oname = (d.name or ("<anon " .. d.type .. ">")) .. ":" .. name
+    mock.taint["script " .. oname .. " " .. where] = { kind = "script", where = where, name = oname }
+  end
   d.scripts[name] = fn
   d.scriptOwner = d.scriptOwner or {}
-  d.scriptOwner[name] = fromAddon() and "addon" or "blizzard"
+  d.scriptOwner[name] = isAddon and "addon" or "blizzard"
 end
 function impl:GetScript(name) return D(self).scripts[name] end
 function impl:HasScript(name) return handlersOf[D(self).type][name] and true or false end

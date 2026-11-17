@@ -740,6 +740,42 @@ function pfUI.api.SkinCheckbox(frame, size)
   end
 end
 
+-- [ FitDropDownText ]
+-- Small skinned drop downs (a few characters wide: the alarm clock's hour, minute, AM/PM) put
+-- Blizzard's text under pfUI's arrow box. This widens the drop down by 'extra' px and lays the
+-- text between its left edge and the arrow, again after each time Blizzard sizes or justifies it.
+-- 'frame'  a drop down already skinned with SkinDropDown
+-- 'extra'  px added to the width Blizzard gives it (default 10)
+local fitDropDowns
+function pfUI.api.FitDropDownText(frame, extra)
+  if not frame or not frame.backdrop then return end
+  fitDropDowns = fitDropDowns or setmetatable({}, { __mode = "k" })
+  local name = frame:GetName()
+  local text = frame.Text or (name and _G[name .. "Text"])
+  local button = frame.Button or (name and _G[name .. "Button"])
+  if not text or not button then return end
+  local function Fit()
+    if fitDropDowns.busy then return end
+    fitDropDowns.busy = true
+    frame:SetWidth((frame.pfBaseWidth or frame:GetWidth()) + (extra or 10))
+    text:ClearAllPoints()
+    text:SetPoint("LEFT", frame.backdrop, "LEFT", 4, 0)
+    text:SetPoint("RIGHT", button.backdrop or button, "LEFT", -2, 0)
+    text:SetJustifyH("CENTER")
+    fitDropDowns.busy = nil
+  end
+  frame.pfBaseWidth = frame:GetWidth()
+  fitDropDowns[frame] = Fit
+  if not fitDropDowns.hooked then
+    fitDropDowns.hooked = true
+    hooksecurefunc("UIDropDownMenu_SetWidth", function(f)
+      if fitDropDowns[f] then f.pfBaseWidth = f:GetWidth(); fitDropDowns[f]() end
+    end)
+    hooksecurefunc("UIDropDownMenu_JustifyText", function(f) if fitDropDowns[f] then fitDropDowns[f]() end end)
+  end
+  Fit()
+end
+
 function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
   if not frame then return end
   StripTextures(frame)
@@ -807,11 +843,68 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
   frame.button = button
 end
 
+-- Tabs: a pfUI backdrop, the text centred and the width fitted to it. 1.14's PanelTemplates move a
+-- tab's text 3 px down when it is selected and 2 px up when not, so after Blizzard selects or
+-- deselects a skinned tab its text goes back to the centre and the selected one gets a highlighted
+-- border instead. The width is set after Blizzard's own OnShow (a hook: replacing the OnShow of a
+-- Blizzard tab would drop Blizzard's handler and taint it).
+local skinnedTabs = setmetatable({}, { __mode = "k" })
+local tabHooks
+local function TabText(tab)
+  local name = tab.GetName and tab:GetName()
+  return tab.Text or (name and _G[name .. "Text"]) or (tab.GetFontString and tab:GetFontString())
+end
+local function TabLayout(tab, selected)
+  local fs = TabText(tab)
+  if fs then
+    fs:ClearAllPoints()
+    fs:SetPoint("CENTER", tab, "CENTER", 0, 0)
+  end
+  if tab.backdrop then
+    if selected then
+      local cr, cg, cb = PFUI_CLASS_COLORS[UnitClassBase('player')]:GetRGB()
+      tab.backdrop:SetBackdropBorderColor(cr, cg, cb, 1)
+    else
+      tab.backdrop:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+    end
+  end
+end
+local function TabWidth(tab)
+  -- a disabled tab (no guild) reports no text width on 1.14: measure the font string too
+  local width = tab.GetTextWidth and tab:GetTextWidth() or 0
+  local fs = TabText(tab)
+  if fs then
+    width = math.max(width, fs:GetStringWidth() or 0, fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or 0)
+  end
+  tab:SetWidth(math.max(width + 20, 50))
+  TabLayout(tab, pfUI_Compat114 and tab.IsEnabled and not tab:IsEnabled())
+end
+
 function pfUI.api.SkinTab(frame, fixed)
   if not frame then return end
   frame:SetHeight(20)
   StripTextures(frame)
   CreateBackdrop(frame)
+
+  if pfUI_Compat114 then
+    skinnedTabs[frame] = fixed and "fixed" or "auto"
+    if not tabHooks and _G.PanelTemplates_SelectTab then
+      tabHooks = true
+      hooksecurefunc("PanelTemplates_SelectTab", function(tab) if skinnedTabs[tab] then TabLayout(tab, true) end end)
+      hooksecurefunc("PanelTemplates_DeselectTab", function(tab) if skinnedTabs[tab] then TabLayout(tab, false) end end)
+      -- Blizzard sizes tabs again on other occasions (a window showing all its tabs, a new text)
+      if _G.PanelTemplates_TabResize then
+        hooksecurefunc("PanelTemplates_TabResize", function(tab) if skinnedTabs[tab] == "auto" then TabWidth(tab) end end)
+      end
+    end
+    if not fixed then
+      frame:HookScript("OnShow", pfScript("OnShow", function() TabWidth(this) end))
+      if frame:IsShown() then TabWidth(frame) end
+    else
+      TabLayout(frame, frame.IsEnabled and not frame:IsEnabled())
+    end
+    return
+  end
 
   if not fixed then
     frame:SetScript("OnShow", pfScript("OnShow", function()
