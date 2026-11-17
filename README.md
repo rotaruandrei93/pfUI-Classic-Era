@@ -47,6 +47,11 @@ Still open in build 42: nothing known in pfUI. To be confirmed: a cursor that ju
 (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in
 the game.
 
+## Reporting a problem
+A screenshot of what looks wrong (the window, with the problem marked) is the most useful report: the offline tests
+check errors, taint and layout, but cannot see the game. For a Lua error, add the error window's text or the output
+of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
+
 ## Build history
 - **42**: the layout check covers every tab page, pfUI's own windows, all profiles and every option; quest log
   +/- boxes fit their rows with thick borders.
