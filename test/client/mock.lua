@@ -355,7 +355,18 @@ function impl:SetAttribute(k, v)
   D(self).attrs[k] = v
   mock.RunScript(self, "OnAttributeChanged", k, v)
 end
-function impl:GetAttribute(k) return D(self).attrs[k] end
+-- GetAttribute(name) or the client's GetAttribute(prefix, name, suffix): modifier prefix ("shift-")
+-- and button suffix ("2"), with "*" standing for any, most specific first
+function impl:GetAttribute(a, b, c)
+  local attrs = D(self).attrs
+  if b == nil then return attrs[a] end
+  local prefix, name, suffix = a or "", b, c or ""
+  for _, key in ipairs({ prefix .. name .. suffix, "*" .. name .. suffix, prefix .. name .. "*", "*" .. name .. "*",
+    name .. suffix, name .. "*", prefix .. name, name }) do
+    local v = attrs[key]
+    if v ~= nil then return v end
+  end
+end
 function impl:EnableMouse(v) if checkLockdown(self, "EnableMouse") then return end D(self).mouse = v and true or false end
 function impl:IsMouseEnabled() return D(self).mouse end
 function impl:SetMouseClickEnabled(v) D(self).mouse = v and true or false end

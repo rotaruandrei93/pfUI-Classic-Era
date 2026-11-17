@@ -126,6 +126,14 @@ do
   check(table.concat(seen, ",") == "PLAYER_AURAS_CHANGED:player", "events: PLAYER_AURAS_CHANGED only for the player (" .. table.concat(seen, ",") .. ")")
 end
 
+-- ---------------------------------------------------------------- right click on a unit frame
+do
+  local frame = G.pfPlayer
+  check(frame and frame:GetAttribute("type2") == "togglemenu", "unit frames: right click is the secure togglemenu (" .. tostring(frame and frame:GetAttribute("type2")) .. ")")
+  if frame then mock.safecall("right click player frame", frame.Click, frame, "RightButton") end
+  check(G.SecureTemplatesDropdown ~= nil, "unit frames: right click opens Blizzard's secure unit menu")
+end
+
 -- ---------------------------------------------------------------- 1.14 option windows styled
 do
   local okay = G.InterfaceOptionsFrameOkay

@@ -1533,7 +1533,9 @@ function pfUI.uf:EnableScripts()
     f:SetScript("OnClick", pfScript("OnClick", pfUI.uf.OnClick))
   else
     f:SetAttribute("type1", "target")
-    f:SetAttribute("type2", "menu")
+    -- 1.14.2's secure templates have no "menu" action: "togglemenu" opens Blizzard's own unit
+    -- menu for the unit, securely (an unknown type would fall back to f.menu, which is addon code)
+    f:SetAttribute("type2", pfUI_Compat114 and "togglemenu" or "menu")
     -- called by the secure "menu" action: Blizzard's own unit drop downs
     f.menu = function(self)
       local unit = self:GetAttribute("unit") or ((self.label or "") .. (self.id or ""))
@@ -2457,7 +2459,7 @@ function pfUI.uf:EnableClickCast()
         local prefix = modifier ~= "" and (modifier .. "-") or ""
         local low = action:lower()
         if low == "menu" then
-          self:SetAttribute(prefix .. "type" .. bid, "menu")
+          self:SetAttribute(prefix .. "type" .. bid, pfUI_Compat114 and "togglemenu" or "menu")
         elseif low == "target" then
           self:SetAttribute(prefix .. "type" .. bid, "target")
         elseif low == "focus" then

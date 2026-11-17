@@ -160,8 +160,35 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     pfUI.marktracking.rows[i] = row
   end
 
+  -- 1.14 has no markN units (ClassicAPI's): the mark is looked up on the units that can point at
+  -- it, nameplates included, and that unit's token stands in for markN until the next update.
+  -- Rows cannot target on click there: they come and go in combat, which secure buttons cannot.
+  local RESOLVE = pfUI_Compat114 and true or nil
+  local function Candidates()
+    local list = { "target", "focus", "mouseover", "targettarget", "pettarget" }
+    if IsInRaid() then
+      for n = 1, GetNumGroupMembers() do table.insert(list, "raid" .. n .. "target") end
+    else
+      for n = 1, GetNumSubgroupMembers() do table.insert(list, "party" .. n .. "target") end
+    end
+    if C_NamePlate and C_NamePlate.GetNamePlates then
+      for _, plate in ipairs(C_NamePlate.GetNamePlates() or {}) do
+        if plate.namePlateUnitToken then table.insert(list, plate.namePlateUnitToken) end
+      end
+    end
+    return list
+  end
+  local function ResolveMarks()
+    for i = 1, 8 do markerTokens[i] = "none" end
+    for _, unit in ipairs(Candidates()) do
+      local mark = UnitExists(unit) and GetRaidTargetIndex(unit)
+      if mark and markerTokens[mark] == "none" then markerTokens[mark] = unit end
+    end
+  end
+
   local function UpdateDisplay()
     if isUnlocked then return end
+    if RESOLVE then ResolveMarks() end
     local anyActive = false
     local visibleCount = 0
     local prevRow
@@ -288,9 +315,10 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   -- is out of range shows no row, and that is exactly what this poll catches.
   local poll
   local function UpdatePoll()
-    local grouped = IsInGroup()
+    -- (1.14: the marks are polled, solo too: the units that carry them change all the time)
+    local grouped = IsInGroup() or RESOLVE
     if grouped and not poll then
-      poll = C_Timer.NewTicker(FALLBACK_INTERVAL, UpdateDisplay)
+      poll = C_Timer.NewTicker(RESOLVE and .25 or FALLBACK_INTERVAL, UpdateDisplay)
     elseif not grouped and poll then
       poll:Cancel()
       poll = nil
@@ -308,8 +336,10 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   scanner:RegisterEvent("PLAYER_ENTERING_WORLD")
   scanner:RegisterEvent("PARTY_MEMBERS_CHANGED")
   scanner:RegisterEvent("RAID_ROSTER_UPDATE")
-  scanner:RegisterUnitEvent("UNIT_HEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
-  scanner:RegisterUnitEvent("UNIT_MAXHEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
+  if not RESOLVE then
+    scanner:RegisterUnitEvent("UNIT_HEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
+    scanner:RegisterUnitEvent("UNIT_MAXHEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
+  end
 
   scanner:SetScript("OnEvent", pfScript("OnEvent", function()
     if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then

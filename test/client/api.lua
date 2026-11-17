@@ -486,6 +486,7 @@ G.GetSpellBookItemInfo = function(i) local id = state.spellbook and state.spellb
 G.GetSpellBookItemTexture = function(i) if state.spellbook and state.spellbook[i] then return 136243 end end
 G.IsPassiveSpell = function() return false end
 G.GetTotemInfo = function(slot) return false, "", 0, 0, "" end
+if G.C_NamePlate then G.C_NamePlate.GetNamePlates = function() return {} end end
 G.IsFrameWidget = function(f)
   local d = mock.D(f)
   return d and mock.methodsOf[d.type] and mock.methodsOf[d.type].SetScript and mock.methodsOf[d.type].CreateTexture and true or false
