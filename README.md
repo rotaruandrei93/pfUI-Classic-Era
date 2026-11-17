@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **34**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+Current build: **35**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_34.zip` (from the release, or from the `releases/` folder of this repository).
+1. Download `pfUI-1.14-port_35.zip` (from the release, or from the `releases/` folder of this repository).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
 4. If your game build is newer than the TOC lists, tick "Load out of date AddOns" on the character screen.
@@ -28,9 +28,11 @@ Not possible on 1.14 (and what replaces it):
   unexplored areas), right click on a totem to target it, pet autocast toggle by right click.
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 
-Still open in build 34: swing timer parry haste and range colour, macro icon picker skin, radar clicks.
+Still open in build 35: the inner lists of the Communities window keep Blizzard's look.
 
 ## Build history
+- **35**: radar click to target (out of combat), swing timer range colour and parry haste, macro icon picker
+  skin, skins report their errors instead of hiding them.
 - **34**: bag sorting, chat class colours for everyone, swing timer from the combat log, every chat window's typing
   bar styled, unit menu entries (master loot, tank toggle, GM) without touching Blizzard's menus, profile share
   without the DLL, skins for the battlefield map, Time Manager, Communities and the auction dress up preview.

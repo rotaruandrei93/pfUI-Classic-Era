@@ -3,7 +3,32 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 34 (this build)
+## Build 35 (this build)
+
+### Fixed / added in build 35
+- **Radar: click to target** group members again. The click goes to secure buttons that follow the blips and the name
+  list. Secure buttons cannot move during combat, so in combat the radar still shows positions and tooltips but clicks
+  do not target (right click still opens the menu).
+- **Swing timer**: out-of-range colour (polls the range of the Attack ability and of your ranged attack: Auto Shot,
+  wand, Throw, bow / gun) and parry haste (a parry of yours brings your next swing closer, like the server does).
+- **Macro window**: the icon picker's grid of icons gets pfUI's look; the window uses the shared 1.14 window helper.
+- Error hiding removed: several skins (Friends, Gossip and Quest, Popup Dialogs, Honor, Chat Channels, Macro, tooltips)
+  and widget helpers wrapped every call in pcall, which swallowed real errors. They are reported now.
+- tools/apicheck.py shows which legacy events compat maps to 1.14 ones.
+
+### Checks in build 35 (offline)
+0 syntax errors; unit tests 234/234; mock session 15/15 checks (new: parry haste), 0 pfUI errors, 0 protected changes
+in combat. Not checked offline: the radar click buttons (the mock has no group members with positions).
+
+### In-game checklist for build 35
+1. In a group, open /radar, out of combat: left click a dot or a name in the list: you target that player. In combat:
+   the dots keep moving, the tooltip works.
+2. Melee: walk out of reach of your target: the swing bar turns to the out-of-range colour; back in reach: normal.
+3. Tank something that you parry: the swing bar jumps closer to the end.
+4. Macro window > Change Name/Icon: the icon grid has pfUI's look.
+5. If you see a red error now where there was none before, that is an error the old code hid: please send it.
+
+## Build 34
 
 ### Fixed / added in build 34
 - **Bag sorting works on 1.14** (it did nothing): pfUI's own sorter (libs/libbagsort.lua) is back. It stacks partial stacks,
@@ -118,7 +143,7 @@ works = loads and runs in the mock session without errors, nothing known missing
 | player, target, targettarget(+target), pet, pettarget, group, raid, focus, uf_tukui | works | secure unit buttons; focus is the native focus unit; members joining in combat show via unit watch |
 | mouseover (/pfcast), focus commands (/castfocus, /swapfocus, /focusname) | not possible | prints the native macro line (`/cast [@mouseover,exists]...`, `/cast [@focus]`, `/focus Name`) |
 | castbar, mirrortimers, energytick, buffwatch, buff, combopoints, reactive | works | |
-| swingtimer | works (34) | combat log driven; no parry haste, no out-of-range colour |
+| swingtimer | works | combat log driven, range colour and parry haste (35) |
 | nameplates | works offline, needs check | pfUI plates, debuffs, cast bars, raid icons; clicks native |
 | bags, itemclick, autovendor, sellvalue, itemcount, newitem, questitem | works | sorting by libbagsort (34); item use goes through Blizzard's secure bag buttons |
 | loot, roll, loothistory | works | master loot menu on compat's Menu |
@@ -127,7 +152,7 @@ works = loads and runs in the mock session without errors, nothing known missing
 | mapreveal | not possible | 1.14 gives addons only the explored overlays; options hidden |
 | totems | rebuilt | see above; "right click targets totem" not possible on 1.14 |
 | equipmentmanager, lossofcontrol, bgscore, innervatecall, marktracking, infight, autoshift, unusable, socialmod, macroicons | works | |
-| radar | partly | group units only (no positions of others on 1.14); clicks not possible |
+| radar | works (35) | group members only (1.14 gives no positions of others); click to target out of combat |
 | friendnotes | native | 1.14 menus have Set Note; module off |
 | feigndeath, nampower, superwow, unitxp, dllstatus | not possible | DLL features, not loaded |
 | thirdparty, addoncompat | works | |
@@ -144,9 +169,8 @@ works = loads and runs in the mock session without errors, nothing known missing
 | Time Manager, Communities | new skins (34) |
 | Not yet skinned on 1.14: new macro icon picker | open |
 
-### Still open (after build 34)
-Swing timer parry haste / range colour; macro icon picker skin; radar clicks (secure targeting of group members);
-Communities inner lists keep Blizzard's look.
+### Still open (after build 35)
+Communities inner lists (community list, member list rows) keep Blizzard's look; swing pause while casting.
 
 ### In-game checklist for build 33
 1. Log in, type /pfui: pages on the left, settings on the right; scroll a long page with the wheel, the bar and by dragging.

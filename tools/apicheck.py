@@ -237,8 +237,19 @@ pf_tpl = set()
 for p in walk(addon, ('.xml',)):
     pf_tpl |= set(re.findall(r'name="([^"$]+)"[^>]*virtual="true"', open(p, errors='replace').read()))
     pf_tpl |= set(re.findall(r'virtual="true"[^>]*name="([^"$]+)"', open(p, errors='replace').read()))
-print('== events registered by pfUI that 1.14.2 does not have (%d)' % len(ev_bad))
-for e in sorted(ev_bad): print('  %-45s %s' % (e, ' '.join(ev_bad[e][:4])))
+# legacy names compat/events114.lua maps onto a 1.14 event (the handler still sees the legacy name)
+aliases = {}
+ev_src = os.path.join(addon, 'compat', 'events114.lua')
+if os.path.exists(ev_src):
+    block = re.search(r'local ALIAS = \{(.*?)\n\}', open(ev_src).read(), re.S)
+    if block:
+        for k, v in re.findall(r'(\w+)\s*=\s*"(\w+)"', block.group(1)):
+            aliases[k] = v
+mapped = {e: v for e, v in ev_bad.items() if e in aliases}
+print('== events registered by pfUI that 1.14.2 does not have (%d, %d of them mapped by compat)' % (len(ev_bad), len(mapped)))
+for e in sorted(ev_bad):
+    note = ('-> ' + aliases[e]) if e in aliases else ''
+    print('  %-34s %-24s %s' % (e, note, ' '.join(ev_bad[e][:3])))
 print('== templates pfUI inherits that 1.14.2 does not have (%d)' % len([t for t in tpl_bad if t not in pf_tpl]))
 for t in sorted(tpl_bad):
     if t in pf_tpl: continue
