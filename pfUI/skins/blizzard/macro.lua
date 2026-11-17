@@ -1,0 +1,189 @@
+pfUI:RegisterSkin("Macro", function ()
+  local rawborder, border = GetBorderSize()
+  local bpad = rawborder > 1 and border - GetPerfectPixel() or GetPerfectPixel()
+
+  HookAddon("Blizzard_MacroUI", function()
+    -- 1.14 macro window: a scrolling button grid inside a ButtonFrameTemplate, with Save / Cancel.
+    -- Blizzard's layout is kept; only the look changes.
+    if MacroButtonContainer then
+      local function try(func, ...) pcall(func, ...) end
+      local function Kill(f)
+        if not f or not f.GetRegions then return end
+        for _, region in ipairs({ f:GetRegions() }) do
+          if region.GetObjectType and region:GetObjectType() == "Texture" then region:SetAlpha(0) end
+        end
+      end
+
+      Kill(MacroFrame)
+      Kill(_G.MacroFrameInset)
+      for _, key in ipairs({ "NineSlice", "Bg", "TopTileStreaks" }) do
+        local child = MacroFrame[key]
+        if type(child) == "table" and child.SetAlpha then child:SetAlpha(0) end
+      end
+      try(CreateBackdrop, MacroFrame, nil, nil, .75)
+      try(CreateBackdropShadow, MacroFrame)
+      if MacroFrame.backdrop then
+        MacroFrame.backdrop:SetPoint("TOPLEFT", 0, 0)
+        MacroFrame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
+      end
+      try(EnableMovable, MacroFrame)
+      if MacroFrameCloseButton then try(SkinCloseButton, MacroFrameCloseButton, MacroFrame.backdrop or MacroFrame, -6, -6) end
+
+      for i = 1, 2 do
+        local tab = _G["MacroFrameTab" .. i]
+        if tab then try(SkinTab, tab) end
+      end
+      if MacroFrameTab1 and MacroFrameTab2 then
+        MacroFrameTab2:ClearAllPoints()
+        MacroFrameTab2:SetPoint("LEFT", MacroFrameTab1, "RIGHT", border*2 + 1, 0)
+      end
+
+      local count = math.max(MAX_ACCOUNT_MACROS or 120, MAX_CHARACTER_MACROS or 18)
+      for i = 1, count do
+        local button = _G["MacroButton" .. i]
+        if button then
+          try(StripTextures, button)
+          try(SkinButton, button, nil, nil, nil, _G["MacroButton" .. i .. "Icon"])
+        end
+      end
+      if MacroFrameSelectedMacroButton then
+        try(StripTextures, MacroFrameSelectedMacroButton)
+        try(SkinButton, MacroFrameSelectedMacroButton, nil, nil, nil, MacroFrameSelectedMacroButtonIcon, true)
+      end
+      if MacroFrameSelectedMacroBackground then MacroFrameSelectedMacroBackground:SetAlpha(0) end
+      if MacroHorizontalBarLeft then MacroHorizontalBarLeft:SetAlpha(0) end
+
+      for _, name in ipairs({ "MacroEditButton", "MacroDeleteButton", "MacroExitButton", "MacroNewButton",
+        "MacroSaveButton", "MacroCancelButton" }) do
+        if _G[name] then try(SkinButton, _G[name]) end
+      end
+
+      if MacroFrameTextBackground then
+        Kill(MacroFrameTextBackground)
+        if MacroFrameTextBackground.NineSlice then MacroFrameTextBackground.NineSlice:SetAlpha(0) end
+        if MacroFrameTextBackground.SetBackdrop then try(MacroFrameTextBackground.SetBackdrop, MacroFrameTextBackground, nil) end
+        try(CreateBackdrop, MacroFrameTextBackground, nil, nil, .5)
+      end
+      for _, name in ipairs({ "MacroFrameScrollFrame", "MacroButtonScrollFrame" }) do
+        local scroll = _G[name]
+        if scroll then
+          try(StripTextures, scroll)
+          Kill(scroll)
+          if _G[name .. "ScrollBar"] then try(SkinScrollbar, _G[name .. "ScrollBar"]) end
+        end
+      end
+
+      -- the icon popup
+      if MacroPopupFrame then
+        Kill(MacroPopupFrame)
+        if MacroPopupFrame.BG then Kill(MacroPopupFrame.BG); MacroPopupFrame.BG:SetAlpha(0) end
+        if MacroPopupFrame.BorderBox then
+          Kill(MacroPopupFrame.BorderBox)
+          for _, key in ipairs({ "OkayButton", "CancelButton" }) do
+            if MacroPopupFrame.BorderBox[key] then try(SkinButton, MacroPopupFrame.BorderBox[key]) end
+          end
+        end
+        try(CreateBackdrop, MacroPopupFrame, nil, nil, .85)
+        if MacroPopupScrollFrame then
+          try(StripTextures, MacroPopupScrollFrame)
+          if MacroPopupScrollFrameScrollBar then try(SkinScrollbar, MacroPopupScrollFrameScrollBar) end
+        end
+        if MacroPopupEditBox then
+          for _, part in ipairs({ "MacroPopupNameLeft", "MacroPopupNameMiddle", "MacroPopupNameRight" }) do
+            if _G[part] then _G[part]:SetAlpha(0) end
+          end
+          try(CreateBackdrop, MacroPopupEditBox, nil, true)
+        end
+      end
+      return
+    end
+
+    StripTextures(MacroFrame)
+    CreateBackdrop(MacroFrame, nil, nil, .75)
+    CreateBackdropShadow(MacroFrame)
+
+    MacroFrame.backdrop:SetPoint("TOPLEFT", 10, -10)
+    MacroFrame.backdrop:SetPoint("BOTTOMRIGHT", -32, 52)
+    MacroFrame:SetHitRectInsets(10,32,10,72)
+    EnableMovable(MacroFrame)
+
+    SkinCloseButton(MacroFrameCloseButton, MacroFrame.backdrop, -6, -6)
+
+    local MacroFrameHeaderText = GetNoNameObject(MacroFrame, "FontString", "BORDER", CREATE_MACROS)
+    MacroFrameHeaderText:ClearAllPoints()
+    MacroFrameHeaderText:SetPoint("TOP", MacroFrame.backdrop, "TOP", 0, -10)
+
+    SkinTab(MacroFrameTab1)
+    SkinTab(MacroFrameTab2)
+    MacroFrameTab2:ClearAllPoints()
+    MacroFrameTab2:SetPoint("LEFT", MacroFrameTab1, "RIGHT", border*2 + 1, 0)
+
+    for i=1, MAX_MACROS do
+      local button = _G["MacroButton"..i]
+      local icon = _G["MacroButton"..i..'Icon']
+      StripTextures(button)
+      SkinButton(button, nil, nil, nil, icon)
+    end
+    StripTextures(MacroFrameSelectedMacroButton)
+    SkinButton(MacroFrameSelectedMacroButton, nil, nil, nil, MacroFrameSelectedMacroButtonIcon, true)
+    MacroFrameSelectedMacroName:ClearAllPoints()
+    MacroFrameSelectedMacroName:SetPoint("TOPLEFT", MacroFrameSelectedMacroButton, "TOPRIGHT", 6, 3)
+
+    SkinButton(MacroEditButton)
+    SkinButton(MacroDeleteButton)
+    SkinButton(MacroExitButton)
+    SkinButton(MacroNewButton)
+    MacroDeleteButton:ClearAllPoints()
+    MacroDeleteButton:SetPoint("BOTTOMLEFT", MacroFrame, "BOTTOMLEFT", 17, 57)
+    MacroExitButton:ClearAllPoints()
+    MacroExitButton:SetPoint("BOTTOMRIGHT", MacroFrame, "BOTTOMRIGHT", -32, 57)
+    MacroNewButton:ClearAllPoints()
+    MacroNewButton:SetPoint("RIGHT", MacroExitButton, "LEFT", -2*bpad, 0)
+
+    MacroEditButton:SetSize(150, 22)
+    MacroEditButton:ClearAllPoints()
+    MacroEditButton:SetPoint("BOTTOMLEFT", MacroFrameSelectedMacroButton, "BOTTOMRIGHT", 6, -2)
+
+    MacroFrameEnterMacroText:ClearAllPoints()
+    MacroFrameEnterMacroText:SetPoint("BOTTOMLEFT", MacroFrameTextBackground, "TOPLEFT", 8, 2)
+
+    CreateBackdrop(MacroFrameTextBackground, nil, true)
+    MacroFrameTextBackground:ClearAllPoints()
+    MacroFrameTextBackground:SetPoint("TOPLEFT", MacroFrame, "TOPLEFT", 18, -300)
+    StripTextures(MacroFrameScrollFrame)
+    SkinScrollbar(MacroFrameScrollFrameScrollBar)
+    MacroFrameScrollFrame:ClearAllPoints()
+    MacroFrameScrollFrame:SetPoint("TOPLEFT", MacroFrameSelectedMacroBackground, "BOTTOMLEFT", 11, -13)
+
+    -- The macroicons module replaces MacroPopupFrame with its own picker.
+    -- Only skin the stock popup when that module is disabled.
+    if pfUI_config["disabled"] and pfUI_config["disabled"]["macroicons"] == "1" then
+      StripTextures(MacroPopupFrame)
+      CreateBackdrop(MacroPopupFrame, nil, nil, .75)
+      MacroPopupFrame:SetFrameStrata("DIALOG")
+      MacroPopupFrame:ClearAllPoints()
+      MacroPopupFrame:SetPoint("TOPLEFT", MacroFrame.backdrop, "TOPRIGHT", 2*border, 0)
+
+      StripTextures(MacroPopupScrollFrame)
+      SkinScrollbar(MacroPopupScrollFrameScrollBar)
+
+      MacroPopupEditBox:DisableDrawLayer("BACKGROUND")
+      CreateBackdrop(MacroPopupEditBox, nil, true)
+      MacroPopupEditBox:SetScript("OnEscapePressed", function()
+        MacroPopupFrame:Hide()
+        MacroFrame_Update()
+      end)
+
+      for i=1, NUM_MACRO_ICONS_SHOWN do
+        local button = _G["MacroPopupButton"..i]
+        local icon = _G["MacroPopupButton"..i..'Icon']
+        StripTextures(button)
+        SkinButton(button, nil, nil, nil, icon)
+      end
+      SkinButton(MacroPopupCancelButton)
+      SkinButton(MacroPopupOkayButton)
+      MacroPopupOkayButton:ClearAllPoints()
+      MacroPopupOkayButton:SetPoint("RIGHT", MacroPopupCancelButton, "LEFT", -2*bpad, 0)
+    end
+  end)
+end)

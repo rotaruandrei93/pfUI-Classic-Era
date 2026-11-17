@@ -1,0 +1,157 @@
+pfUI:RegisterSkin("Gossip and Quest", function ()
+  -- 1.14 layout: every piece is looked up by name and skipped when the client does not
+  -- have it, so a renamed frame costs one detail instead of the whole skin.
+  local function G(name) return name and _G[name] or nil end
+  local function try(func, ...)
+    local ok, err = pcall(func, ...)
+    return ok
+  end
+
+  local frames = {'Quest', 'Gossip'}
+  local panels = {'Greeting', 'Detail', 'Progress', 'Reward'}
+
+  for _, name in pairs({
+    "QuestFrameGreetingGoodbyeButton", "GossipFrameGreetingGoodbyeButton",
+    "QuestFrameDeclineButton", "QuestFrameAcceptButton",
+    "QuestFrameGoodbyeButton", "QuestFrameCompleteButton",
+    "QuestFrameCancelButton", "QuestFrameCompleteQuestButton",
+  }) do
+    local button = G(name)
+    if button then try(SkinButton, button) end
+  end
+
+  do -- quest gossip
+    if G("QuestGreetingScrollChildFrame") then try(StripTextures, QuestGreetingScrollChildFrame) end
+
+    -- 1.12 titles; 1.14 builds the quest text with the QuestInfo templates instead
+    if G("QuestTitleText") then QuestTitleText:SetPoint("TOPLEFT", 10, -10) end
+    if G("QuestProgressTitleText") then QuestProgressTitleText:SetPoint("TOPLEFT", 10, -10) end
+
+    -- reward choice highlight
+    local parent = G("QuestRewardScrollChildFrame")
+    if G("QuestRewardItemHighlight") and parent and G("QuestRewardItem_OnClick") then
+      try(StripTextures, QuestRewardItemHighlight)
+      local highlight = CreateFrame("Frame", nil, parent)
+      local bg = highlight:CreateTexture(nil, "OVERLAY")
+      bg:SetColorTexture(1,1,1,.2)
+      bg:SetAllPoints()
+
+      if G("QuestFrameItems_Update") then
+        hooksecurefunc("QuestFrameItems_Update", function() highlight:Hide() end)
+      end
+
+      hooksecurefunc("QuestRewardItem_OnClick", function(self)
+        local button = self or this
+        if button and button.type == "choice" and button.backdrop then
+          highlight:SetAllPoints(button.backdrop)
+          highlight:Show()
+        end
+      end)
+    end
+
+    local function SkinItem(name)
+      local item = G(name)
+      if not item or item.pfSkinned then return end
+      item.pfSkinned = true
+      local icon = G(name.."IconTexture") or item.Icon
+      local count = G(name.."Count") or item.Count
+      local title = G(name.."Name") or item.Name
+
+      local xsize = item:GetWidth() - 12
+      local ysize = item:GetHeight() - 12
+
+      item:SetWidth(xsize)
+      StripTextures(item)
+      CreateBackdrop(item, nil, nil, .75)
+      SetAllPointsOffset(item.backdrop, item, 4)
+      SetHighlight(item)
+
+      if icon then
+        icon:SetWidth(ysize)
+        icon:SetHeight(ysize)
+        icon:ClearAllPoints()
+        icon:SetPoint("LEFT", 6, 0)
+        icon:SetTexCoord(.08, .92, .08, .92)
+        icon:SetParent(item.backdrop)
+        icon:SetDrawLayer("OVERLAY")
+      end
+
+      if count then
+        count:SetParent(item.backdrop)
+        count:SetDrawLayer("OVERLAY")
+      end
+
+      if title then
+        title:SetParent(item.backdrop)
+        title:SetDrawLayer("OVERLAY")
+      end
+    end
+
+    for _, name in pairs({ "QuestProgressItem", "QuestDetailItem", "QuestRewardItem" }) do
+      for i = 1, 10 do try(SkinItem, name .. i) end
+    end
+  end
+
+  for _, f in pairs(frames) do
+    local frameName = f
+    local frame = G(frameName.."Frame")
+    if frame then
+      local fname = frame:GetName()
+      local NPCName = G(fname.."NpcNameText")
+      CreateBackdrop(frame, nil, nil, .75)
+      CreateBackdropShadow(frame)
+
+      frame.backdrop:SetPoint("TOPLEFT", 12, -18)
+      frame.backdrop:SetPoint("BOTTOMRIGHT", -28, 66)
+      frame:SetHitRectInsets(12,28,18,66)
+      try(EnableMovable, frame)
+
+      local close = G(fname..'CloseButton') or frame.CloseButton
+      if close then try(SkinCloseButton, close, frame.backdrop, -6, -6) end
+
+      local portrait = G(fname..'Portrait') or frame.portrait
+      if portrait then portrait:Hide() end
+
+      if NPCName then
+        NPCName:ClearAllPoints()
+        NPCName:SetPoint("TOP", frame.backdrop, "TOP", 0, -10)
+      end
+
+      for _, v in pairs(panels) do
+        local panel = v
+        if frameName == 'Gossip' and panel ~= 'Greeting' then break end
+
+        local pname = fname..panel.."Panel"
+        if G(pname) then try(StripTextures, G(pname)) end
+
+        local scroll = G(frameName..panel.."ScrollFrame")
+        if scroll then
+          scroll:SetHeight(330)
+          local bar = G(scroll:GetName().."ScrollBar") or scroll.ScrollBar
+          if bar then try(SkinScrollbar, bar) end
+          CreateBackdrop(scroll, nil, true, .75)
+
+          local bg = scroll:CreateTexture(nil, "BACKGROUND")
+          bg:SetAllPoints()
+          bg:SetTexCoord(.1,1,0,1)
+          bg:SetTexture("Interface\\Stationery\\StationeryTest1")
+
+          -- material backgrounds are redirected to the one texture behind the text
+          local topleft = G(pname.."MaterialTopLeft")
+          if topleft then
+            topleft.SetTexture = function(self, texture) bg:SetTexture(texture) end
+            topleft.Hide = function() bg:SetTexture("Interface\\Stationery\\StationeryTest1") end
+          end
+
+          for _, corner in pairs({ "TopLeft", "TopRight", "BotLeft", "BotRight" }) do
+            local material = G(pname.."Material"..corner)
+            if material then
+              material.Show = function() return end
+              material:SetAlpha(0)
+            end
+          end
+        end
+      end
+    end
+  end
+end)

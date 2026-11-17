@@ -1,0 +1,47 @@
+## Interface: 11402, 11403, 11404, 11503, 11504, 11505, 11507, 11508
+## Title: |cff33ffccpf|cffffffffUI
+## Author: Shagu - modified by me0wg4ming & brues
+## Notes: A complete user interface replacement.
+## Notes-ruRU: Полная замена пользовательского интерфейса.
+## Version: @project-version@
+## SavedVariables: pfUI_profiles, pfUI_addon_profiles, pfUI_cache, pfUI_throttle, pfUI_combatlog
+## SavedVariablesPerCharacter: pfUI_config, pfUI_init, pfUI_playerDB, pfUI_eqmgr
+## X-Website: https://github.com/brues-code/pfUI
+
+# Port for the Classic Era (1.14+) client: no ClassicAPI / Nampower / SuperWoW /
+# UnitXP DLLs. compat\ fills the API gaps and must load first.
+
+compat\compat114.lua
+compat\events114.lua
+compat\apis114.lua
+compat\ui114.lua
+compat\duration114.lua
+compat\menu114.lua
+compat\final114.lua
+compat\scroll114.lua
+compat\required.lua
+
+pfUI.lua
+
+# Client strings: enUS always (the fallback), plus the client's own locale.
+env\locales_enUS.lua
+env\combatlog_enUS.lua
+env\locales_koKR.lua
+env\combatlog_koKR.lua
+env\locales_frFR.lua
+env\combatlog_frFR.lua
+env\locales_deDE.lua
+env\combatlog_deDE.lua
+env\locales_zhCN.lua
+env\combatlog_zhCN.lua
+env\locales_esES.lua
+env\combatlog_esES.lua
+env\locales_ruRU.lua
+env\combatlog_ruRU.lua
+
+init\env.xml
+init\stock.xml
+init\api.xml
+init\libs.xml
+init\skins.xml
+init\modules.xml

@@ -1,0 +1,253 @@
+pfUI:RegisterModule("map", function ()
+  table.insert(UISpecialFrames, "WorldMapFrame")
+
+  local function UpdateTooltipScale()
+    -- load scale data
+    local tooltipscale = tonumber(C.appearance.worldmap.tooltipsize)
+    local scale = WorldMapFrame:GetScale()
+
+    -- apply tooltip scale
+    if tooltipscale > 0 then
+      WorldMapTooltip:SetScale(tooltipscale/scale)
+    else
+      WorldMapTooltip:SetScale(1)
+    end
+  end
+
+  -- hook SetMapToCurrentZone to allow suppression
+  local pfOrigSetMapToCurrentZone = _G.SetMapToCurrentZone
+  _G.SetMapToCurrentZone = function()
+    if C.appearance.worldmap.autozoneswitch == "0" and WorldMapFrame:IsShown() then return end
+    pfOrigSetMapToCurrentZone()
+  end
+
+  -- register config update handler
+  pfUI.map = { UpdateConfig = UpdateTooltipScale }
+
+  function _G.ToggleWorldMap()
+    WorldMapFrame:SetShown(not WorldMapFrame:IsShown())
+  end
+
+  C.position["WorldMapFrame"] = C.position["WorldMapFrame"] or { alpha = 1.0, scale = 0.7 }
+  C.position["WorldMapFrame"].parent = nil
+  local alpha = C.position["WorldMapFrame"].alpha
+  local scale = C.position["WorldMapFrame"].scale
+
+  -- the hooks go on once, however often the loader runs: turtle-wow.lua also
+  -- calls it, outside of an event
+  local hooked
+
+  local pfMapLoader = CreateFrame("Frame")
+  pfMapLoader:RegisterEvent("PLAYER_ENTERING_WORLD")
+  pfMapLoader:SetScript("OnEvent", function()
+    -- do not load if other map addon is loaded
+    if Cartographer then return end
+    if METAMAP_TITLE then return end
+
+    UIPanelWindows["WorldMapFrame"] = { area = "center" }
+
+    WorldMapFrame:SetMovable(true)
+    WorldMapFrame:EnableMouse(true)
+    WorldMapFrame:RegisterForDrag("LeftButton")
+
+    if not hooked then
+      hooked = true
+
+      WorldMapFrame:HookScript("OnShow", function()
+        -- customize
+        this:EnableKeyboard(false)
+        this:EnableMouseWheel(1)
+
+        -- set back to default scale
+        WorldMapFrame:SetScale(scale or .85)
+
+        -- always switch to current zone when opening the map
+        pfOrigSetMapToCurrentZone()
+      end)
+
+      local function MapWheel(delta)
+        if not delta then return end
+        if IsShiftKeyDown() then
+          alpha = Clamp(WorldMapFrame:GetAlpha() + delta/10, 0.1, 1.0)
+          WorldMapFrame:SetAlpha(alpha)
+        end
+
+        if IsControlKeyDown() then
+          local oldscale = WorldMapFrame:GetScale()
+          local point, rel, relpoint, offx, offy = WorldMapFrame:GetPoint()
+          scale = Clamp(oldscale + delta/10, 0.1, 2.0)
+
+          -- recalculate world frame position based on old and new scale
+          if point == "TOPLEFT" and relpoint == "TOPLEFT" then
+            offx = offx*oldscale/scale
+            offy = offy*oldscale/scale
+            -- Anchor to the parent (3-arg SetPoint) rather than re-using the frame
+            -- GetPoint handed back. Re-anchoring to `rel` throws
+            -- "<unnamed> is dependent on this" as soon as anything else has anchored
+            -- itself to WorldMapFrame, which aborts the whole zoom handler. The
+            -- parent-relative form is also what LoadMovable/SaveMovable already
+            -- assume: SaveMovable stores only xpos/ypos, with no relative frame.
+            WorldMapFrame:SetPoint(point, offx, offy)
+          end
+
+          WorldMapFrame:SetScale(scale)
+          UpdateTooltipScale()
+        end
+
+        SaveMovable(WorldMapFrame, true)
+      end
+
+      WorldMapFrame:HookScript("OnMouseWheel", function() MapWheel(arg1) end)
+      -- 1.14: the wheel lands on the map canvas (which also zooms the map itself)
+      if WorldMapFrame.ScrollContainer and WorldMapFrame.ScrollContainer.HookScript then
+        WorldMapFrame.ScrollContainer:HookScript("OnMouseWheel", function(_, delta)
+          if IsShiftKeyDown() or IsControlKeyDown() then MapWheel(delta) end
+        end)
+      end
+
+      WorldMapFrame:HookScript("OnDragStart", function()
+        WorldMapFrame:StartMoving()
+      end)
+
+      WorldMapFrame:HookScript("OnDragStop",function()
+        WorldMapFrame:StopMovingOrSizing()
+        SaveMovable(this, true)
+      end)
+    end
+
+    WorldMapFrame:SetAlpha(alpha)
+    WorldMapFrame:SetScale(scale)
+    UpdateTooltipScale()
+
+    WorldMapFrame:ClearAllPoints()
+    WorldMapFrame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+    local canvas = WorldMapFrame.ScrollContainer
+    if canvas then
+      -- 1.14 map (a MapCanvas): its size is fixed and the canvas is anchored inside it. Only
+      -- the black fullscreen backdrop goes, and the cursor is corrected for the frame scale.
+      local blackout = WorldMapFrame.BlackoutFrame
+      if blackout then
+        blackout:Hide()
+        blackout:SetAlpha(0)
+        blackout:EnableMouse(false)
+      end
+      if not canvas.pfCursorFix and MapCanvasScrollControllerMixin and MapCanvasScrollControllerMixin.GetCursorPosition then
+        canvas.pfCursorFix = true
+        canvas.GetCursorPosition = function(self)
+          local x, y = MapCanvasScrollControllerMixin.GetCursorPosition(self)
+          local s = WorldMapFrame:GetScale()
+          if not s or s == 0 then s = 1 end
+          return x / s, y / s
+        end
+      end
+    else
+      local wmWidth, wmHeight = (WorldMapButton or WorldMapFrame):GetSize()
+      WorldMapFrame:SetSize(wmWidth + 15, wmHeight + 55)
+    end
+    LoadMovable(WorldMapFrame)
+
+    -- skin
+    WorldMapFrameCloseButton:SetPoint("TOPRIGHT", WorldMapFrame, "TOPRIGHT", 0, 0)
+    CreateBackdrop(WorldMapFrame)
+    CreateBackdropShadow(WorldMapFrame)
+
+    if BlackoutWorld then BlackoutWorld:Hide() end
+    StripTextures(WorldMapFrame)
+    -- 1.14 draws the map border in a child frame
+    if WorldMapFrame.BorderFrame then StripTextures(WorldMapFrame.BorderFrame) end
+
+    if WorldMapZoomOutButton then SkinButton(WorldMapZoomOutButton) end
+    SkinCloseButton(WorldMapFrameCloseButton, WorldMapFrame, -3, -3)
+
+    -- "Switch to current zone" toggle (left side of titlebar)
+    if not pfUI.map.autozoneswitch then
+      local btn = CreateFrame("CheckButton", "pfUI_map_autozoneswitch", WorldMapFrame, "UICheckButtonTemplate")
+      btn:SetNormalTexture("")
+      btn:SetPushedTexture("")
+      btn:SetHighlightTexture("")
+      btn.text = _G["pfUI_map_autozoneswitchText"]
+      CreateBackdrop(btn, nil, true)
+      btn:SetSize(14, 14)
+      if WorldMapFrame.ScrollContainer then
+        -- 1.14 has a third drop down (Battle Map) where 1.12 had room: the toggle goes to the
+        -- empty strip below the map, with its label on the right
+        btn:SetPoint("BOTTOMLEFT", WorldMapFrame, "BOTTOMLEFT", 16, 8)
+        btn.text:ClearAllPoints()
+        btn.text:SetPoint("LEFT", btn, "RIGHT", 6, 1)
+        btn.text:SetJustifyH("LEFT")
+      else
+        if WorldMapContinentDropDown then
+          btn:SetPoint("RIGHT", WorldMapContinentDropDown, "LEFT", -8, 2)
+        else
+          btn:SetPoint("TOPLEFT", WorldMapFrame, "TOPLEFT", 160, -6)
+        end
+        btn.text:ClearAllPoints()
+        btn.text:SetPoint("RIGHT", btn, "LEFT", -4, 1)
+        btn.text:SetJustifyH("RIGHT")
+      end
+      btn.text:SetText(T["Switch to current zone"])
+      btn:SetScript("OnShow", function()
+        this:SetChecked(C.appearance.worldmap.autozoneswitch == "1")
+      end)
+      btn:SetScript("OnClick", function()
+        if this:GetChecked() then
+          C.appearance.worldmap.autozoneswitch = "1"
+          pfOrigSetMapToCurrentZone()
+        else
+          C.appearance.worldmap.autozoneswitch = "0"
+        end
+      end)
+      pfUI.map.autozoneswitch = btn
+    end
+    if WorldMapContinentDropDown then SkinDropDown(WorldMapContinentDropDown) end
+    if WorldMapZoneDropDown then SkinDropDown(WorldMapZoneDropDown) end
+    if WorldMapZoneMinimapDropDown then
+      SkinDropDown(WorldMapZoneMinimapDropDown)
+    end
+    if WorldMapZoneDropDown and not WorldMapZoneDropDown.pfMoved then
+      -- once: this runs on every zone change
+      WorldMapZoneDropDown.pfMoved = true
+      local point, anchor, anchorPoint, x, y = WorldMapZoneDropDown:GetPoint()
+      if point then
+        WorldMapZoneDropDown:ClearAllPoints()
+        WorldMapZoneDropDown:SetPoint(point, anchor, anchorPoint, x+8, y)
+      end
+    end
+
+    -- coordinates
+    if not WorldMapButton.coords then
+      WorldMapButton.coords = CreateFrame("Frame", "pfWorldMapButtonCoords", WorldMapButton)
+      WorldMapButton.coords.text = WorldMapButton.coords:CreateFontString(nil, "OVERLAY")
+      WorldMapButton.coords.text:SetPoint("BOTTOMRIGHT", WorldMapButton, "BOTTOMRIGHT", -10, 10)
+      WorldMapButton.coords.text:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
+      WorldMapButton.coords.text:SetTextColor(1, 1, 1)
+      WorldMapButton.coords.text:SetJustifyH("RIGHT")
+
+      WorldMapButton.coords:SetScript("OnUpdate", function()
+        local width, height = WorldMapButton:GetSize()
+        local mx, my = WorldMapButton:GetCenter()
+        local scale  = WorldMapButton:GetEffectiveScale()
+        local x, y   = GetCursorPosition()
+
+        if mx and my then
+          mx = (( x / scale ) - ( mx - width / 2)) / width * 100
+          my = (( my + height / 2 ) - ( y / scale )) / height * 100
+        end
+
+        -- 1.14: the map canvas knows the cursor position on the map itself
+        if WorldMapFrame.GetNormalizedCursorPosition then
+          local ok, nx, ny = pcall(WorldMapFrame.GetNormalizedCursorPosition, WorldMapFrame)
+          if ok and nx and ny then mx, my = nx * 100, ny * 100 end
+        end
+
+        if mx and my and mx >= 0 and mx <= 100 and my >= 0 and my <= 100 and WorldMapButton:IsMouseOver() then
+          WorldMapButton.coords.text:SetFormattedText('%.1f / %.1f', mx, my)
+        else
+          WorldMapButton.coords.text:SetText("")
+        end
+      end)
+    end
+  end)
+
+  pfUI.map.loader = pfMapLoader
+end)
