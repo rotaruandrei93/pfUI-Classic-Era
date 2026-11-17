@@ -126,17 +126,21 @@ pfUI:RegisterSkin("Looking For Group (1.14)", function ()
   HookAddon("Blizzard_LookingForGroupUI", function()
     local frame = _G.LFGParentFrame
     if not frame then return end
-    StripTextures(frame)
-    CreateBackdrop(frame, nil, nil, .85)
-    CreateBackdropShadow(frame)
     -- the 1.12-style art frame: the window sits inside its texture
-    frame.backdrop:SetPoint("TOPLEFT", 10, -12)
-    frame.backdrop:SetPoint("BOTTOMRIGHT", -32, 74)
-    local close = _G.LFGParentFrameCloseButton
+    SkinWindow(frame, 10, 12, 32, 74, .85)
+    -- Blizzard sets the background again whenever a tab opens (LFGFrame / LFMFrame art) and draws
+    -- the player's portrait into the icon: both are blanked for good (KillTexture)
+    for _, name in ipairs({ "LFGParentFrameBackground", "LFGParentFrameIcon" }) do
+      if _G[name] then KillTexture(_G[name]) end
+    end
+    -- (the close button has no name on 1.14)
+    local close = GetCloseButton(frame)
     if close then SkinCloseButton(close, frame.backdrop, -6, -6) end
     for i = 1, 3 do
       if _G["LFGParentFrameTab" .. i] then SkinTab(_G["LFGParentFrameTab" .. i]) end
     end
+    -- (Blizzard overlaps the two tabs by 16 px)
+    LayoutTabRow(frame, _G.LFGParentFrameTab1, _G.LFGParentFrameTab2, _G.LFGParentFrameTab3)
     for _, name in ipairs({ "LFMFrame", "LFGFrame" }) do
       if _G[name] then StripTextures(_G[name]) end
     end

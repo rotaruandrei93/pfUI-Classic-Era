@@ -182,6 +182,9 @@ G.GetCVar = function(n) local c = state.cvars[tostring(n):lower()]; return c and
 G.GetCVarDefault = G.GetCVar
 G.GetCVarBool = function(n) return G.GetCVar(n) == "1" end
 G.SetCVar = function(n, v) local k = tostring(n):lower(); state.cvars[k] = state.cvars[k] or { name = n }; state.cvars[k].value = tostring(v == true and 1 or v == false and 0 or v); return true end
+-- the client's UI scale settings always exist
+state.cvars.uiscale = state.cvars.uiscale or { name = "uiScale", value = "1" }
+state.cvars.useuiscale = state.cvars.useuiscale or { name = "useUiScale", value = "0" }
 G.RegisterCVar = function(n, v) local k = tostring(n):lower(); if not state.cvars[k] then state.cvars[k] = { name = n, value = tostring(v or "") } end end
 if G.C_CVar then
   G.C_CVar.GetCVar = G.GetCVar; G.C_CVar.SetCVar = G.SetCVar; G.C_CVar.GetCVarBool = G.GetCVarBool

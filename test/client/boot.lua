@@ -192,6 +192,13 @@ elseif profile and profile ~= "" then
   G.pfUI_init = G.pfUI_init or {}
   print("== profile: " .. profile)
 end
+-- SKINS_OFF=1: every pfUI skin turned off (the layout check's baseline: Blizzard's own layout)
+if os.getenv("SKINS_OFF") == "1" and G.pfUI and G.pfUI.skins then
+  G.pfUI_config = G.pfUI_config or {}
+  G.pfUI_config.disabled = G.pfUI_config.disabled or {}
+  for _, name in ipairs(G.pfUI.skins) do G.pfUI_config.disabled["skin_" .. name] = "1" end
+  print("== every pfUI skin off")
+end
 mock.FireEvent("ADDON_LOADED", "pfUI", false)
 mock.FireEvent("SPELLS_CHANGED")
 mock.FireEvent("VARIABLES_LOADED")
@@ -326,6 +333,31 @@ print(("== taint: Blizzard globals, functions or methods pfUI replaced, protecte
 for _, t in ipairs(bad) do print(("  %-16s %-40s %s%s"):format(t.kind, t.name, t.where, allowed(t) and "  (documented exception)" or "")) end
 print(("== new fields pfUI added to Blizzard frames: %d"):format(#added))
 if os.getenv("FIELDS") then for _, t in ipairs(added) do print(("  %-16s %-40s %s"):format(t.kind, t.name, t.where)) end end
+do
+  -- LAYOUT_DUMP=<file>: write the findings' keys; LAYOUT_BASELINE=<file>: leave out the findings
+  -- that file lists (the same layout with pfUI's skins off: Blizzard's own)
+  local function key(t) return t.window .. "|" .. t.kind .. "|" .. t.what end
+  if os.getenv("LAYOUT_DUMP") then
+    local out = assert(io.open(os.getenv("LAYOUT_DUMP"), "w"))
+    for _, t in pairs(mock.layoutIssues or {}) do out:write(key(t), "\n") end
+    out:close()
+  end
+  local baseline = {}
+  local bf = os.getenv("LAYOUT_BASELINE") and io.open(os.getenv("LAYOUT_BASELINE"))
+  if bf then for l in bf:lines() do baseline[l] = true end bf:close() end
+  local mine = {}
+  for k, t in pairs(mock.layoutIssues or {}) do
+    if not baseline[key(t)] or t.kind == "tabs overlap" then mine[k] = t end
+  end
+  local li = sortedValues(mine, function(a, b) return (a.window .. a.kind .. a.what) < (b.window .. b.kind .. b.what) end)
+  local placed, unplaced, windows = 0, 0, 0
+  for _, st in pairs(mock.layoutStats or {}) do placed, unplaced, windows = placed + st.placed, unplaced + st.unplaced, windows + 1 end
+  print(("== layout findings in skinned windows: %d (%d windows, %d items placed, %d not placeable)"):format(#li, windows, placed, unplaced))
+  if os.getenv("LAYOUT_STATS") then
+    for k, st in pairs(mock.layoutStats or {}) do print(("  stats %-26s placed %4d  not %4d"):format(k, st.placed, st.unplaced)) end
+  end
+  for _, t in ipairs(li) do print(("  %-22s %-16s %-60s %s"):format(t.window, t.kind, t.what, t.detail)) end
+end
 print(("== Blizzard UI errors in the mock (not pfUI): %d (at boot %d)"):format(mock.blzErrors, mock.notes.blizzardBootErrors))
 if os.getenv("BLZ") then for _, e in ipairs(mock.blzErrorList) do print("  " .. e) end end
 os.exit(#errs == 0 and 0 or 1)

@@ -2,13 +2,7 @@ pfUI:RegisterSkin("Trade", function ()
   local rawborder, border = GetBorderSize()
   local bpad = rawborder > 1 and border - GetPerfectPixel() or GetPerfectPixel()
 
-  StripTextures(TradeFrame)
-  CreateBackdrop(TradeFrame, nil, nil, .75)
-  CreateBackdropShadow(TradeFrame)
-
-  TradeFrame.backdrop:SetPoint("TOPLEFT", 8, -20)
-  TradeFrame.backdrop:SetPoint("BOTTOMRIGHT", -16, 30)
-  TradeFrame:SetHitRectInsets(8,16,20,30)
+  SkinWindow(TradeFrame, 8, 20, 16, 30)
   EnableMovable(TradeFrame)
 
   SkinCloseButton(TradeFrameCloseButton, TradeFrame.backdrop, -6, -6)
@@ -48,11 +42,14 @@ pfUI:RegisterSkin("Trade", function ()
   SkinMoneyInputFrame(TradePlayerInputMoneyFrame)
 
   SkinButton(TradeFrameCancelButton)
-  TradeFrameCancelButton:ClearAllPoints()
-  TradeFrameCancelButton:SetPoint("BOTTOMRIGHT", TradeFrame.backdrop, -10, 10)
   SkinButton(TradeFrameTradeButton)
-  TradeFrameTradeButton:ClearAllPoints()
-  TradeFrameTradeButton:SetPoint("RIGHT", TradeFrameCancelButton, "LEFT", -2*bpad, 0)
+  -- (1.14: Blizzard's own places for the two buttons; the 1.12 ones sat on the third item row)
+  if not pfUI_Compat114 then
+    TradeFrameCancelButton:ClearAllPoints()
+    TradeFrameCancelButton:SetPoint("BOTTOMRIGHT", TradeFrame.backdrop, -10, 10)
+    TradeFrameTradeButton:ClearAllPoints()
+    TradeFrameTradeButton:SetPoint("RIGHT", TradeFrameCancelButton, "LEFT", -2*bpad, 0)
+  end
 
   -- skin highlights
   TradeHighlightPlayerTop:SetColorTexture(0, 0, 0, 0)

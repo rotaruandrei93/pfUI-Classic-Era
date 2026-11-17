@@ -130,13 +130,7 @@ pfUI:RegisterSkin("Mailbox", function ()
       end
   end
 
-  StripTextures(MailFrame, true)
-  CreateBackdrop(MailFrame, nil, nil, .75)
-  CreateBackdropShadow(MailFrame)
-
-  MailFrame.backdrop:SetPoint("TOPLEFT", 12, -12)
-  MailFrame.backdrop:SetPoint("BOTTOMRIGHT", -30, 72)
-  MailFrame:SetHitRectInsets(12,30,12,72)
+  SkinWindow(MailFrame, 12, 12, 30, 72, nil, true)
   EnableMovable(MailFrame)
 
   SkinCloseButton(InboxCloseButton or MailFrameCloseButton, MailFrame.backdrop, -6, -6)
@@ -205,11 +199,7 @@ pfUI:RegisterSkin("Mailbox", function ()
   end
 
   do -- OpenMailFrame
-    StripTextures(OpenMailFrame)
-    CreateBackdrop(OpenMailFrame, nil, nil, .75)
-    OpenMailFrame.backdrop:SetPoint("TOPLEFT", 10, -10)
-    OpenMailFrame.backdrop:SetPoint("BOTTOMRIGHT", -32, 72)
-    OpenMailFrame:SetHitRectInsets(10,32,10,72)
+    SkinWindow(OpenMailFrame, 10, 10, 32, 72)
 
     SkinCloseButton(OpenMailCloseButton or OpenMailFrameCloseButton, OpenMailFrame.backdrop, -6, -6)
 

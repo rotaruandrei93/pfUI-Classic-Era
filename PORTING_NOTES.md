@@ -3,7 +3,43 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 40 (this build)
+## Build 41 (this build)
+
+### New check: layout
+Most reports since build 38 were about looks (text outside boxes, overlapping buttons). The mock now places every frame
+from its anchors as the client does (tools/mkclient.py keeps the XML anchors and setAllPoints; a relative frame named
+or given by relativeKey is looked up when needed), and test/client/layout.lua checks each skinned window while it is
+open: controls and text outside the window's pfUI backdrop, buttons that overlap. Scroll frames clip their contents,
+so what is in them is not checked; a skinned drop down counts as its pfUI box. The same session with every pfUI skin
+off gives Blizzard's own layout as the baseline: only what pfUI changes is reported (tab overlaps always, when pfUI
+skinned the tabs: Blizzard's slanted tab art hides the overlap its boxes show). test/run_all.sh fails on any finding.
+
+### Fixed in build 41
+- **Looking For Group not pfUI styled** (reported): Blizzard sets the window's background art again whenever a tab
+  opens and draws the portrait into its icon; both are blanked for good (shared KillTexture). Its close button has no
+  name on 1.14: new shared helper GetCloseButton finds a window's close button by Blizzard's close art (read from a
+  hidden button made from Blizzard's template). The two tabs no longer overlap (new shared helper LayoutTabRow).
+- Found by the layout check:
+  - **Mailbox, open mail, merchant, trade**: on 1.14 these are ButtonFrameTemplate windows without the transparent
+    margins of 1.12's art; pfUI still cut 58-72 px off their bottom, so the page buttons, "Open All", the money and
+    the expiry times sat outside the background. New shared helper SkinWindow: the 1.14 window skin for those
+    windows, the 1.12 margins for the others.
+  - **Trade**: the Trade / Cancel buttons keep Blizzard's places on 1.14 (pfUI's 1.12 places sat on the third item).
+  - **Battleground score**: the background reaches the honor columns (1.14 has more columns).
+- Mock: SetPoint(point, frame, x, y) (offsets right after the frame), UI scale settings, map art layers.
+
+### Checks in build 41 (offline)
+0 syntax errors; unit tests 237/237; mock session 40/40 checks (new: the LFG close button found and skinned), 0 pfUI
+errors in all six profiles and with every option on, 0 layout findings in 43 skinned windows (885 items placed),
+only the two documented exceptions in the taint scan, 0 protected changes in combat. The layout check estimates text
+widths (half the font size per character) and cannot see textures: it finds placement problems, not every look.
+
+### In-game checklist for build 41
+1. Looking For Group: pfUI background, no portrait, pfUI close button, the two tabs side by side.
+2. Mailbox (inbox and an open mail) and a merchant: everything inside the dark background, page buttons included.
+3. Trade window: Trade / Cancel at Blizzard's places, not over the items. Battleground score: all columns inside.
+
+## Build 40
 
 ### Reported in game and fixed
 - **Map** (build 39's resize): the map area now has the map art's shape (no empty strip on the right); title,

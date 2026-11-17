@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **40**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
+Current build: **41**, based on upstream pfUI commit `05194ea8` (16 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_40.zip`, the newest build, from the `releases/` folder of this repository (older builds
+1. Download `pfUI-1.14-port_41.zip`, the newest build, from the `releases/` folder of this repository (older builds
    are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -42,11 +42,13 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 40: nothing known in pfUI. To be confirmed: a cursor that jumps when clicking to turn the camera
+Still open in build 41: nothing known in pfUI. To be confirmed: a cursor that jumps when clicking to turn the camera
 (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in
 the game.
 
 ## Build history
+- **41**: Looking For Group skinned; mailbox, merchant, trade and battleground score windows fitted to 1.14's
+  window shapes; a new offline layout check finds text and buttons outside windows or overlapping.
 - **40**: map layout, friends status and tabs, AddOn list, colour picker, config list scrolling and search, Share
   without the "blocked" message, skill bars, Who list menu; tests with every option on found and fixed the
   screenshot module, tooltip IDs, item counts and the five second rule bar.
@@ -83,7 +85,8 @@ the game.
 ## Offline checks
 `test/run_all.sh` (needs `lua5.1`, `python3`, `git`) checks the syntax of every file, runs the unit tests, checks
 every API, event and template pfUI uses against the real 1.14.2 lists, and plays a session in a mock 1.14.2 client
-built from Blizzard's 1.14.2 UI source: login, every config page, every window, a fight under combat lockdown. The session also runs with each built-in profile and with every on/off option switched on. It
+built from Blizzard's 1.14.2 UI source: login, every config page, every window, a fight under combat lockdown. The session also runs with each built-in profile and with every on/off option switched on, and checks the layout
+of every skinned window (text or buttons outside the window or overlapping) against Blizzard's own. It
 reports Lua errors, protected frames changed in combat and taint. It cannot show looks or real combat: those are
 checked in the game.
 

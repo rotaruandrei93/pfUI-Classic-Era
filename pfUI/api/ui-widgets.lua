@@ -455,6 +455,83 @@ function pfUI.api.SkinButtonFrame(frame, alpha)
   return frame.backdrop
 end
 
+-- [ LayoutTabRow ]
+-- The skinned tabs of a window in one row below its backdrop, a small gap between them (Blizzard
+-- overlaps its tabs, which its slanted art hides; pfUI's boxes would show it).
+-- 'window'   the window (its .backdrop is used when it has one)
+-- '...'      the tabs, left to right
+function pfUI.api.LayoutTabRow(window, ...)
+  local rawborder, border = GetBorderSize()
+  local bpad = rawborder > 1 and border - GetPerfectPixel() or GetPerfectPixel()
+  local anchor = window.backdrop or window
+  local last
+  for i = 1, select("#", ...) do
+    local tab = select(i, ...)
+    if tab then
+      tab:ClearAllPoints()
+      if last then
+        tab:SetPoint("LEFT", last, "RIGHT", border * 2 + 1, 0)
+      else
+        tab:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", bpad, -(border + (border == 1 and 1 or 2)))
+      end
+      last = tab
+    end
+  end
+end
+
+-- [ GetCloseButton ]
+local closeArt
+local foundClose = setmetatable({}, { __mode = "k" })
+-- A window's close button: its CloseButton key, the one named after it, or (1.14 makes some
+-- without a name, e.g. Looking For Group) the child button with Blizzard's close button art.
+function pfUI.api.GetCloseButton(frame)
+  if not frame then return nil end
+  local name = frame.GetName and frame:GetName()
+  local close = frame.CloseButton or (name and _G[name .. "CloseButton"])
+  if close then return close end
+  -- (remembered: once skinned, the art that identified it is gone)
+  if foundClose[frame] then return foundClose[frame] end
+  -- what the close button art reads as on this client (a path or a file ID): from a hidden
+  -- button pfUI makes once from Blizzard's template
+  if closeArt == nil then
+    local probe = CreateFrame("Button", nil, UIParent, "UIPanelCloseButton")
+    probe:Hide()
+    local tex = probe:GetNormalTexture()
+    closeArt = tex and tex:GetTexture() or false
+  end
+  if not closeArt then return nil end
+  for _, child in ipairs({ frame:GetChildren() }) do
+    if child.GetObjectType and child:GetObjectType() == "Button" and child.GetNormalTexture then
+      local tex = child:GetNormalTexture()
+      if tex and tex.GetTexture and tex:GetTexture() == closeArt then
+        foundClose[frame] = child
+        return child
+      end
+    end
+  end
+end
+
+-- [ Skin Window ]
+-- A Blizzard window's pfUI backdrop. The 1.12 windows' art has transparent margins, so their
+-- backdrop sits 'left', 'top', 'right', 'bottom' px inside the frame (and so does the hit rect).
+-- On 1.14 several windows (Mail, Merchant, Trade, ...) are built on ButtonFrameTemplate, which has
+-- no margins: those get the shared ButtonFrameTemplate skin, the backdrop on the frame itself.
+-- returns the backdrop
+-- ('hide': the 1.12 path hides the art instead of clearing it, see StripTextures)
+function pfUI.api.SkinWindow(frame, left, top, right, bottom, alpha, hide)
+  if not frame then return end
+  if pfUI_Compat114 and (frame.NineSlice or frame.PortraitContainer or frame.Inset or frame.TitleBg) then
+    return pfUI.api.SkinButtonFrame(frame, alpha or .75)
+  end
+  StripTextures(frame, hide)
+  CreateBackdrop(frame, nil, nil, alpha or .75)
+  CreateBackdropShadow(frame)
+  frame.backdrop:SetPoint("TOPLEFT", left, -top)
+  frame.backdrop:SetPoint("BOTTOMRIGHT", -right, bottom)
+  frame:SetHitRectInsets(left, right, top, bottom)
+  return frame.backdrop
+end
+
 -- [ Skin Controls ]
 -- Gives the standard controls inside a panel pfUI's look: check boxes, sliders, drop downs,
 -- panel buttons and scroll bars, found by walking its children. For panels that Blizzard or other

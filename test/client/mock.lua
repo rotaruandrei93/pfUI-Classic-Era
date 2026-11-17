@@ -280,6 +280,8 @@ function impl:SetPoint(point, rel, relPoint, x, y)
   if checkLockdown(self, "SetPoint") then return end
   local d = D(self)
   if type(rel) == "number" then rel, relPoint, x, y = nil, nil, rel, relPoint end
+  -- SetPoint(point, frame, x, y): the relative point is the point itself
+  if type(relPoint) == "number" then relPoint, x, y = nil, relPoint, x end
   if type(rel) == "string" then rel = REAL_G[rel] end
   if rel == self then error("Cannot anchor to itself", 2) end
   if rel == nil and relPoint == nil then rel = d.parent end
@@ -293,12 +295,27 @@ function impl:SetAllPoints(rel)
 end
 function impl:ClearAllPoints() if checkLockdown(self, "ClearAllPoints") then return end D(self).points = {}; D(self).allpoints = nil end
 function impl:GetNumPoints() return #D(self).points end
-function impl:GetPoint(i) local p = D(self).points[i or 1]; if p then return p[1], p[2], p[3], p[4], p[5] end end
+-- an XML anchor's relative frame, kept as a name or a relativeKey path until it exists
+local function resolveRel(rel)
+  if type(rel) == "string" then return REAL_G[rel] end
+  if type(rel) == "table" and rel.key and not D(rel) then
+    local cur = rel.from
+    for part in rel.key:gmatch("[^%.]+") do
+      if not cur then return nil end
+      if part == "$parent" or part == "$Parent" then cur = D(cur) and D(cur).parent
+      else cur = cur[part] end
+    end
+    return cur
+  end
+  return rel
+end
+mock.resolveRel = resolveRel
+function impl:GetPoint(i) local p = D(self).points[i or 1]; if p then return p[1], resolveRel(p[2]), p[3], p[4], p[5] end end
 local function size(o, axis)
   local d = D(o)
   local v = axis == "w" and d.w or d.h
   if (v == 0 or not v) and (d.allpoints or #d.points >= 2) then
-    local rel = d.allpoints or (d.points[1] and d.points[1][2])
+    local rel = d.allpoints or (d.points[1] and resolveRel(d.points[1][2]))
     if rel and rel ~= o and D(rel) then return size(rel, axis) end
   end
   return v or 0
@@ -781,6 +798,25 @@ local function applyNode(o, node, isTemplate)
   end
   if node.w then d.w = node.w end
   if node.h then d.h = node.h end
+  -- XML anchors (for the layout check): relativeTo by name ($parent resolved), relativeKey as a
+  -- path from this frame ("$parent.Inset"); a frame not made yet stays a name, looked up later
+  if node.sap then d.points = { { "TOPLEFT", d.parent, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", d.parent, "BOTTOMRIGHT", 0, 0 } } end
+  if node.an then
+    for _, a in ipairs(node.an) do
+      local point, relTo, relKey, relPoint, x, y = a[1], a[2], a[3], a[4], a[5], a[6]
+      local rel
+      if relKey ~= "" then
+        rel = { key = relKey, from = o }
+      elseif relTo ~= "" then
+        local nm = resolveName(relTo, d.parent or o)
+        rel = REAL_G[nm] or nm
+      else
+        rel = d.parent
+      end
+      for i, p in ipairs(d.points) do if p[1] == point then table.remove(d.points, i) break end end
+      table.insert(d.points, { point, rel, relPoint, x, y })
+    end
+  end
   if node.hid then d.shown = false end
   if node.id then d.id = tonumber(node.id) or 0 end
   if node.text then

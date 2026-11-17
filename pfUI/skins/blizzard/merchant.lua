@@ -17,13 +17,7 @@ pfUI:RegisterSkin("Merchant", function ()
     MerchantRepairAllButton:SetPoint("RIGHT", MerchantBuyBackItemItemButton, "LEFT", -6, 0)
   end
 
-  StripTextures(MerchantFrame)
-  CreateBackdrop(MerchantFrame, nil, nil, .75)
-  CreateBackdropShadow(MerchantFrame)
-
-  MerchantFrame.backdrop:SetPoint("TOPLEFT", 10, -10)
-  MerchantFrame.backdrop:SetPoint("BOTTOMRIGHT", -32, 58)
-  MerchantFrame:SetHitRectInsets(10,32,10,58)
+  SkinWindow(MerchantFrame, 10, 10, 32, 58)
   EnableMovable(MerchantFrame)
 
   SkinCloseButton(MerchantFrameCloseButton, MerchantFrame.backdrop, -6, -6)

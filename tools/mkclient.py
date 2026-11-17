@@ -42,6 +42,29 @@ def parse_size(el):
                 return None, None
     return None, None
 
+def parse_anchors(el):
+    # <Anchors><Anchor point relativeTo relativeKey relativePoint x y>[<Offset>...]</Anchor></Anchors>
+    out = []
+    for c in el:
+        if strip_ns(c.tag) != 'Anchors': continue
+        for a in c:
+            if strip_ns(a.tag) != 'Anchor': continue
+            x, y = a.get('x'), a.get('y')
+            for o in a:
+                if strip_ns(o.tag) == 'Offset':
+                    x, y = o.get('x', x), o.get('y', y)
+                    for d in o:
+                        if strip_ns(d.tag) == 'AbsDimension':
+                            x, y = d.get('x', x), d.get('y', y)
+            try:
+                x = float(x) if x is not None else 0.0
+                y = float(y) if y is not None else 0.0
+            except ValueError:
+                x, y = 0.0, 0.0
+            pt = a.get('point', 'CENTER')
+            out.append((pt, a.get('relativeTo') or '', a.get('relativeKey') or '', a.get('relativePoint') or pt, x, y))
+    return out
+
 def node(el, layer=None, special=None):
     tag = strip_ns(el.tag)
     n = {'t': tag}
@@ -58,6 +81,9 @@ def node(el, layer=None, special=None):
     w, h = parse_size(el)
     if w is not None: n['w'] = w
     if h is not None: n['h'] = h
+    if el.get('setAllPoints') == 'true': n['sap'] = True
+    an = parse_anchors(el)
+    if an: n['an'] = an
     ch, kv, sc, attrs = [], [], [], []
     for c in el:
         ct = strip_ns(c.tag)
@@ -106,7 +132,9 @@ def emit(n, ind=''):
     parts = []
     for k in ('t', 'n', 'pk', 'pa', 'inh', 'mix', 'smix', 'text', 'id', 'lay', 'sp', 'file', 'atlas', 'par'):
         if k in n: parts.append('%s=%s' % (k, lua_str(n[k])))
-    for k in ('v', 'intr', 'hid', 'prot', 'scrollchild'):
+    if 'an' in n:
+        parts.append('an={' + ','.join('{%s,%s,%s,%s,%g,%g}' % (lua_str(a), lua_str(b), lua_str(c), lua_str(d), x, y) for a, b, c, d, x, y in n['an']) + '}')
+    for k in ('v', 'intr', 'hid', 'prot', 'scrollchild', 'sap'):
         if n.get(k): parts.append('%s=true' % k)
     for k in ('w', 'h'):
         if k in n: parts.append('%s=%g' % (k, n[k]))

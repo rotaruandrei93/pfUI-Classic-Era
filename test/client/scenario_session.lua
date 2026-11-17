@@ -42,10 +42,14 @@ local windows = { "CharacterFrame", "SpellBookFrame", "FriendsFrame", "QuestLogF
   "ChatConfigFrame", "InterfaceOptionsFrame", "VideoOptionsFrame", "KeyBindingFrame", "HelpFrame", "StaticPopup1",
   "LFGParentFrame", "PVPFrame", "HonorFrame", "SkillFrame", "ReputationFrame", "PetPaperDollFrame", "AddonList",
   "ContainerFrame1", "StackSplitFrame", "ColorPickerFrame", "OpenMailFrame", "SendMailFrame", "CombatLogQuickButtonFrame_Custom" }
+-- each window is checked for layout while it is open (test/client/layout.lua)
+local layout = dofile("test/client/layout.lua")(mock)
+mock.layout = layout
 for _, name in ipairs(windows) do
   local f = G[name]
   if type(f) == "table" and f.Show then
     step("show " .. name, function() f:Show() end)
+    mock.safecall("layout " .. name, layout.CheckWindow, f, name)
     step("hide " .. name, function() f:Hide() end)
   end
 end
@@ -312,6 +316,11 @@ do
   end
 end
 
+-- Looking For Group: the close button has no name on 1.14; pfUI finds and skins it
+do
+  local close = G.LFGParentFrame and G.pfUI.api.GetCloseButton(G.LFGParentFrame)
+  check(close and rawget(close, "texture"), "lfg: the unnamed close button is found and skinned")
+end
 -- (after the session: the windows have laid themselves out by then)
 -- the alarm clock's small drop downs: the number sits left of the arrow
 do

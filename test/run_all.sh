@@ -39,17 +39,22 @@ if [ ! -d "$CACHE/res/.git" ]; then
 fi
 mkdir -p "$CACHE/gen" Interface/AddOns
 ln -sfn ../../pfUI Interface/AddOns/pfUI
-[ -f "$CACHE/gen/ui.lua" ] || python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/ui.lua"
+[ -f "$CACHE/gen/ui.lua" ] && [ "$CACHE/gen/ui.lua" -nt tools/mkclient.py ] || python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/ui.lua"
 python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/pfui.lua" pfUI/pfUI.toc >/dev/null
 
 echo "== mock 1.14.2 client: login, config pages, every window, a fight, chat"
-(ulimit -v 4000000; DUMP_NAMES="$CACHE/names.txt" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+# the layout check's baseline: the same windows with every pfUI skin off (Blizzard's own layout);
+# the session below reports only the layout findings pfUI adds
+(ulimit -v 4000000; SKINS_OFF=1 LAYOUT_DUMP="$CACHE/layout_base.txt" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+  > "$CACHE/skins_off.txt" 2>&1
+(ulimit -v 4000000; LAYOUT_BASELINE="$CACHE/layout_base.txt" DUMP_NAMES="$CACHE/names.txt" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
   > "$CACHE/session.txt" 2>&1
 grep "^== " "$CACHE/session.txt" | grep -v "^== new fields" | sed 's/^/   /'
 grep -q "^== scenario checks: [0-9]* passed, 0 failed" "$CACHE/session.txt" || fail=1
 grep -q "^== pfUI errors: 0 distinct" "$CACHE/session.txt" || fail=1
 grep -q "^== protected frame changes during combat from pfUI: 0" "$CACHE/session.txt" || fail=1
 grep -q "not allowed: 0$" "$CACHE/session.txt" || fail=1
+grep -q "^== layout findings in skinned windows: 0 " "$CACHE/session.txt" || fail=1
 echo "   (full report: $CACHE/session.txt)"
 
 # the same session with each of pfUI's built-in profiles (a profile turns on modules and options

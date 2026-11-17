@@ -7,7 +7,8 @@ pfUI:RegisterSkin("Battlefield Score", function ()
   CreateBackdropShadow(WorldStateScoreFrame)
 
   WorldStateScoreFrame.backdrop:SetPoint("TOPLEFT", 10, -14)
-  WorldStateScoreFrame.backdrop:SetPoint("BOTTOMRIGHT", -112, 68)
+  -- (1.14's score table has more columns, reaching almost to the frame's right edge)
+  WorldStateScoreFrame.backdrop:SetPoint("BOTTOMRIGHT", pfUI_Compat114 and -4 or -112, 68)
   WorldStateScoreFrame:SetHitRectInsets(10,112,14,68)
 
   SkinCloseButton(WorldStateScoreFrameCloseButton, WorldStateScoreFrame.backdrop, -6, -6)
