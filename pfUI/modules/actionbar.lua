@@ -911,6 +911,8 @@ pfUI:RegisterModule("actionbar", function ()
     if C.bars.pagemasterctrl == "1" then s = s .. "[mod:ctrl] 5; " end
     if C.bars.pagemasteralt == "1" then s = s .. "[mod:alt] 3; " end
     if class == "DRUID" and C.bars.druidstealth == "1" then s = s .. "[bonusbar:1,stealth] 8; " end
+    -- Shadowform is the priest's only stance on Classic
+    if class == "PRIEST" and C.bars.priestshadow == "1" then s = s .. "[stance:1] 8; " end
     s = s .. "[bar:2] 2; [bar:3] 3; [bar:4] 4; [bar:5] 5; [bar:6] 6; "
     s = s .. "[bonusbar:1] 7; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10; 1"
     return s
@@ -962,9 +964,13 @@ pfUI:RegisterModule("actionbar", function ()
       bar.pager:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
       bar.pager:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
       bar.pager:SetScript("OnEvent", pfScript("OnEvent", function()
-        for i=1, 10 do -- reload pageable bars
-          local pageable = C.bars["bar"..i] and C.bars["bar"..i].pageable == "1" and true or nil
-          _G.VIEWABLE_ACTION_BAR_PAGES[i] = pageable
+        -- (1.12: which pages the page keys step through. On 1.14 that table is read by the page
+        -- key bindings in secure code: writing it would get them blocked, so every page stays viewable)
+        if not pfUI_Compat114 then
+          for i=1, 10 do -- reload pageable bars
+            local pageable = C.bars["bar"..i] and C.bars["bar"..i].pageable == "1" and true or nil
+            _G.VIEWABLE_ACTION_BAR_PAGES[i] = pageable
+          end
         end
 
         local active = GetActiveBar()
@@ -978,7 +984,9 @@ pfUI:RegisterModule("actionbar", function ()
   end
 
   local function SwitchBar(bar)
-    -- not possible from addon code in combat; the secure pager covers the modifiers there
+    -- 1.14: ChangeActionBarPage is Blizzard-only; the secure pager's conditions (stance, stealth,
+    -- modifiers) switch the page there, in and out of combat
+    if pfUI_Compat114 then return end
     if InCombatLockdown() then return end
     if _G.CURRENT_ACTIONBAR_PAGE ~= bar then
       _G.CURRENT_ACTIONBAR_PAGE = bar

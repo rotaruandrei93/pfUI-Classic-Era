@@ -1,5 +1,8 @@
 pfUI:RegisterModule("hunterbar", function ()
   if UnitClassBase("player") ~= "HUNTER" or C.bars.hunterbar == "0" then return end
+  -- 1.14: an action bar page can only change in combat through a secure state driver, and state
+  -- drivers have no range condition (ChangeActionBarPage from addon code is Blizzard-only)
+  if pfUI_Compat114 then return end
 
   -- The bar follows the target's range: page 2 (ranged) once the target is
   -- out of melee range and in shot range, page 1 (melee) once it is in melee

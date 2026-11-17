@@ -1426,7 +1426,8 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Checkbox(T["Switch Pages On Ctrl Key Press"], C.bars, "pagemasterctrl", U["bars"])
     p:Checkbox(T["Switch Pages On Druid Stealth"], C.bars, "druidstealth", U["bars"])
     p:Checkbox(T["Switch Pages On Priest Shadowform"], C.bars, "priestshadow", U["bars"])
-    p:Checkbox(T["Range Based Hunter Paging"], C.bars, "hunterbar")
+    -- (not possible on 1.14: no secure range condition for paging)
+    if not pfUI_Compat114 then p:Checkbox(T["Range Based Hunter Paging"], C.bars, "hunterbar") end
   end)
 
   gui:AddPage("actionbar.gryphons", T["Actionbar"], T["Gryphons"], function(p)
@@ -1486,7 +1487,8 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
 
       if id ~= 11 and id ~= 12 then
         p:Dropdown(T["Buttons"], C.bars["bar"..id], "buttons", D.actionbarbuttons, U["bars"])
-        if id ~= 1 then
+        -- (1.12 only: on 1.14 every page stays viewable, see actionbar.lua EnablePaging)
+        if id ~= 1 and not pfUI_Compat114 then
           p:Checkbox(T["Pageable"], C.bars["bar"..id], "pageable", U["bars"])
         end
       end
