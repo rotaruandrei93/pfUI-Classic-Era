@@ -107,6 +107,19 @@ pfUI:RegisterModule("bags", function ()
   BankFrame:SetAlpha(0)
 
   pfUI.bag = CreateFrame("Frame", "pfUIBag")
+
+  -- ClassicAPI's sorter where the client has one; 1.14 has none: pfUI's own (libs/libbagsort.lua)
+  -- moves the items, a step per BAG_UPDATE_DELAYED
+  local BANK_BAGS = { -1 }
+  for i = 1, (NUM_BANKBAGSLOTS or 6) do table.insert(BANK_BAGS, (NUM_BAG_SLOTS or 4) + i) end
+  pfUI.bag.SortBags = function()
+    if C_Container.SortBags then return C_Container.SortBags() end
+    if libbagsort then libbagsort:Sort({ 0, 1, 2, 3, 4 }) end
+  end
+  pfUI.bag.SortBankBags = function()
+    if C_Container.SortBankBags then return C_Container.SortBankBags() end
+    if libbagsort then libbagsort:Sort(BANK_BAGS) end
+  end
   pfUI.bag:RegisterEvent("PLAYER_ENTERING_WORLD")
   pfUI.bag:RegisterEvent("BAG_UPDATE")
   pfUI.bag:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
@@ -396,7 +409,7 @@ pfUI:RegisterModule("bags", function ()
         chat:Hide()
       end
       if C.appearance.bags.autoSortOnOpen == "1" then
-        C_Container.SortBags()
+        pfUI.bag.SortBags()
       end
       pfUI.bag:CreateBags(object)
       PlaySound("INTERFACESOUND_BACKPACKOPEN")
@@ -1061,7 +1074,7 @@ pfUI:RegisterModule("bags", function ()
         end))
 
         frame.sort:SetScript("OnClick", pfScript("OnClick", function()
-          C_Container.SortBags()
+          pfUI.bag.SortBags()
         end))
       end
 
@@ -1228,7 +1241,7 @@ pfUI:RegisterModule("bags", function ()
         end))
 
         frame.sort:SetScript("OnClick", pfScript("OnClick", function()
-          C_Container.SortBankBags()
+          pfUI.bag.SortBankBags()
         end))
       end
     end

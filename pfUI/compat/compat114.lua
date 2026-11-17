@@ -639,8 +639,7 @@ if type(_G.C_Container) == "table" then
     C.PickupContainerItem(db, ds)
   end)
   fill(C, "SwapItems", function(sb, ss, db, ds) return C.MoveItem(sb, ss, db, ds) end)
-  -- no native sorter: pfUI's own libbagsort drives MoveItem; this stays a no-op
-  fill(C, "SortBags", function() end)
+  -- (no SortBags stub: 1.14 has no native sorter, bags.lua sorts with libs/libbagsort.lua then)
 end
 
 -- ---- C_Item -----------------------------------------------------------------
