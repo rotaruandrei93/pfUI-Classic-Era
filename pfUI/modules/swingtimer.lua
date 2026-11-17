@@ -525,7 +525,7 @@ pfUI:RegisterModule("swingtimer", function ()
   -- 1.14 has no swing clock (PLAYER_SWING is Nampower's): the combat log names every white hit
   -- and miss (with its hand) and the abilities that replace a swing. Classic's combat log gives
   -- spells by name (their IDs are 0), so the on-next-swing ones and Auto Shot / Shoot match by name.
-  -- Not covered: parry haste and the swing pause while casting.
+  -- Parry haste is applied too; not covered: the swing pause while casting.
   if pfUI_Compat114 and CombatLogGetCurrentEventInfo then
     local RANGED_NAMES = {}
     for _, id in ipairs({ 75, 5019 }) do -- Auto Shot, Shoot (wands)
@@ -536,8 +536,21 @@ pfUI:RegisterModule("swingtimer", function ()
     local clog = CreateFrame("Frame")
     clog:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
     clog:SetScript("OnEvent", pfScript("OnEvent", function()
-      local _, sub, _, sourceGUID, _, _, _, _, _, _, _, a12, a13, _, _, _, _, _, _, _, a21 = CombatLogGetCurrentEventInfo()
+      local _, sub, _, sourceGUID, _, _, _, destGUID, _, _, _, a12, a13, _, a15, _, _, _, _, _, a21 = CombatLogGetCurrentEventInfo()
       playerGUID = playerGUID or UnitGUID("player")
+      -- parry haste: a parry of yours brings your next main hand swing 40% of its speed closer,
+      -- but leaves at least 20% of it
+      if destGUID == playerGUID and sourceGUID ~= playerGUID and mainhand.active then
+        local missType = (sub == "SWING_MISSED" and a12) or (sub == "SPELL_MISSED" and a15) or nil
+        if missType == "PARRY" then
+          local speed = S.mhSpeed or 0
+          local left = mainhand.swing:GetRemainingDuration() or 0
+          if speed > 0 and left > speed * .2 then
+            StartMH(math.max(left - speed * .4, speed * .2))
+          end
+        end
+        return
+      end
       if sourceGUID ~= playerGUID then return end
       if sub == "SWING_DAMAGE" then
         if a21 then StartOH(S.ohSpeed) else StartMH(S.mhSpeed) end
@@ -549,6 +562,34 @@ pfUI:RegisterModule("swingtimer", function ()
         UpdateColors()
       elseif sub == "SPELL_CAST_SUCCEEDED" and RANGED_NAMES[a13] then
         StartRanged(S.raSpeed)
+      end
+    end))
+  end
+
+  -- 1.14: no swing range events either; the bars' out-of-range colour polls the range of the
+  -- general Attack ability (every class has it) and of the first ranged attack the player knows
+  if pfUI_Compat114 and IsSpellInRange then
+    local ATTACK = GetSpellInfo(6603)
+    local function RangedName()
+      for _, id in ipairs({ 75, 5019, 2764, 3018 }) do -- Auto Shot, Shoot (wand), Throw, Shoot (bow / gun)
+        local name = GetSpellInfo(id)
+        if name and GetSpellInfo(name) then return name end
+      end
+    end
+    local poll, elapsedTotal = CreateFrame("Frame"), 0
+    poll:SetScript("OnUpdate", pfScript("OnUpdate", function(_, elapsed)
+      elapsedTotal = elapsedTotal + (elapsed or 0)
+      if elapsedTotal < .2 then return end
+      elapsedTotal = 0
+      local melee, ranged
+      if UnitExists("target") and UnitCanAttack("player", "target") then
+        melee = ATTACK and IsSpellInRange(ATTACK, "target") == 0 or nil
+        local name = RangedName()
+        ranged = name and IsSpellInRange(name, "target") == 0 or nil
+      end
+      if S.outOfRange[MAINHAND] ~= melee or S.outOfRange[RANGED] ~= ranged then
+        S.outOfRange[MAINHAND], S.outOfRange[OFFHAND], S.outOfRange[RANGED] = melee, melee, ranged
+        UpdateColors()
       end
     end))
   end

@@ -158,6 +158,12 @@ do
     G.UnitAttackSpeed = function() return 2.6, 0 end
     mock.safecall("swing", mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
     check(api.IsMHActive(), "swing timer: a white hit starts the main hand bar")
+    local before = api.GetMHTimer()
+    ev = { 1001, "SWING_MISSED", false, "Creature-1", "Wolf", 0, 0, mock.state.player.guid, "Tester", 0, 0, "PARRY", false }
+    G.CombatLogGetCurrentEventInfo = function() return unpack(ev, 1, 21) end
+    mock.safecall("parry", mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
+    local after = api.GetMHTimer()
+    check(after < before - 1, ("swing timer: a parry brings the next swing closer (%.2f -> %.2f)"):format(before, after))
   else
     check(false, "swing timer: module loaded")
   end
