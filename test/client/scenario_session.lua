@@ -129,7 +129,7 @@ end
 -- ---------------------------------------------------------------- 1.14 option windows styled
 do
   local okay = G.InterfaceOptionsFrameOkay
-  check(okay and okay.backdrop ~= nil, "options: the Interface options buttons have pfUI's backdrop")
+  check(okay and (okay.backdrop or okay.backdropInfo) ~= nil, "options: the Interface options buttons have pfUI's backdrop")
   local styled = 0
   local function walk(f, d)
     if d > 6 then return end
