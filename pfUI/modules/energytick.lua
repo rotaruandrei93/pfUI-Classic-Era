@@ -33,7 +33,9 @@ local function auraAmount(spellID)
   local amount = amountCache[spellID]
   if amount then return amount end
   amount = 0
-  local effects = C_Spell.GetSpellEffectInfo(spellID) -- nil for an id with no record
+  -- nil for an id with no record; 1.14 has no spell effect data (ClassicAPI's), and no Classic Era
+  -- aura changes the energy tick, so nothing is counted there
+  local effects = C_Spell.GetSpellEffectInfo and C_Spell.GetSpellEffectInfo(spellID)
   if effects then
     for i = 1, 3 do
       local fx = effects[i]

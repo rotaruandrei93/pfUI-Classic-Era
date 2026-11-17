@@ -1674,3 +1674,38 @@ function pfUI.api.Reapply(obj, method, fn)
     if not ok then geterrorhandler()(err) end
   end)
 end
+
+-- [ AddUnitMenuButtons ]
+-- 1.14: adds pfUI's entries to Blizzard's unit menus (right click on a unit frame, a chat name,
+-- a party or raid member) after Blizzard built them, through a hook on UnitPopup_ShowMenu.
+-- Blizzard's menu tables (UnitPopupMenus / UnitPopupButtons) stay untouched: editing them taints
+-- every menu built from them, and their "Target" entry then gets blocked.
+-- 'menus'      [table]         { [which] = true } of the menus to add to ("SELF", "PARTY", ...)
+-- 'entries'    [table]         list of { text = ..., func = function(dropdown, which, unit, name),
+--                              shown = function(dropdown, which, unit, name) (optional) }
+local unitMenuEntries
+function pfUI.api.AddUnitMenuButtons(menus, entries)
+  if not unitMenuEntries then
+    unitMenuEntries = {}
+    hooksecurefunc("UnitPopup_ShowMenu", function(dropdown, which, unit, name)
+      if (UIDROPDOWNMENU_MENU_LEVEL or 1) ~= 1 then return end
+      unit = unit or (dropdown and dropdown.unit)
+      name = name or (dropdown and dropdown.name)
+      local header
+      for _, set in ipairs(unitMenuEntries) do
+        if set.menus[which] then
+          for _, entry in ipairs(set.entries) do
+            if not entry.shown or entry.shown(dropdown, which, unit, name) then
+              local info = UIDropDownMenu_CreateInfo()
+              info.text = entry.text
+              info.notCheckable = true
+              info.func = function() entry.func(dropdown, which, unit, name) end
+              UIDropDownMenu_AddButton(info)
+            end
+          end
+        end
+      end
+    end)
+  end
+  table.insert(unitMenuEntries, { menus = menus, entries = entries })
+end

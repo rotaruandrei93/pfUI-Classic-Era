@@ -286,7 +286,26 @@ pfUI:RegisterModule("loot", function ()
     end
   end
 
-  if C.loot.advancedloot == "1" then
+  if C.loot.advancedloot == "1" and pfUI_Compat114 then
+    -- 1.14: added after Blizzard builds the menu (AddUnitMenuButtons), Blizzard's tables untouched
+    local function MayAssign(_, _, unit, name)
+      local method, lootmasterID = GetLootMethod()
+      if not ((method == "master" and lootmasterID == 0) or UnitIsGroupLeader("player")) then return end
+      if unit and UnitIsPlayer(unit) and not (UnitInRaid(unit) or (UnitInParty(unit) and UnitExists("party1"))) then return end
+      return name and true
+    end
+    local entries = {}
+    for _, button in ipairs({ "PF_DISENCHANTLOOTER", "PF_BANKLOOTER" }) do
+      local data = pfUI.loot.unitbuttons[button]
+      if data then
+        table.insert(entries, { text = data[1], shown = MayAssign, func = function(_, _, _, name)
+          -- pfUI.loot.bankLooter / disenchantLooter = name
+          pfUI.loot[data[2]] = name
+        end })
+      end
+    end
+    AddUnitMenuButtons({ SELF = true, PARTY = true, PLAYER = true, RAID = true, RAID_PLAYER = true }, entries)
+  elseif C.loot.advancedloot == "1" then
     for button, data in pairs(pfUI.loot.unitbuttons) do
       UnitPopupButtons[button] = { text = data[1], dist = 0}
     end
@@ -322,7 +341,7 @@ pfUI:RegisterModule("loot", function ()
         end
       end
     end)
-  else
+  elseif not pfUI_Compat114 then
     pfUI.loot:RemoveMasterlootMenus()
   end
 

@@ -122,6 +122,8 @@ pfUI:RegisterModule("player", function ()
   end)
 
   -- Replace default's RESET_INSTANCES button with an always working one
+  -- (1.12 only: 1.14's own entry works, and editing UnitPopupMenus would taint the menus)
+  if not pfUI_Compat114 then
   UnitPopupButtons["RESET_INSTANCES_FIX"] = { text = RESET_INSTANCES, dist = 0 }
   for id, text in pairs(UnitPopupMenus["SELF"]) do
     if text == "RESET_INSTANCES" then
@@ -135,4 +137,5 @@ pfUI:RegisterModule("player", function ()
       StaticPopup_Show("CONFIRM_RESET_INSTANCES")
     end
   end)
+  end
 end)

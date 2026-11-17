@@ -24,6 +24,40 @@ pfUI:RegisterModule("gm", function ()
     },
   }
 
+  local function Run(label, name)
+    local data = pfUI.gm_server[C.gm.server][label]
+    if not data then return end
+    local command = data[1]
+    if name then
+      command = string.gsub(command, "#PLAYER", name)
+      command = string.gsub(command, CHAT_FLAG_GM, "")
+    end
+    SendChatMessage(command)
+  end
+
+  if pfUI_Compat114 then
+    -- 1.14: the entries are added after Blizzard builds each menu (AddUnitMenuButtons); Blizzard's
+    -- UnitPopupMenus stay untouched (editing them taints the chat name menu's "Target")
+    local lists = {
+      FRIEND = { "GM_PLAYERINFO", "GM_GO", "GM_APPEAR", "GM_SUMMON", "GM_RECALL", "GM_MUTE", "GM_UNMUTE", "GM_KICK" },
+      SELF = { "GM_FLY", "GM_SPEED_BOOST", "GM_SPEED_MAX", "GM_SPEED_RESET", "GM_RECALL", "GM_TICKET_LIST" },
+      PLAYER = { "GM_PLAYERINFO", "GM_POSSES", "GM_RECALL", "GM_FREEZE", "GM_UNFREEZE", "GM_MUTE", "GM_UNMUTE", "GM_KICK" },
+      PARTY = { "GM_PLAYERINFO", "GM_GO", "GM_APPEAR", "GM_SUMMON", "GM_RECALL", "GM_MUTE", "GM_UNMUTE", "GM_KICK" },
+      RAID = { "GM_PLAYERINFO", "GM_GO", "GM_APPEAR", "GM_SUMMON", "GM_RECALL", "GM_MUTE", "GM_UNMUTE", "GM_KICK" },
+    }
+    for which, labels in pairs(lists) do
+      local entries = {}
+      for _, label in ipairs(labels) do
+        local data = pfUI.gm_server[C.gm.server][label]
+        if data then
+          table.insert(entries, { text = "|cffaaccff" .. data[2], func = function(_, _, _, name) Run(label, name) end })
+        end
+      end
+      AddUnitMenuButtons({ [which] = true }, entries)
+    end
+    return
+  end
+
   UnitPopupButtons["GM_HEADER"] = { text = TEXT("\n"), dist = 0 }
   for label, data in pairs(pfUI.gm_server[C.gm.server]) do
     local displayname = data[2]

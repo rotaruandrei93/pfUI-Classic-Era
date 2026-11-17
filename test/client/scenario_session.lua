@@ -126,6 +126,20 @@ do
   check(table.concat(seen, ",") == "PLAYER_AURAS_CHANGED:player", "events: PLAYER_AURAS_CHANGED only for the player (" .. table.concat(seen, ",") .. ")")
 end
 
+-- ---------------------------------------------------------------- Blizzard's unit menus stay untouched
+do
+  local found = {}
+  for which, list in pairs(G.UnitPopupMenus or {}) do
+    for _, entry in ipairs(list) do
+      if type(entry) == "string" and (entry:find("^PF_") or entry:find("^GM_") or entry == "RESET_INSTANCES_FIX"
+        or entry == "IGNORE_PLAYER" or entry == "PFUI_FRIEND_NOTE") then
+        table.insert(found, which .. ":" .. entry)
+      end
+    end
+  end
+  check(#found == 0, "unit menus: no pfUI entries in Blizzard's UnitPopupMenus (" .. table.concat(found, ",") .. ")")
+end
+
 -- ---------------------------------------------------------------- an edit box per chat window
 do
   local box = G.ChatFrame2EditBox
