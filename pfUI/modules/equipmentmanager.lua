@@ -1294,7 +1294,7 @@ pfUI:RegisterModule("equipmentmanager", function()
   -- health or mana to regenerate, so it comes off as soon as you're full.
   local function IsDining()
     local healthFull = UnitHealth("player") >= UnitHealthMax("player")
-    local manaFull = UnitPowerType("player") ~= 0 or UnitMana("player") >= UnitManaMax("player")
+    local manaFull = UnitPowerType("player") ~= 0 or UnitPower("player", 0) >= UnitPowerMax("player", 0)
     if healthFull and manaFull then return false end
     for _, name in ipairs(DINING_AURAS) do
       if C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL") then return true end

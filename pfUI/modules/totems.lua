@@ -1,4 +1,8 @@
 pfUI:RegisterModule("totems", function ()
+  -- 1.14: casting is Blizzard-only, so the buttons that cast are secure action buttons
+  -- (their spells are attributes, set out of combat) and the flyout opens from secure snippets
+  local SECURE = pfUI_Compat114 and true or false
+
   -- the bar order of the elements (a TBC client constant; 1.14.2 has none)
   local SHAMAN_TOTEM_PRIORITIES = _G.SHAMAN_TOTEM_PRIORITIES or
     { EARTH_TOTEM_SLOT, FIRE_TOTEM_SLOT, WATER_TOTEM_SLOT, AIR_TOTEM_SLOT }
@@ -577,10 +581,6 @@ pfUI:RegisterModule("totems", function ()
 
   -- An icon button with its key text above the cooldown. Hoverbind binds keys
   -- to its 'bindcommand'.
-  -- 1.14: casting is Blizzard-only, so the buttons that cast are secure action buttons
-  -- (their spells are attributes, set out of combat) and the flyout opens from secure snippets
-  local SECURE = pfUI_Compat114 and true or false
-
   local function CreateIconButton(name, parent, bindcommand, template)
     local button = CreateFrame("Button", name, parent, SECURE and template or nil)
     CreateBackdrop(button, nil, true)

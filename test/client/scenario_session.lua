@@ -105,6 +105,17 @@ if cf and cf.AddMessage then
   check(out:find("You have been afk", 1, true), "chat: system line unchanged (" .. out .. ")")
 end
 
+-- ---------------------------------------------------------------- legacy event names on pfUI frames
+do
+  local f = G.pfUI_Compat114.CreateFrame("Frame")
+  local seen = {}
+  f:SetScript("OnEvent", function() table.insert(seen, G.event .. ":" .. tostring(G.arg1)) end)
+  f:RegisterEvent("PLAYER_AURAS_CHANGED")
+  mock.FireEvent("UNIT_AURA", "target")
+  mock.FireEvent("UNIT_AURA", "player")
+  check(table.concat(seen, ",") == "PLAYER_AURAS_CHANGED:player", "events: PLAYER_AURAS_CHANGED only for the player (" .. table.concat(seen, ",") .. ")")
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

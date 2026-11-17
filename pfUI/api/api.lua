@@ -1597,7 +1597,7 @@ function pfUI.api.AfterCombat(key, fn)
   if not combatframe then
     combatframe = CreateFrame("Frame")
     combatframe:RegisterEvent("PLAYER_REGEN_ENABLED")
-    combatframe:SetScript("OnEvent", function()
+    combatframe:SetScript("OnEvent", pfScript("OnEvent", function()
       local order = combatorder
       combatorder = {}
       for _, k in ipairs(order) do
@@ -1605,7 +1605,7 @@ function pfUI.api.AfterCombat(key, fn)
         combatwork[k] = nil
         if work then work() end
       end
-    end)
+    end))
   end
 end
 

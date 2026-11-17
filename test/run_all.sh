@@ -1,0 +1,58 @@
+#!/bin/bash
+# Runs every offline check: Lua 5.1 syntax of all files, the unit tests, the 1.14.2 API check
+# and the mock client session. Needs lua5.1/luac5.1, python3 and git (first run downloads the
+# reference sources, about 20 MB, into test/.cache).
+#
+#   test/run_all.sh            everything
+#   test/run_all.sh quick      syntax + unit tests only
+set -u
+cd "$(dirname "$0")/.."
+ROOT=$(pwd)
+CACHE=${PFUI_TEST_CACHE:-$ROOT/test/.cache}
+UI_TAG=1.14.2                                   # Gethe/wow-ui-source tag (build 42214)
+RES_COMMIT=938a761                               # Ketho/BlizzardInterfaceResources "1.14.2 (42214)"
+fail=0
+
+echo "== syntax (luac5.1 -p)"
+bad=0
+while IFS= read -r f; do luac5.1 -p "$f" || bad=$((bad + 1)); done < <(find pfUI test tools -name '*.lua' -not -path '*/.cache/*')
+echo "   $bad file(s) with syntax errors"; [ $bad -eq 0 ] || fail=1
+
+echo "== unit tests"
+for t in test/test_*.lua; do
+  out=$(lua5.1 "$t" 2>&1 | tail -1); echo "   $(basename "$t"): $out"
+  case "$out" in *", 0 failed"*) ;; *) fail=1 ;; esac
+done
+python3 tools/wrapscripts.py --check $(find pfUI -name '*.lua' -not -path 'pfUI/compat/*' -not -path 'pfUI/env/*') \
+  && echo "   every SetScript/HookScript handler goes through pfScript" || fail=1
+
+[ "${1:-}" = "quick" ] && exit $fail
+
+mkdir -p "$CACHE"
+if [ ! -d "$CACHE/ui/.git" ]; then
+  git init -q "$CACHE/ui" && git -C "$CACHE/ui" fetch -q --depth 1 https://github.com/Gethe/wow-ui-source.git tag "$UI_TAG" \
+    && git -C "$CACHE/ui" checkout -q FETCH_HEAD
+fi
+if [ ! -d "$CACHE/res/.git" ]; then
+  git init -q "$CACHE/res" && git -C "$CACHE/res" fetch -q --shallow-since=2022-02-01 https://github.com/Ketho/BlizzardInterfaceResources.git tag 1.14.3 \
+    && git -C "$CACHE/res" checkout -q "$RES_COMMIT"
+fi
+mkdir -p "$CACHE/gen" Interface/AddOns
+ln -sfn ../../pfUI Interface/AddOns/pfUI
+[ -f "$CACHE/gen/ui.lua" ] || python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/ui.lua"
+python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/pfui.lua" pfUI/pfUI.toc >/dev/null
+
+echo "== mock 1.14.2 client: login, config pages, every window, a fight, chat"
+(ulimit -v 4000000; DUMP_NAMES="$CACHE/names.txt" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+  > "$CACHE/session.txt" 2>&1
+grep "^== " "$CACHE/session.txt" | grep -v "^== taint" | sed 's/^/   /'
+grep -q "^== scenario checks: [0-9]* passed, 0 failed" "$CACHE/session.txt" || fail=1
+grep -q "^== pfUI errors: 0 distinct" "$CACHE/session.txt" || fail=1
+grep -q "^== protected frame changes during combat from pfUI: 0" "$CACHE/session.txt" || fail=1
+echo "   (full report: $CACHE/session.txt)"
+
+echo "== API check against 1.14.2"
+NAMES="$CACHE/names.txt" python3 tools/apicheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/apicheck.txt" 2>&1
+grep "^==" "$CACHE/apicheck.txt" | sed 's/^/   /'
+echo "   (full list: $CACHE/apicheck.txt)"
+exit $fail

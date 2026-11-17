@@ -1218,8 +1218,11 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
 
       if c == "player" then
         p:Header(T["Player SP/Haste Display"])
-        p:Checkbox(T["Haste Display"], C.unitframes[c], "display_haste")
-        p:Color(T["Haste Display Color"], C.unitframes[c], "display_haste_color")
+        -- (no spell haste value on 1.14)
+        if UnitSpellHaste then
+          p:Checkbox(T["Haste Display"], C.unitframes[c], "display_haste")
+          p:Color(T["Haste Display Color"], C.unitframes[c], "display_haste_color")
+        end
         p:Checkbox(T["Display Spell Power"], C.unitframes[c], "display_spellpower")
         p:Checkbox(T["Use Custom Spell Power Color (unchecked = biggest school color)"], C.unitframes[c], "display_sp_color_override")
         p:Color(T["Spell Power Color"], C.unitframes[c], "display_sp_color")

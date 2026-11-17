@@ -119,9 +119,11 @@ if not _G.pfUI_Compat114_NoScriptShim then
       local alias = compat.eventAlias
       local set = alias and compat.legacyEvents and compat.legacyEvents[self]
       if set and not alias[ev] then
-        local hit
+        local hit, stands
         for legacy in pairs(set) do
-          if alias[legacy] == ev then
+          local unit = compat.eventAliasUnit and compat.eventAliasUnit[legacy]
+          if alias[legacy] == ev then stands = true end
+          if alias[legacy] == ev and (not unit or (...) == unit) then
             hit = true
             if legacy == "UNIT_AURA_DELTA" then
               -- ClassicAPI passes a change list as second argument; 1.14.2 has none: "everything changed"
@@ -132,7 +134,8 @@ if not _G.pfUI_Compat114_NoScriptShim then
           end
         end
         -- the frame only asked for the legacy names: it has no handler for the real one
-        if hit then
+        -- (also when the real event was for another unit than the legacy name stands for)
+        if hit or stands then
           local real = compat.realRoster and compat.realRoster[self]
           if not (type(real) == "table" and real[ev]) then return end
         end

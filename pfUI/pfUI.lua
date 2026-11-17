@@ -89,7 +89,7 @@ pfUI.media = setmetatable({}, { __index = function(tab,key)
   return value
 end})
 
-pfUI.client = INTERFACE_VERSION
+pfUI.client = INTERFACE_VERSION or select(4, GetBuildInfo())
 
 -- setup pfUI namespace
 setmetatable(pfUI.env, {__index = getfenv(0)})

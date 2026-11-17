@@ -770,7 +770,45 @@ pfUI:RegisterModule("actionbar", function ()
     if button:IsVisible() then ButtonUsableUpdate(button) end
   end
 
+  -- 1.14 has neither ACTION_RANGE_CHECK_UPDATE nor ACTION_USABLE_CHANGED (ClassicAPI): range is
+  -- polled for the shown buttons that watch a slot (Blizzard's own buttons poll too), and every
+  -- ACTIONBAR_UPDATE_USABLE re-reads usability.
+  local function ForShownActionButtons(fn)
+    for i = 1, 10 do
+      local bar = bars[i]
+      if bar and bar:IsVisible() then
+        for j = 1, (bar.count or 12) do
+          local button = bar[j]
+          if button and button:IsVisible() then fn(button) end
+        end
+      end
+    end
+  end
+
+  if pfUI_Compat114 then
+    local rangepoll = CreateFrame("Frame", nil, UIParent)
+    local elapsedTotal = 0
+    rangepoll:SetScript("OnUpdate", pfScript("OnUpdate", function(_, elapsed)
+      elapsedTotal = elapsedTotal + (elapsed or 0)
+      if elapsedTotal < .2 then return end
+      elapsedTotal = 0
+      if C.bars.glowrange ~= "1" then return end
+      ForShownActionButtons(function(button)
+        if not button.rangeslot then return end
+        local outofrange = IsActionInRange(button.rangeslot) == false or nil
+        if button.outofrange ~= outofrange then
+          button.outofrange = outofrange
+          ButtonUsableUpdate(button)
+        end
+      end)
+    end))
+  end
+
   local function BarsEvent()
+    if pfUI_Compat114 and event == "ACTIONBAR_UPDATE_USABLE" then
+      ForShownActionButtons(ButtonUsableUpdate)
+    end
+
     -- slot, isInRange, checksRange of a slot a button watches
     if event == "ACTION_RANGE_CHECK_UPDATE" then
       ForSlotButtons(arg1, ButtonRangeEvent, arg3 and not arg2 or nil)
@@ -852,10 +890,14 @@ pfUI:RegisterModule("actionbar", function ()
   for event in pairs(global_events) do RegisterBarEvent(event) end
   for event in pairs(aura_events) do RegisterBarEvent(event) end
   for event in pairs(pet_events) do RegisterBarEvent(event) end
-  bars:RegisterEvent("ACTION_RANGE_CHECK_UPDATE")
-  bars:RegisterEvent("ACTION_USABLE_CHANGED")
-  bars:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
-  bars:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
+  -- (ClassicAPI events; 1.14 has none of them: see ForShownActionButtons, and Classic has no
+  -- spell activation overlays)
+  if not pfUI_Compat114 then
+    bars:RegisterEvent("ACTION_RANGE_CHECK_UPDATE")
+    bars:RegisterEvent("ACTION_USABLE_CHANGED")
+    bars:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
+    bars:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
+  end
 
   -- refresh actionbar buttons on event
   bars:SetScript("OnEvent", pfScript("OnEvent", BarsEvent))

@@ -185,3 +185,22 @@ do
   fill(_G, "_G", "GetNumGuildMembers", function() return 0 end)
   fill(_G, "_G", "GuildRoster", function() end)
 end
+
+-- ------------------------------------------------------------- addon messages
+-- 1.14: SendAddonMessage moved to C_ChatInfo, and a client only receives prefixes it registered.
+-- pfUI's prefixes: update notice, heal prediction (HealComm 1.x protocol), CTRA resurrection.
+if not _G.SendAddonMessage and type(_G.C_ChatInfo) == "table" and C_ChatInfo.SendAddonMessage then
+  compat.envExtras = compat.envExtras or {}
+  local registered = {}
+  local function register(prefix)
+    if registered[prefix] or not C_ChatInfo.RegisterAddonMessagePrefix then return end
+    registered[prefix] = true
+    C_ChatInfo.RegisterAddonMessagePrefix(prefix)
+  end
+  for _, prefix in ipairs({ "pfUI-brues", "HealComm", "CTRA" }) do register(prefix) end
+  compat.envExtras.SendAddonMessage = function(prefix, msg, chan, target)
+    register(prefix)
+    return C_ChatInfo.SendAddonMessage(prefix, msg, chan, target)
+  end
+  note("SendAddonMessage (C_ChatInfo, prefixes registered)")
+end

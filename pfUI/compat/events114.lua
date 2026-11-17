@@ -41,7 +41,23 @@ local ALIAS = {
   -- ClassicAPI unit events
   UNIT_AURA_DELTA = "UNIT_AURA",
   UNIT_DYNAMIC_FLAGS = "UNIT_FLAGS",
+  -- 1.12 / ClassicAPI events 1.14 reports through other ones (Blizzard's own 1.14.2 frames
+  -- listen to these: BuffFrame UNIT_AURA, ComboFrame UNIT_POWER_FREQUENT, ReputationFrame
+  -- UPDATE_FACTION, Minimap ZONE_CHANGED)
+  PLAYER_AURAS_CHANGED = "UNIT_AURA",
+  BUFF_UPDATE_DURATION_SELF = "UNIT_AURA",
+  DEBUFF_UPDATE_DURATION_SELF = "UNIT_AURA",
+  PLAYER_COMBO_POINTS = "UNIT_POWER_FREQUENT",
+  UNIT_COMBO_POINTS = "UNIT_POWER_FREQUENT",
+  FACTION_STANDING_CHANGED = "UPDATE_FACTION",
+  MINIMAP_ZONE_CHANGED = "ZONE_CHANGED",
 }
+-- legacy names that stand for one unit of the real event (its first argument)
+local ALIAS_UNIT = {
+  PLAYER_AURAS_CHANGED = "player", BUFF_UPDATE_DURATION_SELF = "player", DEBUFF_UPDATE_DURATION_SELF = "player",
+  PLAYER_COMBO_POINTS = "player", UNIT_COMBO_POINTS = "player",
+}
+compat.eventAliasUnit = ALIAS_UNIT
 local ALIAS_TARGET = {}
 for _, real in pairs(ALIAS) do ALIAS_TARGET[real] = true end
 compat.eventAlias = ALIAS
@@ -144,7 +160,7 @@ function Dispatcher:FireGame(ev, ...)
   for i = 1, #list do snap[i] = list[i] end
   for i = 1, #snap do
     local l = snap[i]
-    if not l.dead then
+    if not l.dead and (not l.unit or (...) == l.unit) then
       if l.once then self:Remove(ev, l) end
       safecall(l.func, l.owner, ...)
     end
@@ -165,6 +181,7 @@ function Dispatcher:AddGame(ev, func, owner, once)
   end
   tinsert(list, l)
   l.event = real
+  l.unit = ALIAS_UNIT[ev]
   return setmetatable({ Unregister = function() self:Remove(real, l) end },
     { __index = function() return function() end end })
 end

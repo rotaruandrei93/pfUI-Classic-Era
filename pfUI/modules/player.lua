@@ -72,7 +72,8 @@ pfUI:RegisterModule("player", function ()
     -- show up in the actual cast bar via C_Spell.UnitCastingInfo; folding them
     -- in here too was mixing two different concepts into one number.
     local isSpellCaster = playerFrame.isSpellCaster
-    local showHaste = isSpellCaster and cfg.display_haste == "1"
+    -- (1.14 has no spell haste value: UnitSpellHaste is ClassicAPI's)
+    local showHaste = isSpellCaster and cfg.display_haste == "1" and UnitSpellHaste ~= nil
     local showSP    = isSpellCaster and cfg.display_spellpower == "1"
 
     if not showHaste and not showSP then

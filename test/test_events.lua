@@ -4,7 +4,7 @@ local function check(c, m) if c then passes = passes + 1 else fails = fails + 1;
 local function eq(a, b, m) check(a == b, m .. " (got " .. tostring(a) .. ", want " .. tostring(b) .. ")") end
 
 -- mock frames: only GROUP_ROSTER_UPDATE etc. are valid events
-local valid = { GROUP_ROSTER_UPDATE = true, PLAYER_ENTERING_WORLD = true, ADDON_LOADED = true, PLAYER_LOGIN = true, UNIT_TARGET = true }
+local valid = { UNIT_AURA = true, UPDATE_FACTION = true, GROUP_ROSTER_UPDATE = true, PLAYER_ENTERING_WORLD = true, ADDON_LOADED = true, PLAYER_LOGIN = true, UNIT_TARGET = true }
 local idx = {}
 function idx:RegisterEvent(e) if not valid[e] then error("Attempt to register unknown event \"" .. e .. "\"") end; self.ev[e] = true end
 function idx:UnregisterEvent(e) self.ev[e] = nil end
@@ -89,5 +89,22 @@ local i = C_Container.GetContainerItemInfo(0, 1)
 eq(i.stackCount, 3, "container info table"); eq(i.itemID, 1234, "item id"); eq(C_Container.GetContainerItemInfo(0, 2), nil, "empty slot nil")
 eq(C_Container.GetContainerItemID(0, 1), 1234, "GetContainerItemID")
 
+-- ==== unit-filtered legacy events (build 33) ===================================
+do
+  local reg = pfUI_CreateEventRegistry()
+  local df = frames[#frames]
+  local seen = {}
+  reg:RegisterFrameEventAndCallback("PLAYER_AURAS_CHANGED", function(_, unit) seen[#seen + 1] = unit end)
+  send(df, "UNIT_AURA", "target")
+  eq(#seen, 0, "PLAYER_AURAS_CHANGED listener: the target's aura change does not reach it")
+  send(df, "UNIT_AURA", "player")
+  eq(seen[1], "player", "PLAYER_AURAS_CHANGED listener: the player's aura change does")
+  local rep = {}
+  reg:RegisterFrameEventAndCallback("FACTION_STANDING_CHANGED", function() rep[#rep + 1] = 1 end)
+  send(df, "UPDATE_FACTION")
+  eq(#rep, 1, "FACTION_STANDING_CHANGED listener fires on UPDATE_FACTION")
+end
+
 print(passes .. " passed, " .. fails .. " failed")
 os.exit(fails == 0 and 0 or 1)
+
