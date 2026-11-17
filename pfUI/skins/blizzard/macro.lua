@@ -6,7 +6,8 @@ pfUI:RegisterSkin("Macro", function ()
     -- 1.14 macro window: a scrolling button grid inside a ButtonFrameTemplate, with Save / Cancel.
     -- Blizzard's layout is kept; only the look changes.
     if MacroButtonContainer then
-      local function try(func, ...) pcall(func, ...) end
+      -- (calls go straight through: errors are reported, not swallowed)
+      local function try(func, ...) return func(...) end
       local function Kill(f)
         if not f or not f.GetRegions then return end
         for _, region in ipairs({ f:GetRegions() }) do
@@ -14,20 +15,9 @@ pfUI:RegisterSkin("Macro", function ()
         end
       end
 
-      Kill(MacroFrame)
-      Kill(_G.MacroFrameInset)
-      for _, key in ipairs({ "NineSlice", "Bg", "TopTileStreaks" }) do
-        local child = MacroFrame[key]
-        if type(child) == "table" and child.SetAlpha then child:SetAlpha(0) end
-      end
-      try(CreateBackdrop, MacroFrame, nil, nil, .75)
-      try(CreateBackdropShadow, MacroFrame)
-      if MacroFrame.backdrop then
-        MacroFrame.backdrop:SetPoint("TOPLEFT", 0, 0)
-        MacroFrame.backdrop:SetPoint("BOTTOMRIGHT", 0, 0)
-      end
-      try(EnableMovable, MacroFrame)
-      if MacroFrameCloseButton then try(SkinCloseButton, MacroFrameCloseButton, MacroFrame.backdrop or MacroFrame, -6, -6) end
+      -- the window (ButtonFrameTemplate: art, inset, close button)
+      SkinButtonFrame(MacroFrame)
+      EnableMovable(MacroFrame)
 
       for i = 1, 2 do
         local tab = _G["MacroFrameTab" .. i]
@@ -94,6 +84,23 @@ pfUI:RegisterSkin("Macro", function ()
           end
           try(CreateBackdrop, MacroPopupEditBox, nil, true)
         end
+
+        -- the icon grid (BuildIconArray makes MacroPopupButton1..n; checked again on every show)
+        local skinnedIcons = {}
+        local function SkinIcons()
+          local i = 1
+          while _G["MacroPopupButton" .. i] do
+            local button = _G["MacroPopupButton" .. i]
+            if not skinnedIcons[button] then
+              skinnedIcons[button] = true
+              StripTextures(button)
+              SkinButton(button, nil, nil, nil, _G["MacroPopupButton" .. i .. "Icon"], true)
+            end
+            i = i + 1
+          end
+        end
+        SkinIcons()
+        MacroPopupFrame:HookScript("OnShow", pfScript("OnShow", SkinIcons))
       end
       return
     end
