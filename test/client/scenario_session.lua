@@ -126,6 +126,13 @@ do
   check(table.concat(seen, ",") == "PLAYER_AURAS_CHANGED:player", "events: PLAYER_AURAS_CHANGED only for the player (" .. table.concat(seen, ",") .. ")")
 end
 
+-- ---------------------------------------------------------------- an edit box per chat window
+do
+  local box = G.ChatFrame2EditBox
+  local _, rel = box and box:GetPoint(1)
+  check(rel == G.pfChatInputBox, "chat: ChatFrame2's edit box sits in pfUI's input frame")
+end
+
 -- ---------------------------------------------------------------- swing timer from the combat log
 do
   local api = G.pfUI.swingtimer and G.pfUI.swingtimer.api

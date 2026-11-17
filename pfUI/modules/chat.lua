@@ -622,23 +622,8 @@ pfUI:RegisterModule("chat", function ()
 
   pfUI.chat.editbox = CreateFrame("Frame", "pfChatInputBox", UIParent)
   pfUI.chat.editbox:SetFrameStrata("DIALOG")
-  if C.chat.text.input_height == "0" then
-    pfUI.chat.editbox:SetHeight(22)
-
-    if ChatFrameEditBoxLanguage then
-      SkinButton(ChatFrameEditBoxLanguage)
-      ChatFrameEditBoxLanguage:SetWidth(22)
-      ChatFrameEditBoxLanguage:SetHeight(22)
-    end
-  else
-    pfUI.chat.editbox:SetHeight(C.chat.text.input_height)
-
-    if ChatFrameEditBoxLanguage then
-      SkinButton(ChatFrameEditBoxLanguage)
-      ChatFrameEditBoxLanguage:SetWidth(C.chat.text.input_height)
-      ChatFrameEditBoxLanguage:SetHeight(C.chat.text.input_height)
-    end
-  end
+  local inputheight = C.chat.text.input_height == "0" and 22 or tonumber(C.chat.text.input_height)
+  pfUI.chat.editbox:SetHeight(inputheight)
 
   -- to make sure the bars are set up properly, we need to wait.
   local pfChatArrangeFrame = CreateFrame("Frame", "pfChatArrange", UIParent)
@@ -667,45 +652,54 @@ pfUI:RegisterModule("chat", function ()
   end))
 
 
-  -- 1.14's chat code finds its chat frame through the edit box's parent, so the box keeps its
-  -- parent (reparenting it is what made typed text never send) and is only anchored to pfUI's frame
-  ChatFrameEditBox:SetFrameStrata("DIALOG")
-  ChatFrameEditBox:SetAllPoints(pfUI.chat.editbox)
-  CreateBackdrop(ChatFrameEditBox, default_border)
+  -- [ edit boxes ]
+  -- 1.12 has one chat edit box; 1.14 has one per chat window (ChatFrameNEditBox, also for the
+  -- whisper windows FCF_OpenTemporaryWindow opens later). Each one sits in pfUI's input frame.
+  -- 1.14's chat code finds its chat frame through the edit box's parent, so a box keeps its
+  -- parent (reparenting it is what made typed text never send) and is only anchored to pfUI's frame.
+  local skinnedboxes = {}
+  local function SkinEditBox(box)
+    if not box or skinnedboxes[box] then return end
+    skinnedboxes[box] = true
 
-  for i,v in ipairs({ChatFrameEditBox:GetRegions()}) do
-    -- every texture piece of the Blizzard box (left/mid/right and their focus versions)
-    if v.SetTexture then v:SetTexture(nil); v:SetAlpha(0) end
-    if v.SetFont then
-      v:SetFont(pfUI.font_default, C.global.font_size + 1, "OUTLINE")
-    end
-  end
-  ChatFrameEditBox:SetAltArrowKeyMode(false)
+    box:SetFrameStrata("DIALOG")
+    box:ClearAllPoints()
+    box:SetAllPoints(pfUI.chat.editbox)
 
-  -- Safety net for 1.14: runs after Blizzard's own Enter handler. When that handler did not send
-  -- (box still open with text), send plain text ourselves and say what state the box was in.
-  ChatFrameEditBox:HookScript("OnEnterPressed", pfScript("OnEnterPressed", function(self)
-    self = self or this
-    local text = self:GetText()
-    if not self:IsShown() or not text or text == "" then return end
-    local ct = self:GetAttribute("chatType") or "SAY"
-    DEFAULT_CHAT_FRAME:AddMessage("|cffff9900pfUI chat:|r Enter did not send (type=" .. tostring(ct) ..
-      ", target=" .. tostring(self:GetAttribute("tellTarget") or self:GetAttribute("channelTarget")) ..
-      ", parent=" .. tostring(self:GetParent() and self:GetParent():GetName()) ..
-      ", chatFrame=" .. tostring(self.chatFrame and self.chatFrame:GetName()) .. ")")
-    if string.sub(text, 1, 1) ~= "/" then
-      local target
-      if ct == "WHISPER" then target = self:GetAttribute("tellTarget")
-      elseif ct == "CHANNEL" then target = self:GetAttribute("channelTarget") end
-      local ok, err = pcall(SendChatMessage, text, ct, nil, target)
-      if ok then
-        self:SetText("")
-        self:Hide()
-      else
-        DEFAULT_CHAT_FRAME:AddMessage("|cffff9900pfUI chat:|r SendChatMessage failed: " .. tostring(err))
+    -- Blizzard's art first, pfUI's backdrop second: on 1.14 the backdrop's textures are regions
+    -- of the box too, and clearing the regions afterwards would clear them as well
+    for _, v in ipairs({ box:GetRegions() }) do
+      -- every texture piece of the Blizzard box (left/mid/right and their focus versions)
+      if v.SetTexture then KillTexture(v) end
+      if v.SetFont then
+        v:SetFont(pfUI.font_default, C.global.font_size + 1, "OUTLINE")
       end
     end
-  end))
+    CreateBackdrop(box, default_border)
+    box:SetAltArrowKeyMode(false)
+
+    local language = box.languageButton or (box:GetName() and _G[box:GetName() .. "Language"])
+    if language then
+      SkinButton(language)
+      language:SetWidth(inputheight)
+      language:SetHeight(inputheight)
+    end
+  end
+  pfUI.chat.SkinEditBox = SkinEditBox
+
+  SkinEditBox(ChatFrameEditBox)
+  for i = 1, NUM_CHAT_WINDOWS do
+    local frame = _G["ChatFrame" .. i]
+    SkinEditBox(frame and (frame.editBox or _G["ChatFrame" .. i .. "EditBox"]))
+  end
+  if FCF_OpenTemporaryWindow then
+    hooksecurefunc("FCF_OpenTemporaryWindow", function()
+      for _, name in ipairs(CHAT_FRAMES or {}) do
+        local frame = _G[name]
+        SkinEditBox(frame and frame.editBox)
+      end
+    end)
+  end
 
   if C.chat.text.mouseover == "1" then
     for i=1, NUM_CHAT_WINDOWS do
