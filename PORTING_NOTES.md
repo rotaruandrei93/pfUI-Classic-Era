@@ -3,7 +3,53 @@
 Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 37 (this build)
+## Build 38 (this build)
+
+### Fixed / added in build 38
+- **Mailbox skin really runs on 1.14.** It ran in a "lenient" mode (an earlier port workaround) in which every
+  missing Blizzard name became a dummy that swallowed calls: the skin styled frames that do not exist on 1.14 and
+  never reached the real ones, without any error. The lenient mode is gone. The skin now uses 1.14's names: the
+  window close buttons (MailFrameCloseButton, OpenMailFrameCloseButton), the **12 attachment slots to send** and the
+  **16 to receive** (1.12 had one package slot), with the slot border in the item's quality colour.
+- **Map class colours on 1.14**: party and raid members on the world map and the battlefield map are pfUI's circles
+  in class colour, through the map pin's own appearance API (Blizzard's UnitPositionFrame: SetUseClassColor,
+  SetPinTexture). The names in the map tooltip keep Blizzard's colour.
+- **Swing timer: Slam restarts the swing**, like the server does. A swing that comes due during a cast was already
+  drawn right (the bar stays full until the server swings after the cast and the combat log shows the hit), so that
+  open item is closed.
+- **Macro icon picker** (only used when pfUI's own picker, "macroicons", is turned off): OK / Cancel are the 1.14
+  keys of the picker box; pfUI no longer replaces Blizzard's Escape handler of the name box on 1.14 (that taints it;
+  Blizzard's own handler already closes the picker).
+- Error hiding removed (rule: no pcall unless the notes say why): nameplates (hiding Blizzard's own plate), action
+  bars (stance buttons, the secure pager), Chat Channels buttons, map cursor position, item compare. The nameplates'
+  1.12 cast bar CVar is only set on 1.12. Fields pfUI kept on Blizzard frames for these moved into its own tables.
+- Loot: when the loot window cannot open, the auto loot flag is read from the event on 1.14 (as Blizzard does).
+- Font constants: `STANDARD_TEXT_FONT`, `DAMAGE_TEXT_FONT`, `NAMEPLATE_FONT`, `UNIT_NAME_FONT` are the one deliberate
+  exception to "never re-assign a Blizzard global": only the game engine reads them (combat text, names over heads),
+  no Blizzard Lua in 1.14.2 does, so they cannot spread taint, and there is no other way to change those fonts.
+- Checks: the mock records the names of every frame of every Blizzard window (also the ones that load on demand), so
+  tools/apicheck.py no longer lists window parts that do exist (98 -> 86 entries; the rest are 1.12-only or other
+  addons' names that pfUI checks before use).
+
+### pcall that stay (with the reason)
+chat lines (the line is still shown, the error reported once), the reapply helper (reports the error, must clear its
+guard), loot history (1.14's Item object raises for links it cannot resolve yet), profile share (decodes text a
+player pasted), UnitXP / DLL probes (1.12 only), tooltip target name (upstream).
+
+### Checks in build 38 (offline)
+0 syntax errors; unit tests 234/234; mock session 25/25 checks (new: Slam restarts the swing, mail attachment slots and
+close button styled), 0 pfUI errors, 0 of 122 modules / skins failing, 0 protected changes in combat. The mock sees
+fields pfUI adds to Blizzard frames, not overwrites of fields Blizzard set (that would need a proxy per frame).
+
+### In-game checklist for build 38
+1. Mailbox: Send Mail tab: drop items into the slots: pfUI squares, border in the item's colour. Open a mail with
+   items: same. The close buttons are pfUI's red X.
+2. In a group, open the map (M) and the battlefield map: group members are circles in class colours.
+3. Warrior: Slam: the swing bar starts again when Slam lands.
+4. Nameplates: only pfUI's plates show (no Blizzard plate behind them), also after they come back into view.
+5. Shapeshift / stance bar: buttons cast the form; action bar pages still switch in combat.
+
+## Build 37
 
 ### Fixed / added in build 37
 - **Right click on pfUI unit frames** opens the unit menu the secure way. 1.14.2's secure buttons have no "menu"
@@ -203,7 +249,8 @@ works = loads and runs in the mock session without errors, nothing known missing
 | bags, itemclick, autovendor, sellvalue, itemcount, newitem, questitem | works | sorting by libbagsort (34); item use goes through Blizzard's secure bag buttons |
 | loot, roll, loothistory | works | master loot menu on compat's Menu |
 | tooltip, eqcompare | works | |
-| map, mapcolors | works | |
+| map | works | |
+| mapcolors | works (38) | 1.14: class colour circles through the map pin's own API; map tooltip names keep Blizzard's colour |
 | mapreveal | not possible | 1.14 gives addons only the explored overlays; options hidden |
 | totems | rebuilt | see above; "right click targets totem" not possible on 1.14 |
 | equipmentmanager, lossofcontrol, bgscore, innervatecall, infight, autoshift, unusable, socialmod, macroicons | works | |
@@ -223,12 +270,12 @@ works = loads and runs in the mock session without errors, nothing known missing
 | GM Survey | cannot be checked offline (its 1.14 files are not in the published UI source) |
 | Options (interface/new/sound/video), KeyBindings, Help, LFT, Transmog, Turtle Shop, Barbershop, Everlook | not loaded (1.12 / Turtle frames) |
 | Time Manager, Communities | new skins (34); Communities rows and drop downs (37) |
+| Mailbox | 1.14 names and 12 / 16 attachment slots; lenient mode removed (38) |
 | Talents | 1.14 window name PlayerTalentFrame (37) |
 | Not yet skinned on 1.14: new macro icon picker | open |
 
-### Still open (after build 37)
-Swing timer: a swing that falls inside a cast is not drawn as
-waiting (the bar restarts with the next logged hit, which is when the server swings).
+### Still open (after build 38)
+Nothing from the earlier lists. Not checked offline (needs the game): looks, real combat, group features.
 
 ### In-game checklist for build 33
 1. Log in, type /pfui: pages on the left, settings on the right; scroll a long page with the wheel, the bar and by dragging.

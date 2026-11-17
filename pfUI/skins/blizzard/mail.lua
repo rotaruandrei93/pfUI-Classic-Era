@@ -4,76 +4,131 @@ pfUI:RegisterSkin("Mailbox", function ()
 
   -- Compatibility
   local StationeryBackgroundLeft, StationeryBackgroundRight
-    do -- SendMailFrame
-      local mailLoaded
-      EventUtil.RegisterOnceFrameEventAndCallback("MAIL_SHOW", function()
-        if not mailLoaded then
-          StripTextures(SendMailPackageButton)
-          SkinButton(SendMailPackageButton, nil, nil, nil, nil, true)
-
-          hooksecurefunc("SendMailFrame_Update", function()
-            HandleIcon(SendMailPackageButton, SendMailPackageButton:GetNormalTexture())
-
-            local _, itemID = GetSendMailItemLink()
-            if itemID then
-              local quality = C_Item.GetItemQualityByID(itemID)
-              local r,g,b = GetItemQualityColor(quality)
-              SendMailPackageButton:SetBackdropBorderColor(r,g,b,1)
-              else
-              SendMailPackageButton:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
-            end
-          end)
-        end
-      end)
-
-      HookAddon("Mail", function()
-        mailLoaded = true
-        for i = 1, 21 do
-          local button = _G["MailAttachment"..i]
-          StripTextures(button)
-
-          SkinButton(button, nil, nil, nil, nil, true)
-          -- after Blizzard sets the attachment icon (a hook, not a replaced method)
-          Reapply(button, "SetNormalTexture", function(self, tex)
-            if button.item then
-              HandleIcon(self, self:GetNormalTexture())
-              local quality = C_Item.GetItemQuality(ItemLocation:CreateFromBagAndSlot(button.item[1], button.item[2]))
-              local r,g,b = GetItemQualityColor(quality)
-              self:SetBackdropBorderColor(r,g,b,1)
-            else
-              self:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
-            end
-          end)
-        end
-        SkinButton(GetNoNameObject(InboxFrame, "Button", nil, "UI-Panel-Button-Up", OPENMAIL))
-        local button = GetNoNameObject(SendMailFrame, "Button", nil, "UI-Panel-Button-Up", SEND_LABEL) -- this is SendMailMailButton
-        SkinButton(button) -- hack! only it happened to do it
-        button:ClearAllPoints()
-        button:SetPoint("RIGHT", SendMailCancelButton, "LEFT", -2*bpad, 0)
-      end)
-
-      StationeryBackgroundLeft, StationeryBackgroundRight = _G.StationeryBackgroundLeft, _G.StationeryBackgroundRight
+  if pfUI_Compat114 then
+    -- 1.14: up to 12 attachment slots to send and 16 to receive (1.12: one package slot).
+    -- Blizzard sets the icon and quality on every update; pfUI fits the icon into its border
+    -- and colours the border by the item's quality after that.
+    local function QualityBorder(button, quality)
+      if button.IconBorder then button.IconBorder:SetAlpha(0) end
+      if quality and quality > 0 then
+        local r, g, b = GetItemQualityColor(quality)
+        button:SetBackdropBorderColor(r, g, b, 1)
+      else
+        button:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+      end
     end
 
-    do -- OpenMailFrame
-      SkinButton(OpenMailPackageButton, nil, nil, nil, OpenMailPackageButtonIconTexture)
+    for i = 1, (ATTACHMENTS_MAX_SEND or 12) do
+      local button = _G["SendMailAttachment" .. i]
+      if button then
+        StripTextures(button)
+        SkinButton(button, nil, nil, nil, nil, true)
+      end
+    end
+    hooksecurefunc("SendMailFrame_Update", function()
+      for i = 1, (ATTACHMENTS_MAX_SEND or 12) do
+        local button = _G["SendMailAttachment" .. i]
+        if button then
+          if HasSendMailItem(i) then
+            HandleIcon(button, button:GetNormalTexture())
+            QualityBorder(button, select(5, GetSendMailItem(i)))
+          else
+            QualityBorder(button)
+          end
+        end
+      end
+    end)
 
-      hooksecurefunc("InboxFrame_OnClick", function(index)
-        OpenMailPackageButton:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+    for i = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+      local button = _G["OpenMailAttachmentButton" .. i]
+      if button then
+        StripTextures(button)
+        SkinButton(button, nil, nil, nil, _G["OpenMailAttachmentButton" .. i .. "IconTexture"])
+      end
+    end
+    hooksecurefunc("OpenMail_Update", function()
+      local id = InboxFrame.openMailID
+      for i = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+        local button = _G["OpenMailAttachmentButton" .. i]
+        if button then
+          QualityBorder(button, id and HasInboxItem(id, i) and select(5, GetInboxItem(id, i)) or nil)
+        end
+      end
+    end)
 
-        -- another player's item may not be cached yet
-        local _, itemID = GetInboxItemLink(index)
-        if not itemID then return end
-        local item = Item:CreateFromItemID(itemID)
-        item:ContinueOnItemLoad(function()
-          local quality = item:GetItemQuality()
-          if quality and InboxFrame.openMailID == index then
-            local r,g,b = GetItemQualityColor(quality)
-            OpenMailPackageButton:SetBackdropBorderColor(r,g,b,1)
+    StationeryBackgroundLeft, StationeryBackgroundRight = _G.StationeryBackgroundLeft, _G.StationeryBackgroundRight
+  else
+      do -- SendMailFrame
+        local mailLoaded
+        EventUtil.RegisterOnceFrameEventAndCallback("MAIL_SHOW", function()
+          if not mailLoaded then
+            StripTextures(SendMailPackageButton)
+            SkinButton(SendMailPackageButton, nil, nil, nil, nil, true)
+
+            hooksecurefunc("SendMailFrame_Update", function()
+              HandleIcon(SendMailPackageButton, SendMailPackageButton:GetNormalTexture())
+
+              local _, itemID = GetSendMailItemLink()
+              if itemID then
+                local quality = C_Item.GetItemQualityByID(itemID)
+                local r,g,b = GetItemQualityColor(quality)
+                SendMailPackageButton:SetBackdropBorderColor(r,g,b,1)
+                else
+                SendMailPackageButton:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+              end
+            end)
           end
         end)
-      end)
-    end
+
+        HookAddon("Mail", function()
+          mailLoaded = true
+          for i = 1, 21 do
+            local button = _G["MailAttachment"..i]
+            StripTextures(button)
+
+            SkinButton(button, nil, nil, nil, nil, true)
+            -- after Blizzard sets the attachment icon (a hook, not a replaced method)
+            Reapply(button, "SetNormalTexture", function(self, tex)
+              if button.item then
+                HandleIcon(self, self:GetNormalTexture())
+                local quality = C_Item.GetItemQuality(ItemLocation:CreateFromBagAndSlot(button.item[1], button.item[2]))
+                local r,g,b = GetItemQualityColor(quality)
+                self:SetBackdropBorderColor(r,g,b,1)
+              else
+                self:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+              end
+            end)
+          end
+          SkinButton(GetNoNameObject(InboxFrame, "Button", nil, "UI-Panel-Button-Up", OPENMAIL))
+          local button = GetNoNameObject(SendMailFrame, "Button", nil, "UI-Panel-Button-Up", SEND_LABEL) -- this is SendMailMailButton
+          SkinButton(button) -- hack! only it happened to do it
+          button:ClearAllPoints()
+          button:SetPoint("RIGHT", SendMailCancelButton, "LEFT", -2*bpad, 0)
+        end)
+
+        StationeryBackgroundLeft, StationeryBackgroundRight = _G.StationeryBackgroundLeft, _G.StationeryBackgroundRight
+      end
+
+      do -- OpenMailFrame
+        SkinButton(OpenMailPackageButton, nil, nil, nil, OpenMailPackageButtonIconTexture)
+
+        hooksecurefunc("InboxFrame_OnClick", function(index)
+          OpenMailPackageButton:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+
+          -- another player's item may not be cached yet
+          local _, itemID = GetInboxItemLink(index)
+          if not itemID then return end
+          local item = Item:CreateFromItemID(itemID)
+          item:ContinueOnItemLoad(function()
+            local quality = item:GetItemQuality()
+            if quality and InboxFrame.openMailID == index then
+              local r,g,b = GetItemQualityColor(quality)
+              OpenMailPackageButton:SetBackdropBorderColor(r,g,b,1)
+            end
+          end)
+        end)
+      end
+  end
 
   StripTextures(MailFrame, true)
   CreateBackdrop(MailFrame, nil, nil, .75)
@@ -84,7 +139,7 @@ pfUI:RegisterSkin("Mailbox", function ()
   MailFrame:SetHitRectInsets(12,30,12,72)
   EnableMovable(MailFrame)
 
-  SkinCloseButton(InboxCloseButton, MailFrame.backdrop, -6, -6)
+  SkinCloseButton(InboxCloseButton or MailFrameCloseButton, MailFrame.backdrop, -6, -6)
 
   SkinTab(MailFrameTab1)
   MailFrameTab1:ClearAllPoints()
@@ -156,7 +211,7 @@ pfUI:RegisterSkin("Mailbox", function ()
     OpenMailFrame.backdrop:SetPoint("BOTTOMRIGHT", -32, 72)
     OpenMailFrame:SetHitRectInsets(10,32,10,72)
 
-    SkinCloseButton(OpenMailCloseButton, OpenMailFrame.backdrop, -6, -6)
+    SkinCloseButton(OpenMailCloseButton or OpenMailFrameCloseButton, OpenMailFrame.backdrop, -6, -6)
 
     OpenMailFrame:DisableDrawLayer("BACKGROUND")
 

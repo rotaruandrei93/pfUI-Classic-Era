@@ -142,7 +142,10 @@ mock.FireEvent("PLAYER_ENTERING_WORLD", true, false)
 mock.FireEvent("UPDATE_BINDINGS")
 mock.Tick(30)
 
--- every name the running client + compat layer + pfUI environment define (for tools/apicheck.py)
+if scenario then assert(loadfile(scenario))(mock) end
+
+-- every name the running client + compat layer + pfUI environment define (for tools/apicheck.py);
+-- after the scenario, which loads every load-on-demand Blizzard addon, so their frames count too
 if os.getenv("DUMP_NAMES") then
   local out = assert(io.open(os.getenv("DUMP_NAMES"), "w"))
   local seen = {}
@@ -162,7 +165,6 @@ if os.getenv("DUMP_NAMES") then
   out:close()
 end
 
-if scenario then assert(loadfile(scenario))(mock) end
 
 -- ---------------------------------------------------------------- report
 local function sortedValues(t, f)

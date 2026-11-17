@@ -561,7 +561,8 @@ pfUI:RegisterModule("loot", function ()
       ShowUIPanel(this)
 
       if(not this:IsShown()) then
-        CloseLoot(not autoLoot)
+        -- 1.14 hands auto loot over with the event (arg1), like Blizzard's LootFrame reads it
+        CloseLoot(not (pfUI_Compat114 and arg1 or autoLoot))
       end
 
       if C.loot.mousecursor == "1" then

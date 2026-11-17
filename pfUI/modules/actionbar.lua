@@ -320,8 +320,8 @@ pfUI:RegisterModule("actionbar", function ()
     f:SetAttribute("checkselfcast", true)
     f:SetAttribute("checkfocuscast", true)
     if bar == 11 then
-      local ok, _, _, _, spellID = pcall(GetShapeshiftFormInfo, id)
-      local name = ok and spellID and GetSpellInfo(spellID) or nil
+      local _, _, _, spellID = GetShapeshiftFormInfo(id)
+      local name = spellID and GetSpellInfo(spellID) or nil
       f:SetAttribute("type", name and "spell" or nil)
       f:SetAttribute("spell", name)
     elseif bar == 12 then
@@ -334,7 +334,7 @@ pfUI:RegisterModule("actionbar", function ()
       f:SetAttribute("type", "action")
       f:SetAttribute("action", nil)
       f:SetAttribute("actionpage", pfUI.bars.securepage or 1)
-      pcall(pfUI.bars.pager.SetFrameRef, pfUI.bars.pager, "button" .. f.slot, f)
+      pfUI.bars.pager:SetFrameRef("button" .. f.slot, f)
     else
       f:SetAttribute("type", "action")
       f:SetAttribute("action", id)
@@ -922,9 +922,7 @@ pfUI:RegisterModule("actionbar", function ()
     if not RegisterStateDriver or InCombatLockdown() then return end
     local pager = pfUI.bars.pager
     if not pager then
-      local ok
-      ok, pager = pcall(_G.CreateFrame, "Frame", "pfActionBarPager", UIParent, "SecureHandlerStateTemplate")
-      if not ok or not pager then return end
+      pager = CreateFrame("Frame", "pfActionBarPager", UIParent, "SecureHandlerStateTemplate")
       pfUI.bars.pager = pager
       pager:SetAttribute("_onstate-page", [[
         local page = tonumber(newstate) or 1

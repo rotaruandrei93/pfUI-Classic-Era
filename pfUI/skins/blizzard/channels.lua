@@ -2,28 +2,27 @@
 -- counterpart. Blizzard's layout is kept; the frame art is replaced by pfUI's backdrop.
 pfUI:RegisterSkin("Chat Channels", function ()
   -- the round buttons beside the chat (channels, voice mute / deafen)
+  local skinnedButtons = setmetatable({}, { __mode = "k" })
   for _, name in ipairs({ "ChatFrameChannelButton", "ChatFrameToggleVoiceDeafenButton", "ChatFrameToggleVoiceMuteButton" }) do
     local button = _G[name]
-    if button and not button.pfSkinned then
-      button.pfSkinned = true
-      pcall(function()
-        local icon = button.Icon
-        for _, region in ipairs({ button:GetRegions() }) do
-          if region ~= icon and region ~= button.Flash and region.GetObjectType and region:GetObjectType() == "Texture" then
-            region:SetAlpha(0)
-          end
+    if button and not skinnedButtons[button] then
+      skinnedButtons[button] = true
+      local icon = button.Icon
+      for _, region in ipairs({ button:GetRegions() }) do
+        if region ~= icon and region ~= button.Flash and region.GetObjectType and region:GetObjectType() == "Texture" then
+          region:SetAlpha(0)
         end
-        for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
-          local tex = button[getter] and button[getter](button)
-          if tex and tex ~= icon then tex:SetAlpha(0) end
-        end
-        CreateBackdrop(button, nil, nil, .75)
-        if button.backdrop then SetAllPointsOffset(button.backdrop, button, 3) end
-        if icon then
-          icon:SetAlpha(1)
-          icon:SetDrawLayer("OVERLAY")
-        end
-      end)
+      end
+      for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture", "GetDisabledTexture" }) do
+        local tex = button[getter] and button[getter](button)
+        if tex and tex ~= icon then tex:SetAlpha(0) end
+      end
+      CreateBackdrop(button, nil, nil, .75)
+      if button.backdrop then SetAllPointsOffset(button.backdrop, button, 3) end
+      if icon then
+        icon:SetAlpha(1)
+        icon:SetDrawLayer("OVERLAY")
+      end
     end
   end
 

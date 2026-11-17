@@ -185,7 +185,11 @@ function pfUI:UpdateFonts()
     return
   end
 
-  -- set game constants
+  -- set game constants. The one deliberate exception to "never re-assign a Blizzard global":
+  -- these four are read by the game engine only (floating combat text, names over heads,
+  -- default text); no Blizzard Lua in 1.14.2 reads them (FrameXML only sets them in Fonts.xml),
+  -- so the changed values cannot spread taint into Blizzard code, and the engine offers no other
+  -- way to change those fonts.
   STANDARD_TEXT_FONT = default
   DAMAGE_TEXT_FONT   = combat
   NAMEPLATE_FONT     = default
@@ -398,51 +402,11 @@ function pfUI:LoadModule(m)
   RunLogged("module", m, pfUI.module[m])
 end
 
--- 1.12-era Blizzard skins reference frames that do not exist on 1.14. For those skins every
--- missing Blizzard global (and _G[name]) resolves to a harmless dummy that swallows any call,
--- so the part of the skin that matches this client still applies instead of aborting.
-local Null
-do
-  local function self_() return Null end
-  local function zero() return 0 end
-  Null = setmetatable({}, {
-    __index = function(t, k) return Null end,
-    __call = self_, __add = zero, __sub = zero, __mul = zero, __div = zero, __unm = zero,
-    __concat = function(a, b) return "" end,
-    __lt = function() return false end, __le = function() return false end,
-    __tostring = function() return "" end,
-  })
-end
-
-local lenientSkins = { ["Mailbox"] = true }
+-- (no lenient environment any more: the Mailbox skin used one in which every missing Blizzard
+-- name was a dummy that swallowed calls, so it styled frames that do not exist on 1.14 and never
+-- reached the real ones; it now uses the 1.14 names itself)
 -- skins that are not loaded at all (none at the moment)
 local skippedSkins = {}
-local lenientEnv
-local function GetLenientEnv()
-  if lenientEnv then return lenientEnv end
-  local base = pfUI:GetEnvironment()
-  local realG = getfenv(0)
-  local function missing(k)
-    return type(k) == "string" and k:find("^%u") ~= nil
-  end
-  local gproxy = setmetatable({}, {
-    __index = function(t, k)
-      local v = realG[k]
-      if v == nil and missing(k) then return Null end
-      return v
-    end,
-    __newindex = function(t, k, v) realG[k] = v end,
-  })
-  lenientEnv = setmetatable({ _G = gproxy }, {
-    __index = function(t, k)
-      local v = base[k]
-      if v == nil and missing(k) then return Null end
-      return v
-    end,
-    __newindex = function(t, k, v) rawset(t, k, v) end,
-  })
-  return lenientEnv
-end
 
 function pfUI:LoadSkin(s)
   if skippedSkins[s] then
@@ -450,11 +414,7 @@ function pfUI:LoadSkin(s)
     pfUI.loadlog.status["skin:" .. s] = "ok"
     return
   end
-  if lenientSkins[s] then
-    setfenv(pfUI.skin[s], GetLenientEnv())
-  else
-    setfenv(pfUI.skin[s], pfUI:GetEnvironment())
-  end
+  setfenv(pfUI.skin[s], pfUI:GetEnvironment())
   RunLogged("skin", s, pfUI.skin[s])
 end
 

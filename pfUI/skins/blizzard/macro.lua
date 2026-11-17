@@ -176,10 +176,14 @@ pfUI:RegisterSkin("Macro", function ()
 
       MacroPopupEditBox:DisableDrawLayer("BACKGROUND")
       CreateBackdrop(MacroPopupEditBox, nil, true)
-      MacroPopupEditBox:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function()
-        MacroPopupFrame:Hide()
-        MacroFrame_Update()
-      end))
+      -- (1.14: Blizzard's own handler, MacroPopupFrame_CancelEdit, already closes the picker on
+      -- Escape; replacing a Blizzard handler would taint it)
+      if not pfUI_Compat114 then
+        MacroPopupEditBox:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function()
+          MacroPopupFrame:Hide()
+          MacroFrame_Update()
+        end))
+      end
 
       for i=1, NUM_MACRO_ICONS_SHOWN do
         local button = _G["MacroPopupButton"..i]
@@ -187,10 +191,17 @@ pfUI:RegisterSkin("Macro", function ()
         StripTextures(button)
         SkinButton(button, nil, nil, nil, icon)
       end
-      SkinButton(MacroPopupCancelButton)
-      SkinButton(MacroPopupOkayButton)
-      MacroPopupOkayButton:ClearAllPoints()
-      MacroPopupOkayButton:SetPoint("RIGHT", MacroPopupCancelButton, "LEFT", -2*bpad, 0)
+      -- 1.12: named buttons; 1.14: the OK / Cancel keys of the popup's SelectionFrameTemplate box
+      local box = MacroPopupFrame.BorderBox
+      local cancel = _G.MacroPopupCancelButton or (box and box.CancelButton)
+      local okay = _G.MacroPopupOkayButton or (box and box.OkayButton)
+      if box then StripTextures(box) end
+      if cancel and okay then
+        SkinButton(cancel)
+        SkinButton(okay)
+        okay:ClearAllPoints()
+        okay:SetPoint("RIGHT", cancel, "LEFT", -2*bpad, 0)
+      end
     end
   end)
 end)

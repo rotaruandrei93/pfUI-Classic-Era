@@ -61,6 +61,10 @@ end
 check(G.PlayerTalentFrame and rawget(G.PlayerTalentFrame, "backdrop"), "talents: the 1.14 talent window is skinned")
 check(G.CommunitiesFrame and G.CommunitiesFrame.StreamDropDownMenu and rawget(G.CommunitiesFrame.StreamDropDownMenu, "backdrop"),
   "communities: unnamed drop downs are skinned")
+-- 1.14 mail: twelve attachment slots to send, sixteen to receive, and the 1.14 close buttons
+local function bordered(f) return f and f.GetBackdrop and f:GetBackdrop() ~= nil end
+check(bordered(G.SendMailAttachment12) and bordered(G.OpenMailAttachmentButton16), "mail: the attachment slots are skinned")
+check(G.MailFrameCloseButton and G.MailFrameCloseButton.texture, "mail: the mail window's close button is skinned")
 -- the tabs of the tabbed windows
 for _, prefix in ipairs({ "CharacterFrameTab", "FriendsFrameTab", "SpellBookFrameTabButton" }) do
   for i = 1, 6 do
@@ -201,6 +205,14 @@ do
     mock.safecall("parry", mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
     local after = api.GetMHTimer()
     check(after < before - 1, ("swing timer: a parry brings the next swing closer (%.2f -> %.2f)"):format(before, after))
+    -- Slam restarts the main hand swing
+    state.time = state.time + 1
+    local slam = G.GetSpellInfo(1464)
+    ev = { 1002, "SPELL_CAST_SUCCEEDED", false, mock.state.player.guid, "Tester", 0, 0, "Creature-1", "Wolf", 0, 0,
+      1464, slam, 1 }
+    G.CombatLogGetCurrentEventInfo = function() return unpack(ev, 1, 21) end
+    mock.safecall("slam", mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
+    check(math.abs(api.GetMHTimer() - 2.6) < .05, ("swing timer: Slam restarts the swing (%.2f left)"):format(api.GetMHTimer()))
   else
     check(false, "swing timer: module loaded")
   end

@@ -1,5 +1,40 @@
 -- adds class colored circles on world and battlefield map
 pfUI:RegisterModule("mapcolors", function ()
+  if pfUI_Compat114 then
+    -- 1.14: no per-member map buttons. The world and battlefield maps draw the group on one
+    -- UnitPositionFrame pin, which has Blizzard's own appearance API: class colours stay set,
+    -- the textures Blizzard puts back on show and on every roster change, so pfUI's circles are
+    -- set again after that. The names in the map tooltip keep Blizzard's colour.
+    local styled = setmetatable({}, { __mode = "k" })
+    local function Textures(pin)
+      pin:SetPinTexture("party", pfUI.media["img:circleparty"])
+      pin:SetPinTexture("raid", pfUI.media["img:circleraid"])
+    end
+    local function StyleMap(map)
+      if not map or not map.EnumeratePinsByTemplate then return end
+      for pin in map:EnumeratePinsByTemplate("GroupMembersPinTemplate") do
+        if not styled[pin] and pin.SetUseClassColor and pin.UpdateAppearanceData then
+          styled[pin] = true
+          pin:SetUseClassColor("party", true)
+          pin:SetUseClassColor("raid", true)
+          hooksecurefunc(pin, "UpdateAppearanceData", Textures)
+          Textures(pin)
+        end
+      end
+    end
+    if WorldMapFrame then
+      WorldMapFrame:HookScript("OnShow", pfScript("OnShow", function() StyleMap(WorldMapFrame) end))
+      StyleMap(WorldMapFrame)
+    end
+    HookAddon("Blizzard_BattlefieldMap", function()
+      local map = _G.BattlefieldMapFrame
+      if not map then return end
+      map:HookScript("OnShow", pfScript("OnShow", function() StyleMap(map) end))
+      StyleMap(map)
+    end)
+    return
+  end
+
   local button_cache = {}
 
   local function Initialize(unit_button_name)

@@ -240,8 +240,8 @@ pfUI:RegisterModule("map", function ()
 
         -- 1.14: the map canvas knows the cursor position on the map itself
         if WorldMapFrame.GetNormalizedCursorPosition then
-          local ok, nx, ny = pcall(WorldMapFrame.GetNormalizedCursorPosition, WorldMapFrame)
-          if ok and nx and ny then mx, my = nx * 100, ny * 100 end
+          local nx, ny = WorldMapFrame:GetNormalizedCursorPosition()
+          if nx and ny then mx, my = nx * 100, ny * 100 end
         end
 
         if mx and my and mx >= 0 and mx <= 100 and my >= 0 and my <= 100 and WorldMapButton:IsMouseOver() then

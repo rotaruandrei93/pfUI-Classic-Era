@@ -525,12 +525,18 @@ pfUI:RegisterModule("swingtimer", function ()
   -- 1.14 has no swing clock (PLAYER_SWING is Nampower's): the combat log names every white hit
   -- and miss (with its hand) and the abilities that replace a swing. Classic's combat log gives
   -- spells by name (their IDs are 0), so the on-next-swing ones and Auto Shot / Shoot match by name.
-  -- Parry haste is applied too; not covered: the swing pause while casting.
+  -- Parry haste is applied too. A swing that comes due during a cast waits (the bar stays full)
+  -- until the server swings after the cast, which the combat log then shows; Slam restarts the
+  -- main hand swing when it lands, like on the server.
   if pfUI_Compat114 and CombatLogGetCurrentEventInfo then
-    local RANGED_NAMES = {}
+    local RANGED_NAMES, RESET_NAMES = {}, {}
     for _, id in ipairs({ 75, 5019 }) do -- Auto Shot, Shoot (wands)
       local name = GetSpellInfo(id)
       if name then RANGED_NAMES[name] = true end
+    end
+    for _, id in ipairs({ 1464, 8820, 11604, 11605 }) do -- Slam, every rank
+      local name = GetSpellInfo(id)
+      if name then RESET_NAMES[name] = true end
     end
     local playerGUID
     local clog = CreateFrame("Frame")
@@ -562,6 +568,8 @@ pfUI:RegisterModule("swingtimer", function ()
         UpdateColors()
       elseif sub == "SPELL_CAST_SUCCEEDED" and RANGED_NAMES[a13] then
         StartRanged(S.raSpeed)
+      elseif sub == "SPELL_CAST_SUCCEEDED" and RESET_NAMES[a13] then
+        StartMH(S.mhSpeed)
       end
     end))
   end

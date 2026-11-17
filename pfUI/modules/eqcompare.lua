@@ -11,7 +11,7 @@ pfUI:RegisterModule("eqcompare", function ()
 
     -- 1.14: no SetHyperlinkCompareItem; the client compares against the tooltip's own item
     if not ShoppingTooltip1.SetHyperlinkCompareItem then
-      if GameTooltip_ShowCompareItem then pcall(GameTooltip_ShowCompareItem, self) end
+      if GameTooltip_ShowCompareItem then GameTooltip_ShowCompareItem(self) end
       return
     end
 

@@ -1,6 +1,9 @@
 pfUI:RegisterModule("nameplates", function ()
-  -- disable original castbars
-  pcall(SetCVar, "ShowVKeyCastbar", 0)
+  -- Blizzard's own plate frames pfUI keeps hidden (a weak table, not a field on Blizzard's frame)
+  local hiddenBlizzPlates = setmetatable({}, { __mode = "k" })
+  -- disable original castbars (a 1.12 client CVar; 1.14.2 has no such CVar, its nameplates get
+  -- their cast bars from pfUI's plates instead)
+  if not pfUI_Compat114 then pcall(SetCVar, "ShowVKeyCastbar", 0) end
 
   -- Local function references for performance
   local GetTime = GetTime
@@ -1073,11 +1076,11 @@ pfUI:RegisterModule("nameplates", function ()
     -- every bind; it is hidden, and kept hidden, so only pfUI's plate shows
     local blizz = parent.UnitFrame
     if blizz and not (blizz.IsForbidden and blizz:IsForbidden()) then
-      if not blizz.pfHidden then
-        blizz.pfHidden = true
-        pcall(blizz.HookScript, blizz, "OnShow", function(self) self:Hide() end)
+      if not hiddenBlizzPlates[blizz] then
+        hiddenBlizzPlates[blizz] = true
+        blizz:HookScript("OnShow", pfScript("OnShow", function(self) self:Hide() end))
       end
-      pcall(blizz.Hide, blizz)
+      blizz:Hide()
     end
 
     Refresh(plate)
