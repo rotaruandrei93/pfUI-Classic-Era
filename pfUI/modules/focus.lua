@@ -27,6 +27,27 @@ pfUI:RegisterModule("focus", function ()
   end)
 end)
 
+-- 1.14: focusing, targeting and casting from an addon's slash command are Blizzard-only, and an
+-- addon command always runs as addon code. The client's own macro syntax does all of it, in
+-- combat too: these commands print the line to use instead.
+if pfUI_Compat114 then
+  -- (this part runs outside the module, in the global environment: translations by hand)
+  local T = setmetatable({}, { __index = function(_, k) return pfUI.env.T and pfUI.env.T[k] or k end })
+  local function hint(text)
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffUI|r: " .. text)
+  end
+  pfUI.api.RegisterSlashCommand("PFFOCUSNAME", { '/focusname', '/pffocusname' }, function(msg)
+    hint(T["Use the game's command in a macro:"] .. " |cffffcc00/focus " .. (msg ~= "" and msg or "Name") .. "|r")
+  end, true)
+  pfUI.api.RegisterSlashCommand("PFCASTFOCUS", { '/castfocus', '/pfcastfocus' }, function(msg)
+    hint(T["Use the game's command in a macro:"] .. " |cffffcc00/cast [@focus] " .. (msg ~= "" and msg or "Spell") .. "|r")
+  end, true)
+  pfUI.api.RegisterSlashCommand("PFSWAPFOCUS", { '/swapfocus', '/pfswapfocus' }, function()
+    hint(T["Use the game's command in a macro:"] .. " |cffffcc00/target focus|r + |cffffcc00/focus [@targetlasttarget]|r")
+  end, true)
+  return
+end
+
 -- /focus and /clearfocus live in ClassicAPI's SlashCommandsRegistry now.
 -- `/focus Name` takes the nearest prefix match; /focusname tries the exact
 -- name first, so "Bob" still wins over a nearer "Bobby".

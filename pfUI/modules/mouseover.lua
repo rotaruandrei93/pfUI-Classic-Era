@@ -1,4 +1,14 @@
 pfUI:RegisterModule("mouseover", function ()
+  -- 1.14: casting from an addon command is Blizzard-only. The client's macro conditionals do it
+  -- (pfUI's unit frames are secure unit buttons, so [@mouseover] covers them too).
+  if pfUI_Compat114 then
+    pfUI.api.RegisterSlashCommand("PFCAST", { "/pfcast", "/pfmouse" }, function(msg)
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffUI|r: " .. T["Use the game's command in a macro:"] ..
+        " |cffffcc00/cast [@mouseover,exists][@target,exists][@player] " .. (msg ~= "" and msg or "Spell") .. "|r")
+    end, true)
+    return
+  end
+
   pfUI.api.RegisterSlashCommand("PFCAST", { "/pfcast", "/pfmouse" }, function(msg)
     local func = pfUI.api.TryMemoizedFuncLoadstringForSpellCasts(msg)
     local unit = "mouseover"

@@ -1,3 +1,120 @@
+# pfUI -> Classic Era (1.14) port
+
+Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
+(build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
+
+## Build 33 (this build)
+
+### How the port is checked now (offline)
+`test/run_all.sh` runs everything. It fetches two references at fixed revisions into `test/.cache`:
+Blizzard's 1.14.2 UI source (Gethe/wow-ui-source tag 1.14.2) and the 1.14.2 API dumps (Ketho/BlizzardInterfaceResources
+commit 938a761: every global function, event, frame, template, widget method of build 42214).
+- **Syntax**: every Lua file through luac 5.1.
+- **Unit tests**: test/test_*.lua (compat layer, events, Duration API, menus, UI shims).
+- **Mock 1.14.2 client** (test/client): runs Blizzard's real FrameXML/SharedXML/Blizzard_* Lua, builds every Blizzard frame
+  and template from the real XML, widget methods exactly as the 1.14.2 client has them (a method 1.14 lacks is absent, so
+  calling it fails like in the game). Then loads pfUI from its TOC and plays a session: login, every config page, the search,
+  every Blizzard addon and window, tab clicks, a fight under combat lockdown (roster, target, stance, page, focus, auras,
+  casts, nameplates, totems, spells learned), chat lines. It reports pfUI errors, protected frames pfUI changes during
+  combat, and taint: writes from pfUI code to Blizzard globals and to methods of Blizzard frames, protected functions called.
+- **API check** (tools/apicheck.py): every global, namespace member, event and template pfUI uses that 1.14.2 lacks.
+
+Result for build 33: 0 syntax errors, all unit tests pass, mock session 0 pfUI errors, 0 protected changes in combat,
+9/9 scenario checks. **The mock is not the game**: it has no real layout, no textures, no server. Looks, sizes, clicks and
+real combat can only be checked by you.
+
+### Fixed in build 33
+- **Rebased on current upstream** (36 upstream commits since the port's base): new config window (tree of pages, list rows,
+  defaults, search), new totem bar, reactive spell indicator, taskbar flash on whispers/ready check/queue pop, error settings.
+- **Taint, the cause of "Interface action failed because of an AddOn" / "forbidden object"**: the compat layer wrote
+  SetScript/HookScript/RegisterEvent onto 4222 Blizzard frames, so Blizzard's own calls ran pfUI code. Removed: pfUI's
+  625 handlers are wrapped where pfUI sets them (`pfScript`), Blizzard frames are never patched.
+- Replaced Blizzard functions removed (each was taint for every caller): ActionButtonDown/Up and the MultiBar versions (keys
+  go to pfUI's secure buttons), OpenAllBags/ToggleBackpack/ToggleBag/... (pfUI's bag follows Blizzard's, which run invisibly),
+  UseContainerItem, SetItemRef, ChatFrame_OnHyperlinkShow, UnitPopup_OnClick, FriendsFrame_ShowDropdown, ToggleWorldMap,
+  GroupLootFrame_OpenNewFrame, MerchantFrame_Update, FloatingChatFrame_Update, print, message, /reload's slash entry.
+- Replaced methods on Blizzard frames removed (Show, Hide, SetTexture, SetNormalTexture, SetPoint, Lock/UnlockHighlight,
+  Enable, Disable, SetAlpha, SetStatusBarColor, StartMoving, SetText, AddMessage-free): all skins and modules use three
+  shared helpers now: `HideBlizzard`, `KillTexture`, `Reapply` (api/api.lua), plus `AfterCombat` for protected work.
+- Blizzard globals no longer written: CHAT_*_GET (channel tags are shortened inside pfUI's chat line hook), the UI option
+  globals (ALWAYS_SHOW_MULTIBARS, SHOW_BUFF_DURATIONS, combat text ...: set through their 1.14 CVars), CLASS_ICON_TCOORDS,
+  UIDROPDOWNMENU_DEFAULT_TEXT_HEIGHT, QUESTS_DISPLAYED, NAMEPLATES_ON, slot/spellbook cooldown globals.
+- Config window: tree navigation (1.14.2 has CreateTreeListDataProvider, not CreateTreeDataProvider), the retail Menu
+  manager, dropdown rows (1.14's XML loader drops `<DropdownButton>`, so they are built in Lua), search box on the client's
+  SearchBoxTemplate, the "gold" panel entry (no GOLD string on 1.14). In the mock every page opens without an error.
+- Totem bar rebuilt the 1.14 way: element buttons and flyout entries are secure action buttons, the flyout opens and closes
+  from secure snippets (works in combat), Drop Totem Set is a /castsequence button (one press per totem), key bindings click
+  the buttons. Totems are recognised by name (1.14 has no spell effect info). Layout changes wait for combat to end.
+- Quest log: 22 rows on 1.14 without touching Blizzard's QUESTS_DISPLAYED (pfUI fills rows 7-22 after Blizzard's update).
+- Combat log: 1.14 has Classic's combat log natively; pfUI's 1.12 rebuild of it is off there, the native filter bar is styled.
+- Action bars: range colouring polls IsActionInRange (no range events on 1.14), usable/out-of-mana colouring follows
+  ACTIONBAR_UPDATE_USABLE.
+- Events 1.14 renamed are mapped for pfUI's frames (with unit filter): PLAYER_AURAS_CHANGED, BUFF/DEBUFF_UPDATE_DURATION_SELF,
+  PLAYER/UNIT_COMBO_POINTS, FACTION_STANDING_CHANGED, MINIMAP_ZONE_CHANGED.
+- Unit frame range fading polls on 1.14 (no UNIT_IN_RANGE_UPDATE). HasUnitXP restored (its removal upstream left a crash).
+- Nameplates: the engine plate takes the clicks (overlay click forwarding and right-click emulation called blocked
+  functions); overlap = nameplateMotion CVar, click-through = C_NamePlate settings, applied out of combat.
+- Addon messages through C_ChatInfo with registered prefixes (update notice, heal prediction).
+- UIDropDownMenu_SetWidth argument order, Blizzard drop down no longer opened by pfUI to measure it (taint into the unit menus).
+- Error stacks: compat's handler wrapper keeps the stack of the failing handler (BugSack showed only compat114.lua before).
+
+### Module checklist (1.14)
+works = loads and runs in the mock session without errors, nothing known missing; **needs your check in game** for looks.
+| Module | Status | Notes |
+|---|---|---|
+| gui (config) | works | tree pages, rows, search, defaults; scrolling: verify (wheel, bar, drag) |
+| unlock, hoverbind, firstrun, share, addons, updatenotify, notify | works | |
+| actionbar | works | secure buttons, paging by state driver, range/usable colouring polled; pet autocast toggle not possible |
+| gryphons, xpbar, panel, minimap, tracking, farmmode, addonbuttons, afkcam, screenshot, easteregg, gm, custom | works | |
+| hunterbar | partly | swaps on ClassicAPI's swing range event; on 1.14 never swaps (open) |
+| chat, chatcopy, whisperproxy, bubbles | partly | restyle verified on ChatFrame1 only; edit boxes of other chat frames: open |
+| combatlog, combatlog_config | works (native) | Blizzard's combat log, filter bar styled |
+| player, target, targettarget(+target), pet, pettarget, group, raid, focus, uf_tukui | works | secure unit buttons; focus is the native focus unit; members joining in combat show via unit watch |
+| mouseover (/pfcast), focus commands (/castfocus, /swapfocus, /focusname) | not possible | prints the native macro line (`/cast [@mouseover,exists]...`, `/cast [@focus]`, `/focus Name`) |
+| castbar, mirrortimers, energytick, buffwatch, buff, combopoints, reactive | works | |
+| swingtimer | partly | needs swing events ClassicAPI provides; 1.14 path from the combat log is open |
+| nameplates | works offline, needs check | pfUI plates, debuffs, cast bars, raid icons; clicks native |
+| bags, itemclick, autovendor, sellvalue, itemcount, newitem, questitem | partly | **bag sort does nothing on 1.14 (open)**; item use goes through Blizzard's secure bag buttons |
+| loot, roll, loothistory | works | master loot menu on compat's Menu |
+| tooltip, eqcompare | works | |
+| map, mapcolors, mapreveal | partly | map reveal needs map overlay data 1.14 does not give addons (open) |
+| totems | rebuilt | see above; "right click targets totem" not possible on 1.14 |
+| equipmentmanager, lossofcontrol, bgscore, innervatecall, marktracking, infight, autoshift, unusable, socialmod, macroicons | works | |
+| radar | partly | group units only (no positions of others on 1.14); clicks not possible |
+| friendnotes | native | 1.14 menus have Set Note; module off |
+| feigndeath, nampower, superwow, unitxp, dllstatus | not possible | DLL features, not loaded |
+| thirdparty, addoncompat | works | |
+
+### Skin checklist (1.14)
+| Skin | Status |
+|---|---|
+| Character, Spellbook, Talents, Inspect, Friends/Who/Guild/Raid, Honor, Quest Log, Gossip and Quest, Merchant, Trade, Trainer, Profession, Mailbox, Pet Stable, Taxi, Tabard, Petition, Guild Registrar, Game Menu, Popup Dialogs, Readycheck, RaidUI, Battlefield, Battlefield Score, Books (item text), Dress Up, Tooltips, Chat Channels, Macro, Stack Split, Coin Pickup, Quest Timer, Tutorial | load without errors in the mock; looks need your check |
+| Color Picker, Opacity | load in game (the mock has no XML anchors), check |
+| Auctionhouse | partly: AuctionDressUpFrame and the page buttons of Bid/Auctions do not exist on 1.14 (open) |
+| Battlefield Minimap | broken: 1.14 uses BattlefieldMapFrame (open) |
+| GM Survey | broken: frame names differ on 1.14 (open) |
+| Options (interface/new/sound/video), KeyBindings, Help, LFT, Transmog, Turtle Shop, Barbershop, Everlook | not loaded (1.12 / Turtle frames) |
+| Not yet skinned on 1.14: Communities, new macro icon picker, TimeManager clock window, voice buttons, chat minimise/resize | open |
+
+### Still open
+Bag sorting; chat class colours for names not in the group (1.14 has no name->class cache: needs a chat message filter);
+edit box restyle for every chat frame; swing timer and hunter bar swing range; map reveal; skins listed above.
+
+### In-game checklist for build 33
+1. Log in, type /pfui: pages on the left, settings on the right; scroll a long page with the wheel, the bar and by dragging.
+2. Fight something: no "Interface action failed" popup, no red errors; action bars page (stance / modifier) in combat.
+3. Out of range spell -> button turns red; out of mana -> blue.
+4. Open bags with B and with the bag button; close with Escape: pfUI's bag only, no Blizzard bag behind it.
+5. Guild/party chat lines show the short tag ([G], [P]); shift-click a name in chat.
+6. Quest log: 22 rows, scrolls, clicking a quest shows it.
+7. Shaman: totem bar casts on click and key, hover shows the flyout (also in combat), Drop Set button casts one totem per press.
+8. Nameplates: pfUI plates, click to target, right click to attack.
+9. Type /pfcast or /castfocus: a line with the macro to use instead.
+
+---
+
+# Earlier history (builds before 33)
+
 # pfUI -> Classic Era (1.14+) port, first pass
 
 Source: github.com/brues-code/pfUI (1.12.1 + ClassicAPI fork). **Never run in a real client** - everything
