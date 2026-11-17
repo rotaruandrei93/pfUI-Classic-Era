@@ -295,6 +295,18 @@ pfUI:RegisterModule("raid", function ()
   end
 
   -- raid popup option to toggle tank role
+  -- (1.14: added after Blizzard builds the menu, Blizzard's tables untouched)
+  if pfUI_Compat114 then
+    AddUnitMenuButtons({ RAID = true, PARTY = true, RAID_PLAYER = true }, {
+      { text = T["Toggle as Tank"], shown = function(_, _, _, name) return name and true end,
+        func = function(_, _, _, name)
+          pfUI.uf.raid.tankrole[name] = not pfUI.uf.raid.tankrole[name]
+          pfUI.uf.raid:QueueUpdate(0)
+        end },
+    })
+    return
+  end
+
   for _, menu in pairs({"RAID", "PARTY"}) do
     for label, data in pairs(pfUI.uf.raid.tanksfirst) do
       UnitPopupButtons[label] = { text = TEXT(data[1]), dist = 0 }
