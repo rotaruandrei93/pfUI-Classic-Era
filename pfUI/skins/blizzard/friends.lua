@@ -1,7 +1,8 @@
 -- Friends / Who / Guild / Raid window, written defensively for the 1.14 frame layout:
 -- every piece is looked up by name and skipped when this client does not have it
 pfUI:RegisterSkin("Friends", function ()
-  local function try(f, ...) pcall(f, ...) end
+  -- (calls go straight through: errors are reported, not swallowed)
+  local function try(f, ...) return f(...) end
   local function exists(name) return _G[name] end
 
   local frame = _G.FriendsFrame

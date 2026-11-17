@@ -2,9 +2,10 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
   -- 1.14 layout: every piece is looked up by name and skipped when the client does not
   -- have it, so a renamed frame costs one detail instead of the whole skin.
   local function G(name) return name and _G[name] or nil end
+  -- (calls go straight through: errors are reported, not swallowed)
   local function try(func, ...)
-    local ok, err = pcall(func, ...)
-    return ok
+    func(...)
+    return true
   end
 
   local frames = {'Quest', 'Gossip'}

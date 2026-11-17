@@ -41,9 +41,9 @@ pfUI:RegisterSkin("Character", function ()
       rank:SetJustifyV("MIDDLE")
       title:SetJustifyV("MIDDLE")
     end
-    pcall(AlignRank)
-    if _G.HonorFrame_Update then hooksecurefunc("HonorFrame_Update", function() pcall(AlignRank) end) end
-    HonorFrame:HookScript("OnShow", pfScript("OnShow", function() pcall(AlignRank) end))
+    AlignRank()
+    if _G.HonorFrame_Update then hooksecurefunc("HonorFrame_Update", function() AlignRank() end) end
+    HonorFrame:HookScript("OnShow", pfScript("OnShow", function() AlignRank() end))
   end
 
   local magicResTextureCords = {

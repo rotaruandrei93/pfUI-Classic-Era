@@ -5,7 +5,7 @@ pfUI:RegisterSkin("Tooltips", function ()
   -- 1.14 draws its own border (NineSlice child or a backdrop): hide it, now and whenever the tooltip shows
   local function HideBlizzBorder(t)
     if t.NineSlice and t.NineSlice.SetAlpha then t.NineSlice:SetAlpha(0) end
-    if t.SetBackdrop and t.GetBackdrop and t:GetBackdrop() then pcall(t.SetBackdrop, t, nil) end
+    if t.SetBackdrop and t.GetBackdrop and t:GetBackdrop() then t:SetBackdrop(nil) end
   end
 
   for _, tooltip in pairs({GameTooltip, ItemRefTooltip, ShoppingTooltip1, ShoppingTooltip2}) do

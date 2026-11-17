@@ -175,7 +175,7 @@ local function EnsureEditBox(self)
     if cb then cb[1](cb[2]) end
   end))
   if self.ScrollBar and ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar then
-    pcall(ScrollUtil.InitScrollFrameWithScrollBar, sf, self.ScrollBar)
+    ScrollUtil.InitScrollFrameWithScrollBar(sf, self.ScrollBar)
   end
   self.scrollFrame, self.editBox = sf, eb
   -- stands in for the ScrollBox of the retail widget
@@ -368,7 +368,7 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   end
   -- art first, backdrop second: on 1.14 the backdrop's fill is a texture called "Center" on the
   -- button itself, and hiding the art afterwards made every skinned button transparent
-  if not icon then pcall(pfUI.api.HideButtonArt, b) end
+  if not icon then pfUI.api.HideButtonArt(b) end
   pfUI.api.CreateBackdrop(b, nil, true)
   if b.backdropInfo and type(b.Center) == "table" and b.Center.SetAlpha then b.Center:SetAlpha(1) end
   b:SetNormalTexture("")
@@ -659,7 +659,7 @@ function pfUI.api.StripTextures(frame, hide, layer)
   -- retail-style frames draw their border in child frames
   for _, key in ipairs({ "NineSlice", "Bg", "TopTileStreaks" }) do
     local child = frame[key]
-    if type(child) == "table" and child.SetAlpha then pcall(child.SetAlpha, child, 0) end
+    if type(child) == "table" and child.SetAlpha then child:SetAlpha(0) end
   end
 end
 

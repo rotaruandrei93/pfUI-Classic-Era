@@ -5,24 +5,24 @@ pfUI:RegisterSkin("Popup Dialogs", function ()
       local name = dialog:GetName()
 
       local money = _G[name.."MoneyInputFrame"] or dialog.moneyInputFrame
-      if money then pcall(SkinMoneyInputFrame, money) end
+      if money then SkinMoneyInputFrame(money) end
 
       -- 1.14 draws the border with a NineSlice / backdrop child
       if dialog.Border and dialog.Border.Hide then dialog.Border:Hide() end
-      if dialog.SetBackdrop then pcall(dialog.SetBackdrop, dialog, nil) end
+      if dialog.SetBackdrop then dialog:SetBackdrop(nil) end
 
       CreateBackdrop(dialog, nil, true, .75)
       CreateBackdropShadow(dialog)
 
       local close = _G[name.."CloseButton"] or dialog.CloseButton
-      if close then pcall(SkinCloseButton, close, dialog, -6, -6) end
+      if close then SkinCloseButton(close, dialog, -6, -6) end
 
       for b = 1, 4 do
         local button = _G[name.."Button"..b] or dialog["button"..b]
-        if button then pcall(SkinButton, button) end
+        if button then SkinButton(button) end
       end
       local extra = _G[name.."ExtraButton"] or dialog.extraButton
-      if extra then pcall(SkinButton, extra) end
+      if extra then SkinButton(extra) end
 
       local editbox = _G[name.."EditBox"] or dialog.editBox
       if editbox then
