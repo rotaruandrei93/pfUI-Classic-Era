@@ -129,7 +129,8 @@ end
 -- ---------------------------------------------------------------- an edit box per chat window
 do
   local box = G.ChatFrame2EditBox
-  local _, rel = box and box:GetPoint(1)
+  local rel
+  if box then rel = select(2, box:GetPoint(1)) end
   check(rel == G.pfChatInputBox, "chat: ChatFrame2's edit box sits in pfUI's input frame")
 end
 
