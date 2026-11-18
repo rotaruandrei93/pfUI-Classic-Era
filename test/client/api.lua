@@ -75,7 +75,12 @@ G.hooksecurefunc = function(t, name, fn)
   if t == mock.proxy then t = G end  -- the addon's view of _G
   local old = t[name]
   if type(old) ~= "function" then error("hooksecurefunc(): " .. tostring(name) .. " is not a function", 2) end
-  rawset(t, name, function(...) local r = { old(...) }; fn(...); return unpack(r) end)
+  local wrapper = function(...) local r = { old(...) }; fn(...); return unpack(r) end
+  -- the function under the hook, for the taint scan (a hook on a function pfUI put in place still
+  -- leaves pfUI's function there)
+  mock.hookInner = mock.hookInner or setmetatable({}, { __mode = "k" })
+  mock.hookInner[wrapper] = old
+  rawset(t, name, wrapper)
 end
 G.newproxy = newproxy
 G.loadstring_untainted = loadstring

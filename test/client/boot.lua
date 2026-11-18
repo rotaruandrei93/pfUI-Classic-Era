@@ -284,10 +284,13 @@ for _, b in ipairs(bl) do print(("  [%dx] %s %s:%s()"):format(b.count, b.where, 
 -- Blizzard object. hooksecurefunc's wrappers are the client's, not pfUI's, so hooks do not count.
 do
   local function fromPfUI(f)
+    -- through hooksecurefunc's wrappers to the function they call first
+    while mock.hookInner and mock.hookInner[f] do f = mock.hookInner[f] end
     local info = debug.getinfo(f, "S")
     return info and info.source and info.source:find("AddOns/pfUI/", 1, true) and info.source:match("AddOns/pfUI/(.*)")
   end
   local function report(kind, name, f)
+    while mock.hookInner and mock.hookInner[f] do f = mock.hookInner[f] end
     local info = debug.getinfo(f, "S")
     local where = "pfUI/" .. tostring(fromPfUI(f)) .. ":" .. tostring(info.linedefined)
     mock.taint[kind .. " " .. name] = { kind = kind, where = where, name = name }
