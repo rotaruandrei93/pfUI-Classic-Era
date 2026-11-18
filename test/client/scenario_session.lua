@@ -613,6 +613,27 @@ do
     G.UnitClassification, G.UnitExists = class, exists
   end
 end
+-- addon skins (pfUI-addonskinner): a skin runs when its addon loads, once; a failing skin is
+-- reported in chat and stops nothing
+do
+  local sk = G.pfUI.addonskinner
+  check(sk and #sk.list >= 60, "addon skins: registered (" .. tostring(sk and #sk.list) .. ")")
+  if sk then
+    local ran = 0
+    sk:RegisterSkin("pfTestAddonGood", function() ran = ran + 1 end)
+    sk:RegisterSkin("pfTestAddonBad", function() error("frame missing") end)
+    local said = ""
+    G.hooksecurefunc(G.DEFAULT_CHAT_FRAME, "AddMessage", function(_, text) said = said .. tostring(text) .. "\n" end)
+    step("addon skins: the addons load", function()
+      mock.FireEvent("ADDON_LOADED", "pfTestAddonGood")
+      mock.FireEvent("ADDON_LOADED", "pfTestAddonGood")
+      mock.FireEvent("ADDON_LOADED", "pfTestAddonBad")
+    end)
+    check(ran == 1, "addon skins: a skin runs once when its addon loads (" .. ran .. ")")
+    check(said:find("pfTestAddonBad", 1, true) and said:find("frame missing", 1, true),
+      "addon skins: a failing skin is reported in chat (" .. said .. ")")
+  end
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

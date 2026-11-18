@@ -224,6 +224,7 @@ function pfUI:LoadConfig()
 
   -- dark pages for the quest, gossip, quest log and book windows (pfUI-DQB)
   pfUI:UpdateConfig("dqb",        nil,           "dialogs",          "0")
+  pfUI:UpdateConfig("addonskinner", nil,         "notifications",    "0")
   pfUI:UpdateConfig("dqb",        nil,           "books",            "0")
 
   pfUI:UpdateConfig("unitframes", nil,           "disable",          "0")

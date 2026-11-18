@@ -2855,6 +2855,21 @@ p:Header(T["Button Background"])
     end
   end)
 
+  -- skins for other addons (pfUI-addonskinner)
+  gui:AddPage("thirdparty.addonskins", T["Thirdparty"], T["Addon Skins"], function(p)
+    p:Header(T["General"])
+    p:Checkbox(T["Enable Chat Notifications"], C.addonskinner, "notifications")
+    p:Header(T["Skins"])
+    local list = {}
+    for _, addon in ipairs(pfUI.addonskinner and pfUI.addonskinner.list or {}) do list[#list + 1] = addon end
+    table.sort(list, function(a, b) return strupper(a) < strupper(b) end)
+    C.addonskinner.disabled = C.addonskinner.disabled or {}
+    for _, addon in ipairs(list) do
+      pfUI:UpdateConfig("addonskinner", "disabled", addon, "0")
+      p:Checkbox(T["Disable Skin"] .. " " .. addon, C.addonskinner.disabled, addon)
+    end
+  end)
+
   gui:AddPage("components.skins", T["Components"], T["Skins"], function(p)
     p:Header(T["Dark Pages"])
     p:Checkbox(T["Quest, Gossip And Quest Log: White Text On A Dark Page"], C.dqb, "dialogs")

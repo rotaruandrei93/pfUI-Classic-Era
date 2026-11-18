@@ -47,3 +47,4 @@ init\api.xml
 init\libs.xml
 init\skins.xml
 init\modules.xml
+init\addonskins.xml
