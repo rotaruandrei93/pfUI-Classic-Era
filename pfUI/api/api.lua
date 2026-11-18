@@ -1842,6 +1842,38 @@ function pfUI.api.SetPageTexts(frame, depth)
   for _, child in ipairs({ frame:GetChildren() }) do pfUI.api.SetPageTexts(child, depth + 1) end
 end
 
+-- [ WhenExists ]
+-- Runs fn once the global frame 'name' exists: at once, or when it appears later (some servers make
+-- their own windows after pfUI loads, on first open). Looked for when addons load and each second.
+-- 'name'       [string]        the frame's global name
+-- 'fn'         [function]      the skin
+local waiting
+function pfUI.api.WhenExists(name, fn)
+  if _G[name] then return fn() end
+  if not waiting then
+    waiting = { list = {} }
+    local frame = CreateFrame("Frame")
+    local elapsed = 0
+    local function Try()
+      for i = #waiting.list, 1, -1 do
+        local w = waiting.list[i]
+        if _G[w.name] then table.remove(waiting.list, i); w.fn() end
+      end
+      if #waiting.list == 0 then frame:Hide() end
+    end
+    frame:RegisterEvent("ADDON_LOADED")
+    frame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    frame:SetScript("OnEvent", pfScript("OnEvent", Try))
+    frame:SetScript("OnUpdate", pfScript("OnUpdate", function(_, e)
+      elapsed = elapsed + (e or 0)
+      if elapsed > 1 then elapsed = 0; Try() end
+    end))
+    waiting.frame = frame
+  end
+  table.insert(waiting.list, { name = name, fn = fn })
+  waiting.frame:Show()
+end
+
 -- [ AddUnitMenuButtons ]
 -- 1.14: adds pfUI's entries to Blizzard's unit menus (right click on a unit frame, a chat name,
 -- a party or raid member) after Blizzard built them, through a hook on UnitPopup_ShowMenu.

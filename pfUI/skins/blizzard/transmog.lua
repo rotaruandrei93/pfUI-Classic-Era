@@ -1,5 +1,6 @@
 pfUI:RegisterSkin("Transmog", function ()
-  if not TransmogFrame then return end
+  -- (Turtle WoW, and servers with the same transmog window: made after pfUI loads on some)
+  WhenExists("TransmogFrame", function()
 
   -- Strip all background/border textures from the main frame
   -- The frame has Background1/2 (ui1/ui2 textures) and a Splash texture
@@ -11,7 +12,9 @@ pfUI:RegisterSkin("Transmog", function ()
   EnableMovable(TransmogFrame)
 
   -- Close button
-  SkinCloseButton(TransmogFrameCloseButton, TransmogFrame.backdrop, -6, -6)
+  if _G.TransmogFrameCloseButton then SkinCloseButton(TransmogFrameCloseButton, TransmogFrame.backdrop, -6, -6) end
+  if _G.TransmogFramePortrait then KillTexture(TransmogFramePortrait) end
+  if _G.TransmogFrameRaceBackground then KillTexture(TransmogFrameRaceBackground) end
 
   -- Buttons
   if TransmogFrameItemsButton then StripTextures(TransmogFrameItemsButton) SkinButton(TransmogFrameItemsButton) end
@@ -92,4 +95,10 @@ pfUI:RegisterSkin("Transmog", function ()
       SkinLookButton(_G["TransmogFrameLook" .. i])
     end
   end))
+  -- the rest of the window's controls
+  if pfUI_Compat114 then
+    SkinWindowArt(TransmogFrame)
+    TransmogFrame:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(TransmogFrame) end))
+  end
+  end)
 end)

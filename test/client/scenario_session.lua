@@ -758,6 +758,19 @@ do
     step("map: close", function() G.WorldMapFrame:Hide() end)
   end
 end
+-- a server's shop window (Turtle WoW, Ravencraft: ShopFrame) made after login gets pfUI's look
+do
+  if not G.ShopFrame then
+    step("shop: the server makes its window", function()
+      local f = G.CreateFrame("Frame", "ShopFrame", G.UIParent)
+      f:SetSize(600, 400)
+      local close = G.CreateFrame("Button", "ShopFrameCloseButton", f, "UIPanelCloseButton")
+      local title = f:CreateFontString("ShopFrameTitleText", "OVERLAY", "GameFontNormal")
+    end)
+    mock.Tick(40)
+    check(rawget(G.ShopFrame, "backdrop") ~= nil, "shop: a ShopFrame made after login is skinned")
+  end
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

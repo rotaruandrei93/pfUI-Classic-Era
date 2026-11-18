@@ -1,5 +1,6 @@
 pfUI:RegisterSkin("Everlook Broadcasting", function ()
-  if not EBC_Minimap then return end
+  -- (Turtle WoW, and servers with the same radio: made after pfUI loads on some)
+  WhenExists("EBC_Minimap", function()
 
   -- Minimap button border
   for _, region in ipairs({ EBC_Minimap:GetRegions() }) do
@@ -27,4 +28,7 @@ pfUI:RegisterSkin("Everlook Broadcasting", function ()
       SkinSlider(EBCMinimapDropdownSlider)
     end
   end
+  -- the rest of the panel's controls, and its "Join the Radio Discord!" button
+  if _G.EBCMinimapDropdown then SkinControls(EBCMinimapDropdown) end
+  end)
 end)
