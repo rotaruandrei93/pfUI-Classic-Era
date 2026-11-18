@@ -20,10 +20,12 @@ layer filled in for your client, `/pfcompat log` shows the first pfUI errors of 
 Nearly every pfUI module and skin loads and runs on 1.14. Features the 1.14 client forbids to addons were rebuilt
 the 1.14 way: action bars, unit frames and the totem bar use secure buttons, so they work in combat and never cause
 "Interface action failed because of an AddOn". Windows that only 1.14 has (Chat Channels, Communities, Time Manager,
-the game's option windows, Key Bindings, the AddOn list, Looking For Group) get pfUI's look too, and the windows Blizzard rebuilt for 1.14 (mailbox, merchant, trade) are
-fitted to their new shape. The full module and
-skin checklist, with what is still open and what
-cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
+the game's option windows, Key Bindings, the AddOn list, Looking For Group) get pfUI's look too, and the windows
+Blizzard rebuilt for 1.14 (mailbox, merchant, trade) are fitted to their new shape. The full module and skin
+checklist, with what is still open and what cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
+
+The port follows upstream pfUI: its new features come in with each merge (the latest brought the redesigned config
+window with live previews of unit frames, raid grids and nameplates, and cast bars on party and raid frames).
 
 Without Battle.net (private servers) the Friends list's Available / Away / Busy menu sets your in-game AFK / DND, as
 /afk and /dnd do (Blizzard's menu only sets the Battle.net status).
