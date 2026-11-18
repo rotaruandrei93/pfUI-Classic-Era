@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **45**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **46**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_45.zip`, the newest build, from the `releases/` folder of this repository (older builds
+1. Download `pfUI-1.14-port_46.zip`, the newest build, from the `releases/` folder of this repository (older builds
    are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -46,9 +46,9 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 45: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
+Still open in build 46: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
 and Away / Busy in the Friends list setting the AFK / DND flag (both build 44's fixes), compare tooltips beside a
-cursor tooltip and the rez icon on raid frames (build 45, from upstream), and a cursor that jumps when clicking to turn the camera
+cursor tooltip and the rez icon on raid frames (build 45, from upstream), the Looking For Group window (build 46), and a cursor that jumps when clicking to turn the camera
 (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in
 the game.
 
@@ -58,6 +58,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **46**: Looking For Group window without Blizzard art (Comment box, activity pictures, list headers);
+  edit boxes in panels pfUI styles get pfUI boxes.
 - **45**: upstream pfUI's latest 2 commits merged (compare tooltips beside a cursor tooltip pick the side
   with room; the rez icon shows on raid frames).
 - **44**: breath bar counts down while diving; Away / Busy in the Friends list set the flag again.

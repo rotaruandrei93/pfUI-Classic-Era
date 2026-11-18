@@ -420,6 +420,51 @@ do
     check(false, "macro: icon picker exists (" .. tostring(picker) .. ")")
   end
 end
+-- Looking For Group: no Blizzard art left on either tab (pfUI's own textures and the activity
+-- pictures, which are content, aside)
+do
+  local D, f = mock.D, G.LFGParentFrame
+  if f then
+    local function blizzardArt(o, depth, out)
+      local d = D(o); if not d or depth > 10 then return end
+      for _, r in ipairs(d.regions or {}) do
+        local rd = D(r)
+        local tex = rd and rd.type == "Texture" and (rd.texture or rd.atlas)
+        if tex and type(tex) == "string" and tex ~= "" and (rd.alpha or 1) > 0 and mock.isShownChain(r)
+          and not tex:find("pfUI") and not tex:upper():find("WHITE8X8") then
+          out[#out + 1] = (rd.name or ("<" .. tostring(d.name) .. ">")) .. " " .. tex
+        end
+      end
+      for _, c in ipairs(d.children or {}) do
+        local cd = D(c)
+        if cd and cd.shown ~= false and (cd.alpha or 1) > 0 then blizzardArt(c, depth + 1, out) end
+      end
+    end
+    for tab = 1, 2 do
+      step("LFG tab " .. tab, function() f:Show(); local t = G["LFGParentFrameTab" .. tab]; if t then t:Click() end end)
+      local out = {}
+      blizzardArt(f, 0, out)
+      check(#out == 0, "LFG tab " .. tab .. ": no Blizzard art shown (" .. table.concat(out, ", ") .. ")")
+    end
+    -- an activity picture gets its pfUI frame; an empty slot does not show one
+    local icon = G.LFGSearchIcon1
+    if icon and G.LFGFrame then
+      step("LFG: pick an activity", function() G.LFGParentFrameTab1:Click(); icon:SetTexture(136222) end)
+      local framed = false
+      for _, c in ipairs(D(G.LFGFrame).children or {}) do
+        if D(c).shown and not D(c).name and D(c).points[1] and D(c).points[1][2] == icon then framed = true end
+      end
+      check(framed, "LFG: the activity picture has a pfUI frame")
+      step("LFG: clear the activity", function() icon:SetTexture("") end)
+      local still = false
+      for _, c in ipairs(D(G.LFGFrame).children or {}) do
+        if D(c).shown and not D(c).name and D(c).points[1] and D(c).points[1][2] == icon then still = true end
+      end
+      check(not still, "LFG: an empty activity slot shows no frame")
+    end
+    step("hide LFG", function() f:Hide() end)
+  end
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

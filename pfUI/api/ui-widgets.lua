@@ -563,6 +563,12 @@ function pfUI.api.SkinControls(frame, depth)
       elseif kind == "Button" and (child.Left or (name and _G[name .. "Left"]))
         and (child.Middle or (name and _G[name .. "Middle"])) and (child.Right or (name and _G[name .. "Right"])) then
         SkinButton(child)
+      -- InputBoxTemplate: its Left / Middle / Right border slices (Common-Input-Border; parent keys
+      -- on 1.14, names on 1.12) give way to a pfUI box
+      elseif kind == "EditBox" and (child.Left or (name and _G[name .. "Left"]))
+        and (child.Middle or (name and _G[name .. "Middle"])) and (child.Right or (name and _G[name .. "Right"])) then
+        pfUI.api.HideButtonArt(child)
+        pfUI.api.CreateBackdrop(child, nil, true)
       else
         done = false
       end

@@ -3,7 +3,33 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 45 (this build)
+## Build 46 (this build)
+
+### Reported in game and fixed
+- **Looking For Group window still showed Blizzard art.** Listed in the mock: every texture shown on both tabs that
+  is not pfUI's. Found and fixed:
+  - the **Comment box** kept Blizzard's input-box edges (Common-Input-Border). Cause: the shared SkinControls had
+    no case for edit boxes. It has one now (InputBoxTemplate's Left / Middle / Right slices hidden, a pfUI box), so
+    every panel skinned with SkinControls gets it too.
+  - the **activity pictures** beside the drop downs are Blizzard discs made for ring backgrounds (stripped since
+    build 41). They are square now, cut from the picture's middle, in a pfUI frame that shows only while there is a
+    picture (a hook on each picture's SetTexture, which every change Blizzard makes goes through).
+  - the **column headers** of the "Looking for More" list get pfUI boxes, as the Who list's do (they were bare).
+  Left as Blizzard draws them: the eye shown while you are listed (a state, like the minimap's), the group leader
+  crown and the row highlight (as in the Who list).
+
+### Checks in build 46 (offline)
+0 syntax errors; unit tests 237/237; mock session 51/51 checks (new: no Blizzard art on either LFG tab; the
+activity picture gets its frame, an empty slot none); 0 pfUI errors, 0 not-allowed taint, 0 layout findings in the
+default session, all six profiles and with every option on.
+
+### In-game checklist for build 46
+1. Looking For Group, both tabs: no Blizzard frame art. The Comment box is a pfUI box; picking a type and activity
+   shows its picture as a square in a pfUI frame; the list headers are pfUI boxes. A screenshot if anything still
+   looks Blizzard-made.
+2. Macro window, New: pfUI's icon picker opens, with icons.
+
+## Build 45
 
 ### Upstream merged (5978aa08 -> be738b67, 2 commits)
 Three-way merge, all three files clean (api/unitframes.lua, modules/eqcompare.lua, modules/raid.lua):

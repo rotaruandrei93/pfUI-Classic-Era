@@ -145,9 +145,33 @@ pfUI:RegisterSkin("Looking For Group (1.14)", function ()
       if _G[name] then StripTextures(_G[name]) end
     end
     if _G.LFMFrameInset then StripTextures(_G.LFMFrameInset); CreateBackdrop(_G.LFMFrameInset, nil, true, .5) end
+    -- column headers: pfUI boxes, as the Who list's
     for i = 1, 4 do
       local h = _G["LFMFrameColumnHeader" .. i]
-      if h then StripTextures(h) end
+      if h then StripTextures(h); CreateBackdrop(h, nil, true, .5) end
+    end
+    -- the activity pictures beside the type / activity drop downs: Blizzard draws them as discs in
+    -- ring backgrounds (stripped above); here they are square, cut out of the picture's middle, in a
+    -- pfUI frame that shows only while there is a picture (Blizzard sets them on every change)
+    if _G.LFGFrame and LFGFrame.ActivityIcon then
+      local frames = {}
+      for i, icon in ipairs(LFGFrame.ActivityIcon) do
+        icon:SetTexCoord(.16, .84, .16, .84)
+        icon:SetSize(44, 44)
+        local ring = _G["LFGSearchBg" .. i]
+        if ring then icon:ClearAllPoints(); icon:SetPoint("CENTER", ring, "CENTER", 0, 0) end
+        local holder = CreateFrame("Frame", nil, LFGFrame)
+        holder:SetAllPoints(icon)
+        CreateBackdrop(holder, nil, true, 0)
+        holder:Hide()
+        frames[i] = holder
+      end
+      -- (the picture's own SetTexture is hooked: every change Blizzard makes goes through it)
+      for i, icon in ipairs(LFGFrame.ActivityIcon) do
+        hooksecurefunc(icon, "SetTexture", function(_, tex)
+          if frames[i] then frames[i]:SetShown(tex ~= nil and tex ~= "" and tex ~= 0) end
+        end)
+      end
     end
     local bar = _G.LFMListScrollFrameScrollBar
     if bar then StripTextures(_G.LFMListScrollFrame); SkinScrollbar(bar) end
