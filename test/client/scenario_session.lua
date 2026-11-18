@@ -701,6 +701,20 @@ do
     step("LFG layout: close", function() f:Hide() end)
   end
 end
+-- unlock mode shows every movable frame: nothing it shows may error (Blizzard's mirror timers ran
+-- their update without a timer and errored every frame)
+do
+  local before = mock.blzErrors
+  local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+  step("unlock mode: on", function() G.pfUI.unlock:Show() end)
+  mock.Tick(10)
+  step("unlock mode: off", function() G.pfUI.unlock:Hide() end)
+  local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+  local new = {}
+  for i = 1, #mock.blzErrorList do if i > before then new[#new + 1] = mock.blzErrorList[i] end end
+  check(mock.blzErrors == before and after == errs, "unlock mode: no errors while it is on (" .. table.concat(new, " | "):sub(1, 300) .. ")")
+  check(not G.pfUI.movables.MirrorTimer1 and G.pfUI.movables.pfMirrorTimers, "unlock mode: the breath timers move by pfUI's anchor, not Blizzard's timer frames")
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

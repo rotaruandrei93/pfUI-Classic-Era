@@ -7,6 +7,11 @@ pfUI:RegisterSkin("Auctionhouse", function ()
     SkinArrowButton(AuctionsPrevPageButton, "left", 18)
     SkinArrowButton(AuctionsNextPageButton, "right", 18)
 
+    -- (1.14) the radio buttons, check boxes, insets and money backgrounds of the three tabs
+    if pfUI_Compat114 then
+      AuctionFrame:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(AuctionFrame) end))
+    end
+
     hooksecurefunc("AuctionFrame_OnShow", function()
       AuctionFrame:ClearAllPoints()
       AuctionFrame:SetPoint("TOPLEFT", 10, -104)
@@ -39,6 +44,14 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       SkinScrollbar(BrowseFilterScrollFrameScrollBar)
       for i = 1, NUM_FILTERS_TO_DISPLAY do
         SkinButton(_G["AuctionFilterButton"..i])
+      end
+      -- Blizzard sets each filter button's background and its alpha on every update
+      -- (FilterButton_SetUp): it is hidden again right after (a hook)
+      if FilterButton_SetUp then
+        hooksecurefunc("FilterButton_SetUp", function(button)
+          local tex = button and button.GetNormalTexture and button:GetNormalTexture()
+          if tex then tex:SetAlpha(0) end
+        end)
       end
 
       StripTextures(BrowseScrollFrame)

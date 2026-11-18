@@ -38,6 +38,8 @@ pfUI:RegisterSkin("Inspect", function ()
     SkinCloseButton(InspectFrameCloseButton, InspectFrame.backdrop, -6, -6)
 
     InspectFrame:DisableDrawLayer("ARTWORK")
+    -- (1.14 keeps the portrait out of that layer)
+    HidePortrait(InspectFrame)
 
     InspectNameText:ClearAllPoints()
     InspectNameText:SetPoint("TOP", InspectFrame.backdrop, "TOP", 0, -10)

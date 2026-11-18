@@ -71,4 +71,9 @@ pfUI:RegisterSkin("Trade", function ()
   TradeHighlightRecipientEnchantMiddle:SetColorTexture(0, 0, 0, 0)
   TradeHighlightRecipientEnchantBottom:SetColorTexture(0, 1, 0, 0.2)
   TradeHighlightRecipientEnchantBottom:SetPoint("TOPLEFT", 2, 0)
+  -- (1.14) the insets, money backgrounds and controls Blizzard puts inside the window
+  if pfUI_Compat114 then
+    SkinWindowArt(TradeFrame)
+    TradeFrame:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(TradeFrame) end))
+  end
 end)

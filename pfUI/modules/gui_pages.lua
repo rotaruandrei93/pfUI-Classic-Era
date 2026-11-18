@@ -1268,6 +1268,11 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Dropdown(T["Bags Border Size"], C.appearance.border, "bags", D.border)
     p:Dropdown(T["Nameplate Border Size"], C.appearance.border, "nameplates", D.border, U["nameplates"])
 
+    -- (pfUI-DQB; applied each time a window opens: no reload)
+    p:Header(T["Text Windows"])
+    p:Checkbox(T["Quest, Gossip And Quest Log: White Text On A Dark Page"], C.dqb, "dialogs", nop)
+    p:Checkbox(T["Books And Letters: White Text On A Dark Page"], C.dqb, "books", nop)
+
     p:Header(T["Screen Glow"])
     p:Checkbox(T["Enable Combat Glow Effects On Screen Edges"], C.appearance.infight, "screen", U["infight"])
     p:Checkbox(T["Enable Aggro Glow Effects On Screen Edges"], C.appearance.infight, "aggro", U["infight"])
@@ -2877,11 +2882,6 @@ p:Header(T["Button Background"])
   end)
 
   gui:AddPage("components.skins", T["Components"], T["Skins"], function(p)
-    p:Header(T["Dark Pages"])
-    -- (applied each time a window opens: no reload)
-    p:Checkbox(T["Quest, Gossip And Quest Log: White Text On A Dark Page"], C.dqb, "dialogs", nop)
-    p:Checkbox(T["Books And Letters: White Text On A Dark Page"], C.dqb, "books", nop)
-    p:Header(T["Skins"])
     table.sort(pfUI.skins)
     for i,m in pairs(pfUI.skins) do
       -- create disabled entry if not existing and display

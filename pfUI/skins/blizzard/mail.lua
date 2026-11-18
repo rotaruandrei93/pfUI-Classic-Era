@@ -18,7 +18,7 @@ pfUI:RegisterSkin("Mailbox", function ()
       end
     end
 
-    for i = 1, (ATTACHMENTS_MAX_SEND or 12) do
+    for i = 1, math.max(ATTACHMENTS_MAX_SEND or 12, 16) do
       local button = _G["SendMailAttachment" .. i]
       if button then
         StripTextures(button)
@@ -26,7 +26,7 @@ pfUI:RegisterSkin("Mailbox", function ()
       end
     end
     hooksecurefunc("SendMailFrame_Update", function()
-      for i = 1, (ATTACHMENTS_MAX_SEND or 12) do
+      for i = 1, math.max(ATTACHMENTS_MAX_SEND or 12, 16) do
         local button = _G["SendMailAttachment" .. i]
         if button then
           if HasSendMailItem(i) then
@@ -227,5 +227,37 @@ pfUI:RegisterSkin("Mailbox", function ()
     OpenStationeryBackgroundLeft:SetTexCoord(.1,1,.1,.9)
     OpenStationeryBackgroundLeft:SetAllPoints()
     OpenStationeryBackgroundRight:Hide()
+  end
+
+  if pfUI_Compat114 then
+    -- the inbox's parchment (1.14's MailFrame art) goes; the letters' stationery gives way to a
+    -- dark page with light text when "Books And Letters: dark page" is on (read on each show)
+    if _G.InboxFrameBg then KillTexture(InboxFrameBg) end
+    local function Letters()
+      local dark = DarkPages("books")
+      for _, tex in pairs({ _G.StationeryBackgroundLeft, _G.OpenStationeryBackgroundLeft }) do
+        if tex then tex:SetAlpha(dark and 0 or 1) end
+      end
+      for _, scroll in pairs({ _G.SendMailScrollFrame, _G.OpenMailScrollFrame }) do
+        if scroll and scroll.SetBackdropColor then scroll:SetBackdropColor(0, 0, 0, dark and .5 or 0) end
+      end
+      if dark then
+        if _G.SendMailBodyEditBox then SendMailBodyEditBox:SetTextColor(1, 1, 1) end
+        if _G.OpenMailBodyText then
+          OpenMailBodyText:SetTextColor("P", 1, 1, 1)
+          for _, tag in pairs({ "H1", "H2", "H3" }) do OpenMailBodyText:SetTextColor(tag, 1, .82, 0) end
+        end
+      end
+    end
+    -- the insets, money backgrounds and controls 1.14 puts in the mail windows
+    local function Art()
+      SkinWindowArt(MailFrame)
+      if _G.OpenMailFrame then SkinWindowArt(OpenMailFrame) end
+      Letters()
+    end
+    MailFrame:HookScript("OnShow", pfScript("OnShow", Art))
+    if _G.OpenMailFrame then OpenMailFrame:HookScript("OnShow", pfScript("OnShow", Art)) end
+    if _G.OpenMail_Update then hooksecurefunc("OpenMail_Update", Letters) end
+    if _G.SendMailFrame then SendMailFrame:HookScript("OnShow", pfScript("OnShow", Letters)) end
   end
 end)

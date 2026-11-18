@@ -383,6 +383,17 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   -- art first, backdrop second: on 1.14 the backdrop's fill is a texture called "Center" on the
   -- button itself, and hiding the art afterwards made every skinned button transparent
   if not icon then pfUI.api.HideButtonArt(b) end
+  -- a text button (UIPanelButtonTemplate: Left / Middle / Right) has no other art of its own:
+  -- extra textures are decoration Blizzard put on it, like the auction house's dividers between
+  -- Bid / Buyout / Close (unnamed, outside the button). Before the backdrop: its textures become
+  -- the button's regions too on 1.14.
+  if not icon and b.Left and b.Middle and b.Right then
+    local keep = { [b:GetNormalTexture() or 0] = true, [b:GetPushedTexture() or 0] = true,
+      [b:GetHighlightTexture() or 0] = true, [b:GetDisabledTexture() or 0] = true }
+    for _, region in ipairs({ b:GetRegions() }) do
+      if region.GetObjectType and region:GetObjectType() == "Texture" and not keep[region] then region:SetAlpha(0) end
+    end
+  end
   pfUI.api.CreateBackdrop(b, nil, true)
   if b.backdropInfo and type(b.Center) == "table" and b.Center.SetAlpha then b.Center:SetAlpha(1) end
   -- 1.14 MagicButtons (the button rows at the bottom of windows) draw a divider between buttons
@@ -425,6 +436,19 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   end)
 end
 
+-- [ HidePortrait ]
+-- Hides a window's round portrait, whatever 1.14 calls it: a <name>Portrait texture, .portrait,
+-- .PortraitContainer or .PortraitFrame. Blizzard sets a new picture on each show; it stays
+-- invisible (alpha 0, nothing replaced).
+function pfUI.api.HidePortrait(frame)
+  if not frame then return end
+  local name = frame.GetName and frame:GetName()
+  for _, part in ipairs({ name and _G[name .. "Portrait"], name and _G[name .. "PortraitFrame"],
+    frame.portrait, frame.PortraitContainer, frame.PortraitFrame }) do
+    if type(part) == "table" and part.SetAlpha then part:SetAlpha(0) end
+  end
+end
+
 -- [ Skin Button Frame ]
 -- The 1.14 windows built on ButtonFrameTemplate / PortraitFrameTemplate (Chat Channels, Time
 -- Manager, Communities, ...): their art (NineSlice border, portrait, title background, inset) is
@@ -454,6 +478,7 @@ function pfUI.api.SkinButtonFrame(frame, alpha)
     local child = frame[key]
     if type(child) == "table" and child.SetAlpha then child:SetAlpha(0) end
   end
+  pfUI.api.HidePortrait(frame)
   local inset = frame.Inset or (name and _G[name .. "Inset"])
   if inset then Clear(inset) end
 
@@ -525,6 +550,31 @@ function pfUI.api.GetCloseButton(frame)
   end
 end
 
+-- [ SkinWindowArt ]
+-- The art 1.14 adds inside its rebuilt windows (mail, merchant, trade, auction house), found by
+-- structure, not by file (1.14 reports the art set in XML as file numbers): InsetFrameTemplate
+-- frames (named ...Inset: marble and a carved border) become pfUI boxes, money frame backgrounds
+-- (...MoneyBg) go, and the window's controls get pfUI's look (SkinControls). Safe to call again.
+-- 'window'     [frame]         the window
+local skinnedInsets = setmetatable({}, { __mode = "k" })
+function pfUI.api.SkinWindowArt(window, depth)
+  depth = depth or 0
+  if not window or depth > 8 or not window.GetChildren then return end
+  for _, child in ipairs({ window:GetChildren() }) do
+    local name = child.GetName and child:GetName() or ""
+    if (name:find("Inset$") or name:find("MoneyBg$")) and not skinnedInsets[child] then
+      skinnedInsets[child] = true
+      for _, region in ipairs({ child:GetRegions() }) do
+        if region.GetObjectType and region:GetObjectType() == "Texture" then region:SetAlpha(0) end
+      end
+      if child.NineSlice and child.NineSlice.SetAlpha then child.NineSlice:SetAlpha(0) end
+      if name:find("Inset$") then pfUI.api.CreateBackdrop(child, nil, true, .5) end
+    end
+    pfUI.api.SkinWindowArt(child, depth + 1)
+  end
+  if depth == 0 then pfUI.api.SkinControls(window) end
+end
+
 -- [ Skin Window ]
 -- A Blizzard window's pfUI backdrop. The 1.12 windows' art has transparent margins, so their
 -- backdrop sits 'left', 'top', 'right', 'bottom' px inside the frame (and so does the hit rect).
@@ -566,6 +616,14 @@ function pfUI.api.SkinControls(frame, depth)
       -- left as it is: styling it again draws a second border around it
       if rawget(child, "backdrop") then
         -- (nothing to do)
+      -- a Blizzard group box (OptionsBoxTemplate: the tooltip's rounded border around "Display",
+      -- "Graphics Quality", ...): its border and fill turn transparent, a pfUI box takes their place
+      elseif kind == "Frame" and type(rawget(child, "backdropInfo")) == "table"
+        and type(child.backdropInfo.edgeFile) == "string" and not child.backdropInfo.edgeFile:find("pfUI")
+        and not child.backdropInfo.edgeFile:upper():find("WHITE8X8") and child.SetBackdropBorderColor then
+        child:SetBackdropBorderColor(0, 0, 0, 0)
+        child:SetBackdropColor(0, 0, 0, 0)
+        CreateBackdrop(child, nil, nil, .35)
       -- a UIDropDownMenuTemplate frame (Frame or Button) has its arrow button and text as named children
       elseif (kind == "Frame" or kind == "Button") and name and _G[name .. "Button"] and _G[name .. "Text"]
         and (_G[name .. "Left"] or child.Left) then
@@ -851,6 +909,18 @@ end
 
 function pfUI.api.SkinCheckbox(frame, size)
   if not frame then return end
+  -- a radio button (UIRadioButtonTemplate) cuts its art from a sheet of four: its normal texture
+  -- does not span the whole file. Its round dot gives way to a filled square in pfUI's colour.
+  local normal = frame.GetNormalTexture and frame:GetNormalTexture()
+  local _, _, _, _, _, _, right = normal and normal.GetTexCoord and normal:GetTexCoord()
+  if right and right < .9 and frame.GetCheckedTexture and frame:GetCheckedTexture() then
+    local check = frame:GetCheckedTexture()
+    local r, g, b = PFUI_CLASS_COLORS[UnitClassBase("player")]:GetRGB()
+    check:SetColorTexture(r, g, b, .8)
+    check:ClearAllPoints()
+    check:SetPoint("TOPLEFT", frame, "TOPLEFT", 7, -7)
+    check:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -7, 7)
+  end
   frame:SetNormalTexture("")
   frame:SetPushedTexture("")
   frame:SetHighlightTexture("")
@@ -1312,7 +1382,9 @@ function pfUI.api.SkinMoneyInputFrame(frame)
   local gold_editbox = _G[frame:GetName().."Gold"]
   StripTextures(gold_editbox, true, "BACKGROUND")
   CreateBackdrop(gold_editbox, nil, true)
-  local goldIcon = GetNoNameObject(gold_editbox, "Texture", nil, "MoneyIcons")
+  -- (1.14: the icon is the box's .texture; its file reads as a number there, so the search by
+  -- name below is the 1.12 way)
+  local goldIcon = rawget(gold_editbox, "texture") or GetNoNameObject(gold_editbox, "Texture", nil, "MoneyIcons")
   goldIcon:Show()
   goldIcon:ClearAllPoints()
   goldIcon:SetPoint("LEFT", gold_editbox, "RIGHT", 2, 0)
@@ -1322,7 +1394,9 @@ function pfUI.api.SkinMoneyInputFrame(frame)
   CreateBackdrop(silver_editbox, nil, true)
   silver_editbox:ClearAllPoints()
   silver_editbox:SetPoint("LEFT", goldIcon, "RIGHT", 2, 0)
-  local silverIcon = GetNoNameObject(silver_editbox, "Texture", nil, "MoneyIcons")
+  -- (1.14: the icon is the box's .texture; its file reads as a number there, so the search by
+  -- name below is the 1.12 way)
+  local silverIcon = rawget(silver_editbox, "texture") or GetNoNameObject(silver_editbox, "Texture", nil, "MoneyIcons")
   silverIcon:Show()
   silverIcon:ClearAllPoints()
   silverIcon:SetPoint("LEFT", silver_editbox, "RIGHT", 2, 0)
@@ -1332,7 +1406,9 @@ function pfUI.api.SkinMoneyInputFrame(frame)
   CreateBackdrop(copper_editbox, nil, true)
   copper_editbox:ClearAllPoints()
   copper_editbox:SetPoint("LEFT", silverIcon, "RIGHT", 2, 0)
-  local copperIcon = GetNoNameObject(copper_editbox, "Texture", nil, "MoneyIcons")
+  -- (1.14: the icon is the box's .texture; its file reads as a number there, so the search by
+  -- name below is the 1.12 way)
+  local copperIcon = rawget(copper_editbox, "texture") or GetNoNameObject(copper_editbox, "Texture", nil, "MoneyIcons")
   copperIcon:Show()
   copperIcon:ClearAllPoints()
   copperIcon:SetPoint("LEFT", copper_editbox, "RIGHT", 2, 0)

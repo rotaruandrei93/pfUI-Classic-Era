@@ -81,4 +81,9 @@ pfUI:RegisterSkin("Merchant", function ()
   MerchantRepairItemButton:ClearAllPoints()
   MerchantRepairItemButton:SetPoint("RIGHT", MerchantRepairAllButton, "LEFT", -4*bpad, 0)
   MerchantRepairItemButton:GetNormalTexture():SetTexCoord(.03, .25, .07, .50)
+  -- (1.14) the insets, money backgrounds and controls Blizzard puts inside the window
+  if pfUI_Compat114 then
+    SkinWindowArt(MerchantFrame)
+    MerchantFrame:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(MerchantFrame) end))
+  end
 end)

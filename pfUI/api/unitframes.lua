@@ -1578,6 +1578,9 @@ local function Flush(frame)
   local model = frame.portrait and frame.portrait.model
   if model and model.update then
     model.lastUnit = UnitName(model.update)
+    -- (the "?" shown for a unit out of sight scales and moves the model: back to normal first)
+    model:SetModelScale(1)
+    model:SetPosition(0, 0, 0)
     model:SetUnit(model.update)
     model:SetCamera(0)
     model.update = nil
@@ -2003,6 +2006,11 @@ function pfUI.uf:CreateUnitFrame(unit, id, config, tick, preview)
   f.portrait.tex = f.portrait:CreateTexture("pfPortraitTexture" .. f.label .. f.id, "OVERLAY")
   f.portrait.model = CreateFrame("PlayerModel", "pfPortraitModel" .. f.label .. f.id, f.portrait)
   f.portrait.model.next = CreateFrame("PlayerModel", nil, nil)
+  -- a model that is still loading when its camera is set shows the whole body once it has
+  -- loaded: the portrait camera is set again then (the frame is pfUI's own)
+  f.portrait.model:SetScript("OnModelLoaded", pfScript("OnModelLoaded", function(self)
+    if self:IsShown() and not self.questionmark then self:SetCamera(0) end
+  end))
   f.feedbackText = f:CreateFontString("pfHitIndicator" .. f.label .. f.id, "OVERLAY", "NumberFontNormalHuge")
 
   -- Fade the combat feedback text in, hold it, and fade it out -- the timing
@@ -2593,6 +2601,8 @@ function pfUI.uf:RefreshUnit(unit, component)
         unit.portrait.model:SetModelScale(4.25)
         unit.portrait.model:SetPosition(0, 0, -1)
         unit.portrait.model:SetModel("Interface\\Buttons\\talktomequestionmark.mdx")
+        unit.portrait.model.questionmark = true
+        unit.portrait.model.lastUnit = nil
       end
     else
       if unit.config.portrait == "bar" then
@@ -2602,6 +2612,10 @@ function pfUI.uf:RefreshUnit(unit, component)
       end
       unit.portrait.tex:Hide()
       unit.portrait.model:Show()
+      if unit.portrait.model.questionmark then
+        unit.portrait.model.questionmark = nil
+        unit.portrait.model.update = unitstr
+      end
 
       if component == "portrait" then
         -- regular portrait update after event

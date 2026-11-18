@@ -55,6 +55,17 @@ pfUI:RegisterModule("mirrortimers", function ()
     frame.binding:Enable()
   end
 
+  -- 1.14: the timers hang from a pfUI frame that unlock mode moves. Blizzard's timer frames run
+  -- their own update while shown, and shown without a timer (as unlock mode shows every movable
+  -- frame) it errors on every frame; they stay hidden until the game starts a timer.
+  local anchor
+  if pfUI_Compat114 then
+    anchor = CreateFrame("Frame", "pfMirrorTimers", UIParent)
+    anchor:SetSize(200, MIRRORTIMER_NUMTIMERS * (height + 10) - 10)
+    anchor:SetPoint("TOP", UIParent, "TOP", 0, -120)
+    UpdateMovable(anchor)
+  end
+
   for i = 1, MIRRORTIMER_NUMTIMERS do
     local frame = _G["MirrorTimer"..i]
     frame:GetRegions():Hide()
@@ -65,11 +76,15 @@ pfUI:RegisterModule("mirrortimers", function ()
     if not pfUI_Compat114 then frame:SetScript("OnUpdate", nil) end
 
     frame:ClearAllPoints()
-    frame:SetPoint("TOP", UIParent, "TOP", 0, -120-(i-1)*(height + 10))
+    if anchor then
+      frame:SetPoint("TOP", anchor, "TOP", 0, -(i-1)*(height + 10))
+    else
+      frame:SetPoint("TOP", UIParent, "TOP", 0, -120-(i-1)*(height + 10))
+    end
 
     CreateBackdrop(frame)
     CreateBackdropShadow(frame)
-    UpdateMovable(frame)
+    if not anchor then UpdateMovable(frame) end
 
     frame.border = _G["MirrorTimer"..i.."Border"]
     frame.border:Hide()
