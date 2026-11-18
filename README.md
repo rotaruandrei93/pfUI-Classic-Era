@@ -46,8 +46,9 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 45: nothing known in pfUI. To be confirmed in game: Away / Busy in the Friends list setting the
-AFK / DND flag (build 44's fix), and a cursor that jumps when clicking to turn the camera
+Still open in build 45: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
+and Away / Busy in the Friends list setting the AFK / DND flag (both build 44's fixes), compare tooltips beside a
+cursor tooltip and the rez icon on raid frames (build 45, from upstream), and a cursor that jumps when clicking to turn the camera
 (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in
 the game.
 
