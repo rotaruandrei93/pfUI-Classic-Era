@@ -108,6 +108,10 @@ local function ensurePopup()
   popup:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8x8", edgeFile = "Interface\\Buttons\\WHITE8x8", edgeSize = 1 })
   popup:Hide()
   popup.rows = {}
+  -- where the shown rows are in a long list
+  popup.thumb = popup:CreateTexture(nil, "OVERLAY")
+  popup.thumb:SetWidth(3)
+  popup.thumb:Hide()
   popup:SetScript("OnMouseWheel", function(self, delta)
     local top = state.stack and state.stack[#state.stack]
     if not top then return end
@@ -116,6 +120,33 @@ local function ensurePopup()
     render()
   end)
 end
+
+local function IsTexturePath(v)
+  if type(v) ~= "string" then return false end
+  local ext = v:lower():match("%.([%w_]+)$")
+  return ext == "tga" or ext == "blp"
+end
+
+local function IsFontPath(v)
+  if type(v) ~= "string" then return false end
+  local ext = v:lower():match("%.([%w_]+)$")
+  return ext == "ttf" or ext == "otf"
+end
+
+-- a long list opens with its selected entry in the middle (a picker shows what is around it)
+local function offsetForSelection(list)
+  if #list <= MAX_ROWS then return 0 end
+  for i, e in ipairs(list) do
+    if e.kind == "radio" and e.isSelected then
+      local ok, sel = pcall(e.isSelected, e.data)
+      if ok and sel then
+        return math.max(0, math.min(#list - MAX_ROWS, i - 1 - math.floor(MAX_ROWS / 2)))
+      end
+    end
+  end
+  return 0
+end
+compat.MenuOffsetForSelection = offsetForSelection
 
 local function getRow(i)
   local row = popup.rows[i]
@@ -131,6 +162,12 @@ local function getRow(i)
   row.mark:SetSize(6, 6)
   row.mark:SetPoint("LEFT", 6, 0)
   row.text = row:CreateFontString(nil, "OVERLAY")
+  -- a preview of the texture a radio picks (bar textures): set only while its row is shown
+  row.swatch = row:CreateTexture(nil, "BACKGROUND", nil, -1)
+  row.swatch:SetPoint("TOPLEFT", row, "TOPLEFT", 14, -3)
+  row.swatch:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -2, 3)
+  row.swatch:SetAlpha(.6)
+  row.swatch:Hide()
   row.line = row:CreateTexture(nil, "ARTWORK")
   row.line:SetHeight(1)
   row.line:SetPoint("LEFT", 4, 0); row.line:SetPoint("RIGHT", -4, 0)
@@ -182,7 +219,7 @@ function render()
     local row = getRow(i)
     row.entry = e
     row.text:SetFont(face, size, "OUTLINE")
-    row.line:Hide(); row.mark:Hide()
+    row.line:Hide(); row.mark:Hide(); row.swatch:Hide()
     row:ClearAllPoints()
     row:SetPoint("TOPLEFT", popup, "TOPLEFT", 4, y)
     row:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -4, y)
@@ -208,6 +245,12 @@ function render()
         if e.isSelected then local ok, r = pcall(e.isSelected, e.data); sel = ok and r and true or false end
         row.mark:Show()
         row.mark:SetColorTexture(sel and .2 or .25, sel and 1 or .25, sel and .8 or .25, sel and 1 or .6)
+        if IsTexturePath(e.data) then row.swatch:SetTexture(e.data); row.swatch:Show() end
+        -- a font choice is written in its font (only the rows on screen load theirs; the large
+        -- Chinese-capable fonts in fonts\extra stay in the menu font: each is 4-18 MB)
+        if IsFontPath(e.data) and not e.data:lower():find("\\extra\\") then
+          if not row.text:SetFont(e.data, size, "OUTLINE") then row.text:SetFont(face, size, "OUTLINE") end
+        end
       end
       local w = row.text:GetStringWidth() + 28
       if w > width then width = w end
@@ -224,6 +267,19 @@ function render()
     place(rowIndex, list[i])
   end
   popup:SetSize(width + 8, -y + 4)
+  local total = #list - first + 1
+  if total > MAX_ROWS then
+    local trackTop, trackH = (first == 2 and ROW_H or 0) + 4, -y - 4 - ((first == 2 and ROW_H) or 0)
+    local h = math.max(12, trackH * MAX_ROWS / total)
+    local pos = (trackH - h) * offset / math.max(1, total - MAX_ROWS)
+    popup.thumb:ClearAllPoints()
+    popup.thumb:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -(trackTop + pos))
+    popup.thumb:SetHeight(h)
+    popup.thumb:SetColorTexture(.2, 1, .8, .8)
+    popup.thumb:Show()
+  else
+    popup.thumb:Hide()
+  end
 end
 
 local function open(owner, generator, anchorTo, minWidth, atCursor, anchorPoint)
@@ -232,7 +288,7 @@ local function open(owner, generator, anchorTo, minWidth, atCursor, anchorPoint)
   local root = type(generator) == "table" and generator.kind == "root" and generator or build(owner, generator)
   state.owner = owner
   state.minWidth = minWidth
-  state.stack = { { list = root.items, offset = 0 } }
+  state.stack = { { list = root.items, offset = offsetForSelection(root.items) } }
   popup:ClearAllPoints()
   if atCursor then
     local x, y = GetCursorPosition()

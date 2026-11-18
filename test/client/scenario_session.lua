@@ -465,6 +465,68 @@ do
     step("hide LFG", function() f:Hide() end)
   end
 end
+-- added media (fonts, bar textures, gryphons: from the uploads and pfUI-CustomMedia): every
+-- entry of the menus points at a file that is in the addon
+do
+  local function onDisk(path, exts)
+    -- a game file (Fonts\..., Interface\TargetingFrame\...) is not in the addon
+    if not path:find("^Interface\\AddOns\\pfUI\\") then return true end
+    local rel = path:gsub("^Interface\\AddOns\\pfUI\\", "pfUI/"):gsub("\\", "/")
+    for _, ext in ipairs(exts) do
+      local f = io.open(rel .. ext, "rb")
+      if f then f:close(); return true end
+    end
+    return false
+  end
+  local D = G.pfUI.gui and G.pfUI.gui.dropdowns or {}
+  for _, entry in ipairs({ { "fonts", { "" } }, { "uf_bartexture", { "", ".tga" } } }) do
+    local list, missing = D[entry[1]] or {}, {}
+    for _, e in ipairs(list) do
+      local value = e:match("^(.-):[^\\]*$") or e
+      if not onDisk(value, entry[2]) then missing[#missing + 1] = value end
+    end
+    check(#missing == 0, ("media: every %s entry has its file (%d entries, missing: %s)"):format(entry[1], #list, table.concat(missing, ", ")))
+  end
+  check(#(D.fonts or {}) >= 95, "media: the added fonts are listed (" .. #(D.fonts or {}) .. ")")
+  check(#(D.uf_bartexture or {}) >= 400, "media: the CustomMedia bar textures are listed (" .. #(D.uf_bartexture or {}) .. ")")
+  local gry, gmissing = G.pfUI.gryphons and G.pfUI.gryphons.textures or {}, {}
+  local n = 0
+  for name, path in pairs(gry) do n = n + 1; if not onDisk(path, { ".tga", "" }) then gmissing[#gmissing + 1] = name end end
+  check(n >= 32 and #gmissing == 0, ("media: gryphon pictures (%d, missing: %s)"):format(n, table.concat(gmissing, ", ")))
+  -- a CustomMedia gryphon on "No Anchor": placed on the screen, movable in unlock mode
+  local C = G.pfUI_config
+  step("gryphons: Murloc, no anchor", function()
+    C.bars.gryphons.texture = "Murloc"; C.bars.gryphons.anchor_left = "__NONONIL__"
+    G.pfUI.gryphons.UpdateConfig()
+  end)
+  local left = G.pfGryphonLeft
+  check(left and left:IsShown() and left.texture and tostring(left.texture:GetTexture()):find("murloc", 1, true)
+    and G.pfUI.movables.pfGryphonLeft == left, "gryphons: a CustomMedia picture shows with no anchor, and can be moved")
+  step("gryphons: back to default", function()
+    C.bars.gryphons.texture = "Gryphon"; C.bars.gryphons.anchor_left = "pfActionBarLeft"
+    G.pfUI.gryphons.UpdateConfig()
+  end)
+  -- button and bag slot backgrounds
+  check(G.pfUI.slotbackground, "slot backgrounds: module loaded")
+  if G.pfUI.slotbackground then
+    step("slot backgrounds: lion on buttons", function()
+      C.bars.slotbg_texture = "lion"; G.pfUI.slotbackground.UpdateConfig()
+    end)
+    local b = G.pfActionBarMainButton1
+    local bg = b and rawget(b, "pfSlotBackground")
+    check(bg and bg:IsShown() and tostring(bg:GetTexture()):find("lion", 1, true), "slot backgrounds: an action button shows the picture")
+    step("slot backgrounds: none", function() C.bars.slotbg_texture = "none"; G.pfUI.slotbackground.UpdateConfig() end)
+    check(bg and not bg:IsShown(), "slot backgrounds: none takes it away")
+  end
+  -- a long menu opens at its selected entry
+  local compat = G.pfUI_Compat114
+  if compat and compat.MenuOffsetForSelection then
+    local list = {}
+    for i = 1, 100 do list[i] = { kind = "radio", data = i, isSelected = function(v) return v == 60 end } end
+    local off = compat.MenuOffsetForSelection(list)
+    check(off > 40 and off < 60, "menu: a long list opens around its selected entry (offset " .. tostring(off) .. ")")
+  end
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
