@@ -100,7 +100,9 @@ pfUI:RegisterModule("mirrortimers", function ()
       end)
     end
 
-    frame.text = frame:CreateFontString(nil, "OVERLAY")
+    -- (on the bar: a child frame draws over its parent's texts, so a text on the timer frame
+    -- would sit under pfUI's own bar on 1.14)
+    frame.text = frame.statusbar:CreateFontString(nil, "OVERLAY")
     frame.text:SetFont(font, fontsize, "OUTLINE")
     frame.text:SetPoint("CENTER", frame.statusbar, "CENTER", 0, 0)
 

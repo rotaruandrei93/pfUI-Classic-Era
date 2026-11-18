@@ -145,6 +145,37 @@ pfUI:RegisterSkin("Looking For Group (1.14)", function ()
       if _G[name] then StripTextures(_G[name]) end
     end
     if _G.LFMFrameInset then StripTextures(_G.LFMFrameInset); CreateBackdrop(_G.LFMFrameInset, nil, true, .5) end
+    -- the buttons at the bottom keep one margin from the window's edges (Blizzard puts "List Self"
+    -- 3 px from the right edge of pfUI's window); a button inside a window, so no protected change
+    local margin, bottom = 8, 74 + 8
+    local function Place(name, point, x)
+      local b = _G[name]
+      if b then b:ClearAllPoints(); b:SetPoint(point, frame, point, x, bottom) end
+    end
+    Place("LFGFrameClearAllButton", "BOTTOMLEFT", 10 + margin)
+    Place("LFGFramePostButton", "BOTTOMRIGHT", -(32 + margin))
+    Place("LFMFrameGroupInviteButton", "BOTTOMRIGHT", -(32 + margin))
+
+    -- the "Looking for Group" drop downs end where the comment box ends, instead of 80 px short of
+    -- it: their frames are widened (a widget call; Blizzard's own UIDropDownMenu_SetWidth would
+    -- write its fields from pfUI's code and taint the drop down code)
+    local function WidenDropDowns()
+      local comment = _G.LFGComment
+      local target = comment and (rawget(comment, "backdrop") or comment)
+      local right = target and target:GetRight()
+      if not right then return end
+      for i = 1, 3 do
+        for _, name in ipairs({ "LFGFrameTypeDropDown" .. i, "LFGFrameActivityDropDown" .. i }) do
+          local dd = _G[name]
+          local box = dd and rawget(dd, "backdrop")
+          local boxRight = box and box:GetRight()
+          if boxRight and math.abs(right - boxRight) > 1 then
+            dd:SetWidth(dd:GetWidth() + (right - boxRight) / dd:GetEffectiveScale() * target:GetEffectiveScale())
+          end
+        end
+      end
+    end
+    frame:HookScript("OnShow", pfScript("OnShow", WidenDropDowns))
     -- column headers: pfUI boxes, as the Who list's
     for i = 1, 4 do
       local h = _G["LFMFrameColumnHeader" .. i]

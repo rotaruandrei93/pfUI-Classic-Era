@@ -20,7 +20,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
   -- one opts table from several
   local function Opts(...)
     local opts = {}
-    for _, part in ipairs(arg) do
+    for _, part in ipairs({ ... }) do
       for field, value in pairs(part) do opts[field] = value end
     end
     return opts
@@ -1451,8 +1451,11 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
 
     p:Header(T["Range"])
     p:Checkbox(T["Enable 40y-Range Check"], C.unitframes, "rangecheck")
-    p:Dropdown(T["Range Check Mode"], C.unitframes, "rangecheck_mode", D.uf_rangecheck_mode)
-    p:Number(T["UnitXP Range Threshold (yards)"], C.unitframes, "rangecheck_distance")
+    -- (UnitXP is a DLL for the 1.12 client: without it there is one mode, the game's own)
+    if pfUI.api.HasUnitXP() then
+      p:Dropdown(T["Range Check Mode"], C.unitframes, "rangecheck_mode", D.uf_rangecheck_mode)
+      p:Number(T["UnitXP Range Threshold (yards)"], C.unitframes, "rangecheck_distance")
+    end
 
     p:Header(T["Health Point Estimation"])
     p:Checkbox(T["Estimate Enemy Health Points"], C.global, "libhealth")
@@ -2532,10 +2535,13 @@ p:Header(T["Button Background"])
     p:Number(T["Reactive Indicator Size"], C.unitframes, "reactive_size", nil, ICONSIZE)
   end, { module = "reactive" })
 
-  gui:AddPage("combat.nampower", T["Combat"], T["Nampower"], function(p)
-    p:Checkbox(T["Show Spell Queue Indicator"], C.unitframes, "spellqueue")
-    p:Number(T["Spell Queue Icon Size"], C.unitframes, "spellqueuesize", nil, ICONSIZE)
-  end, { module = "nampower" })
+  -- Nampower is a DLL for the 1.12 client (a spell queue): the page shows only where it is loaded
+  if GetNampowerVersion then
+    gui:AddPage("combat.nampower", T["Combat"], T["Nampower"], function(p)
+      p:Checkbox(T["Show Spell Queue Indicator"], C.unitframes, "spellqueue")
+      p:Number(T["Spell Queue Icon Size"], C.unitframes, "spellqueuesize", nil, ICONSIZE)
+    end, { module = "nampower" })
+  end
 
   gui:AddPage("chat", CHAT_LABEL, nil, function(p)
     -- a nop updater skips the reload prompt; the nop settings below

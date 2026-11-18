@@ -328,12 +328,25 @@ function impl:SetSize(w, h) if checkLockdown(self, "SetSize") then return end D(
 function impl:GetWidth() return size(self, "w") end
 function impl:GetHeight() return size(self, "h") end
 function impl:GetSize() return size(self, "w"), size(self, "h") end
-function impl:GetLeft() return 100 end
-function impl:GetRight() return 100 + size(self, "w") end
-function impl:GetTop() return 500 end
-function impl:GetBottom() return 500 - size(self, "h") end
-function impl:GetCenter() return 100 + size(self, "w") / 2, 500 - size(self, "h") / 2 end
-function impl:GetRect() return 100, 500 - size(self, "h"), size(self, "w"), size(self, "h") end
+-- a frame's edges from its anchors, as the client resolves them (test/client/layout.lua), in the
+-- frame's own scale; a frame the anchors do not place (one the panel manager would) keeps a
+-- fixed spot
+local layoutCalc
+local function realRect(self)
+  layoutCalc = layoutCalc or dofile("test/client/layout.lua")(mock)
+  local ok, l, b, w, h = pcall(layoutCalc.rect, self)
+  if ok and l then
+    local es = layoutCalc.effScale(self)
+    return l / es, b / es, w / es, h / es
+  end
+  return 100, 500 - size(self, "h"), size(self, "w"), size(self, "h")
+end
+function impl:GetLeft() return (realRect(self)) end
+function impl:GetRight() local l, _, w = realRect(self); return l + w end
+function impl:GetTop() local _, b, _, h = realRect(self); return b + h end
+function impl:GetBottom() local _, b = realRect(self); return b end
+function impl:GetCenter() local l, b, w, h = realRect(self); return l + w / 2, b + h / 2 end
+function impl:GetRect() return realRect(self) end
 function impl:GetScaledRect() return 100, 500 - size(self, "h"), size(self, "w"), size(self, "h") end
 function impl:GetBoundsRect() return 100, 500 - size(self, "h"), size(self, "w"), size(self, "h") end
 function impl:IsAnchoringRestricted() return false end

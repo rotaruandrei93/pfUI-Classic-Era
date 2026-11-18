@@ -211,7 +211,25 @@ function render()
 
   local offset = top.offset or 0
   local first = #state.stack > 1 and 2 or 1   -- keep the back row pinned
-  local shown, width = 0, state.minWidth or 100
+  -- one width for the whole list, measured over every entry in the menu font: rows drawn in other
+  -- fonts (font previews) or scrolled into view do not resize the menu
+  if not top.width then
+    local measure = popup.measure or popup:CreateFontString(nil, "OVERLAY")
+    popup.measure = measure
+    measure:SetFont(face, size, "OUTLINE")
+    measure:Hide()
+    local w = state.minWidth or 100
+    for _, e in ipairs(list) do
+      if e.kind ~= "divider" then
+        local text = e.text or ""
+        if e.kind == "button" and #e.items > 0 then text = text .. "  >" end
+        measure:SetText(text)
+        w = math.max(w, measure:GetStringWidth() + 28)
+      end
+    end
+    top.width = w
+  end
+  local shown, width = 0, top.width
   for i = 1, #popup.rows do popup.rows[i]:Hide() end
 
   local y = -4
@@ -255,8 +273,10 @@ function render()
           if not row.text:GetFont() then row.text:SetFont(face, size, "OUTLINE") end
         end
       end
-      local w = row.text:GetStringWidth() + 28
-      if w > width then width = w end
+      -- (a text wider than the menu, a font preview, is cut at the menu's edge)
+      row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+      row.text:SetJustifyH("LEFT")
+      row.text:SetWordWrap(false)
     end
     row:Show()
     y = y - row:GetHeight()

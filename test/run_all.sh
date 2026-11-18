@@ -25,6 +25,9 @@ for t in test/test_*.lua; do
 done
 python3 tools/wrapscripts.py --check $(find pfUI -name '*.lua' -not -path 'pfUI/compat/*' -not -path 'pfUI/env/*') \
   && echo "   every SetScript/HookScript handler goes through pfScript" || fail=1
+# WoW's Lua has no implicit `arg` in vararg functions (desktop Lua 5.1 still has it: the mock can't see it)
+python3 tools/argcheck.py $(find pfUI -name '*.lua') \
+  && echo "   no vararg function reads the Lua 5.0 implicit arg table" || fail=1
 
 [ "${1:-}" = "quick" ] && exit $fail
 

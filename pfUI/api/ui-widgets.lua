@@ -548,8 +548,12 @@ function pfUI.api.SkinControls(frame, depth)
       local name = child:GetName()
       local kind = child:GetObjectType()
       local done = true
+      -- a control pfUI already styled (a tab, a drop down, a check box: they carry a pfUI box) is
+      -- left as it is: styling it again draws a second border around it
+      if rawget(child, "backdrop") then
+        -- (nothing to do)
       -- a UIDropDownMenuTemplate frame (Frame or Button) has its arrow button and text as named children
-      if (kind == "Frame" or kind == "Button") and name and _G[name .. "Button"] and _G[name .. "Text"]
+      elseif (kind == "Frame" or kind == "Button") and name and _G[name .. "Button"] and _G[name .. "Text"]
         and (_G[name .. "Left"] or child.Left) then
         SkinDropDown(child)
       elseif kind == "CheckButton" and child.GetCheckedTexture and child:GetCheckedTexture()
@@ -568,7 +572,12 @@ function pfUI.api.SkinControls(frame, depth)
       elseif kind == "EditBox" and (child.Left or (name and _G[name .. "Left"]))
         and (child.Middle or (name and _G[name .. "Middle"])) and (child.Right or (name and _G[name .. "Right"])) then
         pfUI.api.HideButtonArt(child)
-        pfUI.api.CreateBackdrop(child, nil, true)
+        -- the box reaches 5 px left of the text, as Blizzard's art does (the edit box's own area
+        -- starts where the text starts)
+        pfUI.api.CreateBackdrop(child)
+        child.backdrop:ClearAllPoints()
+        child.backdrop:SetPoint("TOPLEFT", child, "TOPLEFT", -5, 1)
+        child.backdrop:SetPoint("BOTTOMRIGHT", child, "BOTTOMRIGHT", 1, -1)
       else
         done = false
       end

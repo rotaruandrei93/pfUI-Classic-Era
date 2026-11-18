@@ -176,6 +176,8 @@ do
     local v2 = bar:GetValue()
     check(v1 == 45 and v2 == 30, ("mirror timer: pfUI's bar follows Blizzard's while it counts down (%s, %s)"):format(tostring(v1), tostring(v2)))
     check(tostring(rawget(frame, "text"):GetText()):find("0:30", 1, true), "mirror timer: the text shows the time left (" .. tostring(rawget(frame, "text"):GetText()) .. ")")
+    -- the text must be drawn above the bar: a text on a frame below the bar's frame is covered by it
+    check(rawget(frame, "text"):GetParent() == bar, "mirror timer: the text sits on the bar, not under it")
   else
     check(false, "mirror timer: pfUI's own bar on 1.14")
   end
@@ -663,6 +665,41 @@ do
   check(found[cn] and found[cn].font ~= cn, "font menu: a large Chinese-capable font is not loaded for the menu")
   check(found[bar] and found[bar].swatch == bar, "texture menu: a bar texture choice shows its preview strip")
   step("font menu: close", function() dd:CloseMenu() end)
+  -- a long font list keeps one width while it scrolls (rows drawn in other fonts do not resize it)
+  local dd2 = G.pfUI_Compat114.BuildDropdown(nil, G.UIParent)
+  dd2:SetupMenu(function(_, root)
+    for i = 1, 60 do root:CreateRadio((i == 50) and ("A Much Longer Font Name That Is Wider Than The Menu " .. i) or ("Font " .. i), function() return false end, function() end, cm) end
+  end)
+  step("long font menu: open", function() dd2:OpenMenu() end)
+  local w1 = popup:GetWidth()
+  step("long font menu: scroll", function() popup:GetScript("OnMouseWheel")(popup, -1); popup:GetScript("OnMouseWheel")(popup, -1) end)
+  local w2 = popup:GetWidth()
+  step("long font menu: scroll more", function() for _ = 1, 30 do popup:GetScript("OnMouseWheel")(popup, -1) end end)
+  local w3 = popup:GetWidth()
+  check(type(w1) == "number" and w1 > 0 and w1 == w2 and w2 == w3, ("font menu: one width while scrolling (%s, %s, %s)"):format(tostring(w1), tostring(w2), tostring(w3)))
+  step("long font menu: close", function() dd2:CloseMenu() end)
+end
+-- Looking For Group layout: one border per tab, the bottom buttons 8 px from the window's edges,
+-- the "Looking for Group" drop downs as wide as the comment box
+do
+  local f = G.LFGParentFrame
+  if f and rawget(f, "backdrop") then
+    step("LFG layout: open", function() f:Show(); G.LFGParentFrameTab1:Click() end)
+    local tab = G.LFGParentFrameTab1
+    check(rawget(tab, "backdrop") and not (tab.GetBackdrop and tab:GetBackdrop()), "LFG: a tab has one pfUI border, not two")
+    local win = rawget(f, "backdrop")
+    local clear, post = G.LFGFrameClearAllButton, G.LFGFramePostButton
+    local dl = clear:GetLeft() - win:GetLeft()
+    local dr = win:GetRight() - post:GetRight()
+    check(math.abs(dl - 8) < 1 and math.abs(dr - 8) < 1, ("LFG: bottom buttons 8 px from the edges (%.1f, %.1f)"):format(dl, dr))
+    local dd, comment = G.LFGFrameTypeDropDown1, G.LFGComment
+    local ddr = rawget(dd, "backdrop") and rawget(dd, "backdrop"):GetRight()
+    local cr = (rawget(comment, "backdrop") or comment):GetRight()
+    check(ddr and math.abs(ddr - cr) < 1, ("LFG: the drop downs end with the comment box (%s, %s)"):format(tostring(ddr), tostring(cr)))
+    local cbd = rawget(comment, "backdrop")
+    check(cbd and comment:GetLeft() - cbd:GetLeft() >= 4, "LFG: the comment text starts inside its box, not on its edge")
+    step("LFG layout: close", function() f:Hide() end)
+  end
 end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))

@@ -37,7 +37,7 @@ pfUI.addonskinner:RegisterSkin("FlightTracker", function()
         if not object or not object[funcName] then return end
         local original = object[funcName]
         object[funcName] = function(...)
-            local result = original(unpack(arg))
+            local result = original(...)
             callback()
             return result
         end

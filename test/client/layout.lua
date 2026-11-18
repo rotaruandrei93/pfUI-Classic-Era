@@ -73,7 +73,9 @@ return function(mock)
     cache[o] = { left, bottom, w, h }
     return left, bottom, w, h
   end
-  layout.rect = function(o) cache, resolving = cache or {}, resolving or {}; return rect(o) end
+  -- (a fresh resolve each time: frames move between calls)
+  layout.rect = function(o) cache, resolving = {}, {}; return rect(o) end
+  layout.effScale = effScale
 
   local function name(o)
     local d = D(o)
