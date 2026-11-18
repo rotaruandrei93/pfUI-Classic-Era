@@ -16,9 +16,9 @@ pfUI:RegisterModule("buff", function ()
     ScanAuraSlots("player", "HARMFUL", harmfulSlots, 16)
   end
 
-  -- weapon enchants report only their time left, and no event as their
-  -- charges and time run down, so the OnUpdate below refreshes their buttons
-  -- too: the charges, and the timer when the enchant was renewed
+  -- weapon enchants report only their time left; WEAPON_ENCHANT_CHANGED
+  -- refreshes the button on apply, renewal, removal and each lost charge. A
+  -- lost charge leaves the time alone, so the timer restarts only on a renewal.
   local function RefreshWeaponButton(buff, timeleft, charges)
     timeleft = (timeleft or 0) / 1000
     charges = charges or 0
@@ -156,14 +156,16 @@ pfUI:RegisterModule("buff", function ()
     buff.cd:SetFrameLevel(buff:GetFrameLevel() + 1)
     buff.overlay:SetFrameLevel(buff:GetFrameLevel() + 2)
 
+    -- right-click cancels the aura; the other clicks go through to the world
     buff:RegisterForClicks("RightButtonUp")
+    -- (1.14.2 has no SetPassThroughButtons: the button keeps those clicks there)
+    if buff.SetPassThroughButtons then
+      buff:SetPassThroughButtons("LeftButton", "MiddleButton", "Button4", "Button5")
+    end
 
     buff.weapon = weapon
     buff.btype = btype
     buff.gid = i
-
-    -- PERF: OnUpdate moved to consolidated parent frame handler (see pfUI.buff:SetScript("OnUpdate"))
-    -- Individual buff frames no longer have their own OnUpdate
 
     buff:SetScript("OnEnter", pfScript("OnEnter", function()
       GameTooltip:SetOwner(this, "ANCHOR_BOTTOMRIGHT")
@@ -202,8 +204,8 @@ pfUI:RegisterModule("buff", function ()
 
   pfUI.buff = CreateFrame("Frame", "pfGlobalBuffFrame", UIParent)
   pfUI.buff:RegisterEvent("PLAYER_AURAS_CHANGED")
-  pfUI.buff:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-  pfUI.buff:RegisterUnitEvent("UNIT_MODEL_CHANGED", "player")
+  pfUI.buff:RegisterEvent("WEAPON_ENCHANT_CHANGED")
+  pfUI.buff:RegisterEvent("WEAPON_SLOT_CHANGED")
   pfUI.buff:RegisterEvent("BUFF_UPDATE_DURATION_SELF")
   pfUI.buff:RegisterEvent("DEBUFF_UPDATE_DURATION_SELF")
   pfUI.buff:SetScript("OnEvent", pfScript("OnEvent", function()
@@ -236,24 +238,27 @@ pfUI:RegisterModule("buff", function ()
   -- separate weapon buttons
   local weaponButtons
 
-  -- weapon enchants, see RefreshWeaponButton
-  pfUI.buff:SetScript("OnUpdate", pfScript("OnUpdate", function()
-    local now = GetTime()
-    if not this.nextUpdate then this.nextUpdate = now + 0.1 end
-    if this.nextUpdate > now then return end
-    this.nextUpdate = now + 0.1
+  -- weapon enchants. 1.12 (ClassicAPI) refreshes them on WEAPON_ENCHANT_CHANGED; 1.14 has no such
+  -- event, so there they are polled, see RefreshWeaponButton
+  if pfUI_Compat114 then
+    pfUI.buff:SetScript("OnUpdate", pfScript("OnUpdate", function()
+      local now = GetTime()
+      if not this.nextUpdate then this.nextUpdate = now + 0.1 end
+      if this.nextUpdate > now then return end
+      this.nextUpdate = now + 0.1
 
-    local _, mhtime, mhcharge, _, ohtime, ohcharge = GetWeaponEnchantInfo()
-    for _, buff in ipairs(weaponButtons) do
-      if buff:IsShown() then
-        if buff.mode == "MAINHAND" then
-          RefreshWeaponButton(buff, mhtime, mhcharge)
-        elseif buff.mode == "OFFHAND" then
-          RefreshWeaponButton(buff, ohtime, ohcharge)
+      local _, mhtime, mhcharge, _, ohtime, ohcharge = GetWeaponEnchantInfo()
+      for _, buff in ipairs(weaponButtons or {}) do
+        if buff:IsShown() then
+          if buff.mode == "MAINHAND" then
+            RefreshWeaponButton(buff, mhtime, mhcharge)
+          elseif buff.mode == "OFFHAND" then
+            RefreshWeaponButton(buff, ohtime, ohcharge)
+          end
         end
       end
-    end
-  end))
+    end))
+  end
 
   -- CreateBuffButton refreshes each new button from the slot buffers
   ScanPlayerAuraSlots()

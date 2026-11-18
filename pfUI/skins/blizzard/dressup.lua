@@ -55,6 +55,8 @@ pfUI:RegisterSkin("Dress Up Frame", function ()
     { point = "TOPRIGHT", x = -8, anchor = "ANCHOR_RIGHT", slots = { 10, 6, 7, 8, 16, 17 } },
   }
 
+  local slots = {}
+
   local function SlotOnClick()
     if not DressUpModel.UndressSlot then return end
     DressUpModel:UndressSlot(this:GetID())
@@ -89,6 +91,31 @@ pfUI:RegisterSkin("Dress Up Frame", function ()
       button:SetScript("OnEnter", pfScript("OnEnter", SlotOnEnter))
       button:SetScript("OnLeave", pfScript("OnLeave", GameTooltip_Hide))
       SetHighlight(button)
+      table.insert(slots, button)
     end
   end
+
+  -- the control buttons are 32px with 4px hit insets, laid out 6px into
+  -- each other, so a backdrop on the hit rect leaves a 2px gap between them
+  -- (1.12 with ClassicAPI: a ModelScene with its own controls; 1.14's DressUpFrame has neither)
+  local controls = _G.DressUpFrameModelScene and DressUpFrameModelScene.ControlFrame or {}
+  for _, key in ipairs({ "zoomInButton", "zoomOutButton", "rotateLeftButton", "rotateRightButton", "resetButton" }) do
+    local button = controls[key]
+    if not button then break end
+    button:SetNormalTexture("")
+    button:SetPushedTexture("")
+    button:SetHighlightTexture("")
+    CreateBackdrop(button)
+    SetAllPointsOffset(button.backdrop, button, 4)
+    button:SetHitRectInsets(4, 4, 4, 4)
+    SetHighlight(button)
+  end
+
+  -- mounts preview in a ModelScene in place of DressUpModel; the undress
+  -- buttons only act on DressUpModel
+  if DressUpFrame.SetMode then hooksecurefunc(DressUpFrame, "SetMode", function(_, mode)
+    local inPlayerMode = mode ~= "mount"
+    undress:SetShown(inPlayerMode)
+    for _, button in ipairs(slots) do button:SetShown(inPlayerMode) end
+  end) end
 end)

@@ -51,9 +51,12 @@ pfUI:RegisterModule("innervatecall", function ()
   end)
 
   -- the callback takes the owner, then the event's values
-  pfUI.events:RegisterFrameEventAndCallback("COMBAT_LOG_EVENT_UNFILTERED", function(_, _, subevent, _, sourceGUID, _, _, _, _, destName, _, _, spellId)
+  -- (Classic's combat log names the spell, its ID is 0 there: compared by name too)
+  local INNERVATE_NAME = GetSpellInfo(INNERVATE_SPELLID)
+  pfUI.events:RegisterFrameEventAndCallback("COMBAT_LOG_EVENT_UNFILTERED", function(_, _, subevent, _, sourceGUID, _, _, _, _, destName, _, _, spellId, spellName)
     -- Innervate is instant, so it logs SPELL_CAST_SUCCESS with its target
-    if subevent ~= "SPELL_CAST_SUCCESS" or spellId ~= INNERVATE_SPELLID then return end
+    if subevent ~= "SPELL_CAST_SUCCESS" then return end
+    if spellId ~= INNERVATE_SPELLID and not (INNERVATE_NAME and spellName == INNERVATE_NAME) then return end
 
     -- Only announce our own casts
     if not IsPlayerGuid(sourceGUID) then return end

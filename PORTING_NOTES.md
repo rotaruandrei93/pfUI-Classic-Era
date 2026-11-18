@@ -1,9 +1,53 @@
 # pfUI -> Classic Era (1.14) port
 
-Reference: upstream github.com/brues-code/pfUI at **05194ea8** (16 Nov 2026). Target: the unmodified 1.14.2 client
+Reference: upstream github.com/brues-code/pfUI at **5978aa08** (17 Nov 2026; build 43 merged 05194ea8..5978aa08). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 42 (this build)
+## Build 43 (this build)
+
+### Upstream merged (05194ea8 -> 5978aa08, 22 commits)
+Three-way merge (upstream's old base, upstream now, the port). New from upstream: the config window's redesign
+(sections, one page per set of variants with a picker, sliders, gated rows, module switches, resizing from its
+corner, live previews of unit frames, party and raid grids and a sample nameplate, preview parts that lead to their
+settings), cast bars on party and raid frames, aggro tracking through a unit's target GUID, nameplate debuffs that
+follow the cast bar, buff clicks through to the world, weapon enchants on an event, totems through totem1-4 unit
+tokens, dress up scene controls, OS notifications without a reload, fixes from the pfUI-Octo fork.
+The port's 1.14 changes were kept: nameplates and the config pages were taken from upstream and the port's changes
+re-applied (engine plates, own raid icon, Blizzard's plate hidden, native clicks; options 1.14 cannot use hidden).
+
+### 1.14 work for the new upstream code
+- SetResizeBounds (the resizable config window) is newer than 1.14.2: compat provides it on SetMinResize /
+  SetMaxResize.
+- SetPassThroughButtons (clicks through buff and aura icons) is not on 1.14.2: there the icons keep their clicks
+  (as before); listed as not possible.
+- Weapon enchants: 1.14 has no WEAPON_ENCHANT_CHANGED; the timed refresh stays there.
+- Totems: 1.14 has no totem1-4 unit tokens. The new health bars stay hidden there; a totem's identity comes from the
+  combat log (SPELL_SUMMON) as before, so "your totem was killed by ..." works.
+- Totem buffs: 1.14 registers at most two units per event; UNIT_AURA is taken for all and filtered to the group.
+- The config's unit frame previews are plain frames, not secure buttons (no clicks, no combat restrictions).
+- Dress Up: the ModelScene controls are ClassicAPI's; skipped on 1.14.
+
+### Found while merging: the combat log reached four modules empty
+On 1.14 COMBAT_LOG_EVENT_UNFILTERED carries no arguments (CombatLogGetCurrentEventInfo gives them). pfUI's callbacks
+and 1.12-style handlers read them as arguments / arg1..arg18, as ClassicAPI passed them, so on 1.14 they got nothing:
+combo points (extra attacks), the totem kill message, the Innervate call and heal prediction's HoT tracking never saw
+an entry. Compat now hands the fields to both (callback arguments, and arg1..arg24 in wrapped handlers). The totem
+and Innervate code also match spells by name (Classic's combat log gives spell IDs as 0).
+
+### Checks in build 43 (offline)
+0 syntax errors; unit tests 237/237; mock session 42/42 checks (new: combat log fields for callbacks and for 1.12
+handlers); 0 pfUI errors and 0 layout findings in the default session, all six profiles and with every option on;
+only the two documented exceptions in the taint scan; 0 protected changes in combat.
+
+### In-game checklist for build 43
+1. /pfui: the new config window (sections, previews of unit frames, raid grid and a nameplate); drag its corner to
+   resize; clicking a part of a preview opens its settings.
+2. In a group: party and raid frames show cast bars.
+3. Shaman: a totem killed by a mob gives the "killed by" message. Druid in a group: casting Innervate is announced.
+4. Healer: heal prediction shows HoTs (Rejuvenation, Renew) on unit frames.
+5. Weapon enchant (poison, sharpening stone): its timer counts down on the buff.
+
+## Build 42
 
 ### Layout check, wider
 - Every page behind a tab is checked while it is open (Character: Reputation, Skills, Honor; Friends: Who, Guild,

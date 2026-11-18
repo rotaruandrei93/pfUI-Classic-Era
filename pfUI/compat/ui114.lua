@@ -189,6 +189,13 @@ do
     fill(idx, "IsFrameType", function(self, t) return self:IsObjectType(t) end, label .. ".IsFrameType")
     fill(idx, "GetUnscaledWidth", function(self) return self:GetWidth() end, label .. ".GetUnscaledWidth")
     fill(idx, "GetUnscaledHeight", function(self) return self:GetHeight() end, label .. ".GetUnscaledHeight")
+    -- SetResizeBounds(minW, minH, maxW, maxH): 1.14.2 has SetMinResize / SetMaxResize instead
+    if idx.SetMinResize then
+      fill(idx, "SetResizeBounds", function(self, minW, minH, maxW, maxH)
+        self:SetMinResize(minW or 0, minH or 0)
+        if maxW and self.SetMaxResize then self:SetMaxResize(maxW, maxH or maxW) end
+      end, label .. ".SetResizeBounds")
+    end
   end
   for _, t in ipairs({ "Frame", "Button", "CheckButton", "StatusBar", "Slider", "EditBox", "ScrollFrame",
     "Cooldown", "GameTooltip", "MessageFrame", "ScrollingMessageFrame", "Model", "PlayerModel" }) do

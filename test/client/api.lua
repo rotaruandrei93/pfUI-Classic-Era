@@ -448,6 +448,7 @@ G.C_Map = G.C_Map or {}
 G.C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256,
   minScale = 1, maxScale = 1, additionalZoomSteps = 0 } } end
 G.GetItemCount = function() return 0 end  -- nothing in the bags
+G.GetQuestGreenRange = function() return 8 end  -- the client always has a green range
 G.C_Club = G.C_Club or {}
 -- a player in no community: the lists are empty tables, not nil
 G.C_Club.GetSubscribedClubs = function() return {} end

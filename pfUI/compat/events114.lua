@@ -148,10 +148,21 @@ local function safecall(fn, owner, ...)
   if not ok then geterrorhandler()(err) end
 end
 
+-- the combat log event: ClassicAPI passes its fields as the event's arguments; the 1.14 client
+-- passes none and gives them through CombatLogGetCurrentEventInfo. Listeners get the fields
+-- either way (combo points, totems, Innervate call, heal prediction read them as arguments).
+local function withCombatLog(ev, ...)
+  if ev == "COMBAT_LOG_EVENT_UNFILTERED" and select("#", ...) == 0 and _G.CombatLogGetCurrentEventInfo then
+    return _G.CombatLogGetCurrentEventInfo()
+  end
+  return ...
+end
+compat.withCombatLog = withCombatLog
+
 function Dispatcher:New()
   local o = setmetatable({ game = {}, custom = {} }, self)
   o.frame = CreateFrame("Frame")
-  o.frame:SetScript("OnEvent", function(_, ev, ...) o:FireGame(ev, ...) end)
+  o.frame:SetScript("OnEvent", function(_, ev, ...) o:FireGame(ev, withCombatLog(ev, ...)) end)
   return o
 end
 

@@ -307,6 +307,27 @@ do
   check(rel == G.pfChatInputBox, "chat: ChatFrame2's edit box sits in pfUI's input frame")
 end
 
+-- the combat log on 1.14 carries no arguments; pfUI's listeners get its fields all the same
+-- (as callback arguments, and as arg1..arg12+ in 1.12-style frame handlers)
+do
+  local old = G.CombatLogGetCurrentEventInfo
+  local ev = { 2000, "SPELL_CAST_SUCCESS", false, mock.state.player.guid, "Tester", 0, 0, "Player-2", "Ally", 0, 0,
+    29166, "Innervate", 8 }
+  G.CombatLogGetCurrentEventInfo = function() return unpack(ev, 1, 14) end
+  local gotCallback, gotArg12
+  G.pfUI.events:RegisterFrameEventAndCallback("COMBAT_LOG_EVENT_UNFILTERED", function(_, _, sub, _, _, _, _, _, _, _, _, _, id)
+    if sub == "SPELL_CAST_SUCCESS" then gotCallback = id end
+  end)
+  local f = G.pfUI_Compat114.CreateFrame("Frame")
+  f:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+  f:SetScript("OnEvent", function() gotArg12 = G.arg12 end)
+  mock.safecall("combat log fields", mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
+  f:UnregisterAllEvents()
+  G.CombatLogGetCurrentEventInfo = old
+  check(gotCallback == 29166, "combat log: callbacks get the fields as arguments (" .. tostring(gotCallback) .. ")")
+  check(gotArg12 == 29166, "combat log: 1.12 handlers get arg12 (" .. tostring(gotArg12) .. ")")
+end
+
 -- ---------------------------------------------------------------- swing timer from the combat log
 do
   local api = G.pfUI.swingtimer and G.pfUI.swingtimer.api

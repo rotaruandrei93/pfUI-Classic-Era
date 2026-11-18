@@ -6,16 +6,22 @@ setfenv(1, pfUI:GetEnvironment())
 -- does (the GUI's cvar store) can bring its own (SetConfigDefaults).
 local defaults = setmetatable({}, { __mode = "k" })
 
+-- a saved value is kept unless it is missing or its table-ness differs from the
+-- default (settings from another pfUI can hold a string where a table goes)
+local function Mismatched(saved, default)
+  return not saved or (type(saved) == "table") ~= (type(default) == "table")
+end
+
 function pfUI:UpdateConfig(group, subgroup, entry, value)
-  -- check for missing config groups
-  if not pfUI_config[group] then
+  -- check for missing or malformed config groups
+  if type(pfUI_config[group]) ~= "table" then
     pfUI_config[group] = {}
   end
   local tbl = pfUI_config[group]
 
-  -- check for missing config subgroups
+  -- check for missing or malformed config subgroups
   if subgroup then
-    if not tbl[subgroup] then
+    if type(tbl[subgroup]) ~= "table" then
       tbl[subgroup] = {}
     end
     tbl = tbl[subgroup]
@@ -23,7 +29,7 @@ function pfUI:UpdateConfig(group, subgroup, entry, value)
 
   -- update config
   if entry and value then
-    if not tbl[entry] then
+    if Mismatched(tbl[entry], value) then
       tbl[entry] = value
     end
 
@@ -196,7 +202,6 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("appearance", "minimap",     "coordsloc",        "bottomleft")
   pfUI:UpdateConfig("appearance", "minimap",     "tracking_size",    "16")
   pfUI:UpdateConfig("appearance", "minimap",     "tracking_pulse",   "1")
-  pfUI:UpdateConfig("appearance", "minimap",     "addon_buttons",    "0")
   pfUI:UpdateConfig("appearance", "worldmap",    "tooltipsize",      "0")
   pfUI:UpdateConfig("appearance", "worldmap",    "autozoneswitch",   "1")
   pfUI:UpdateConfig("appearance", "worldmap",    "mapreveal",        "0")
@@ -378,6 +383,9 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("unitframes", "group",       "glowcombat",       "0")
   pfUI:UpdateConfig("unitframes", "group",       "hide_in_raid",     "0")
   pfUI:UpdateConfig("unitframes", "group",       "txthpright",       "healthmiss")
+  pfUI:UpdateConfig("unitframes", "group",       "castbar",          "1")
+  pfUI:UpdateConfig("unitframes", "group",       "castbarheight",    "3")
+  pfUI:UpdateConfig("unitframes", "group",       "castbartext",      "1")
 
   pfUI:UpdateConfig("unitframes", "grouptarget", "portrait",         "off")
   pfUI:UpdateConfig("unitframes", "grouptarget", "width",            "120")
@@ -439,6 +447,9 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("unitframes", "raid",        "txthpleft",        "name")
   pfUI:UpdateConfig("unitframes", "raid",        "txthpright",       "healthmiss")
   pfUI:UpdateConfig("unitframes", "raid",        "overhealperc",     "10")
+  pfUI:UpdateConfig("unitframes", "raid",        "castbar",          "1")
+  pfUI:UpdateConfig("unitframes", "raid",        "castbarheight",    "3")
+  pfUI:UpdateConfig("unitframes", "raid",        "castbartext",      "0")
   pfUI:UpdateConfig("unitframes", "raid",        "raidlayout",       "8x5")
   pfUI:UpdateConfig("unitframes", "raid",        "raidpadding",      "3")
   pfUI:UpdateConfig("unitframes", "raid",        "raidfill",         "VERTICAL")
@@ -1018,7 +1029,6 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("thirdparty", "bcs",         "enable",           "1")
   pfUI:UpdateConfig("thirdparty", "crafty",      "enable",           "1")
   pfUI:UpdateConfig("thirdparty", "clevermacro", "enable",           "1")
-  pfUI:UpdateConfig("thirdparty", "supercleveroidmacros", "enable",  "1")
   pfUI:UpdateConfig("thirdparty", "flightmap",   "enable",           "1")
   pfUI:UpdateConfig("thirdparty", "sheepwatch",  "enable",           "1")
   pfUI:UpdateConfig("thirdparty", "totemtimers", "enable",           "1")

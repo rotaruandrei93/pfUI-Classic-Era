@@ -110,6 +110,16 @@ if not _G.pfUI_Compat114_NoScriptShim then
     return xpcall(function() return fn(unpack(args, 1, n)) end, tracer)
   end
 
+  -- arg10..arg24 for events with that many values (1.12 handlers read the combat log so)
+  local function setExtraArgs(...)
+    local n = select("#", ...)
+    for i = 10, 24 do _G["arg" .. i] = i <= n and (select(i, ...)) or nil end
+    return true
+  end
+  local function clearExtraArgs()
+    for i = 10, 24 do _G["arg" .. i] = nil end
+  end
+
   local function wrapEvent(fn)
     local function w(self, ev, ...)
       if self == nil then return fn(self, ev, ...) end
@@ -140,11 +150,19 @@ if not _G.pfUI_Compat114_NoScriptShim then
           if not (type(real) == "table" and real[ev]) then return end
         end
       end
+      -- (the combat log's fields as arguments, as ClassicAPI gives them; events114.lua)
+      if ev == "COMBAT_LOG_EVENT_UNFILTERED" and select("#", ...) == 0 and compat.withCombatLog then
+        local fields = { compat.withCombatLog(ev) }
+        if fields[1] ~= nil then return w(self, ev, unpack(fields, 1, table.maxn(fields))) end
+      end
       local s0, s1 = this, event
       local a1, a2, a3, a4, a5, a6, a7, a8, a9 = arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
       this, event = self, ev
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = ...
+      -- events with more values (the combat log): arg10 and on too, as the 1.12 client set them
+      local extra = select("#", ...) > 9 and setExtraArgs(...)
       local ok, r1, r2 = invoke(fn, self, ev, ...)
+      if extra then clearExtraArgs() end
       this, event = s0, s1
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = a1, a2, a3, a4, a5, a6, a7, a8, a9
       if not ok then error(r1, 0) end
