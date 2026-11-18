@@ -163,6 +163,23 @@ do
   for _, t in pairs(mock.taint) do if t.kind == "protected call" and t.name == "CopyToClipboard()" then blocked = t.where end end
   check(G.pfShare and not blocked, "share: export without CopyToClipboard (" .. tostring(blocked) .. ")")
 end
+-- breath bar: pfUI's bar follows Blizzard's (which Blizzard moves every frame), counting down too
+do
+  local frame = G.MirrorTimer1
+  local blz = frame and rawget(frame, "blizzbar")
+  local bar = frame and rawget(frame, "statusbar")
+  if blz and bar and blz ~= bar then
+    blz:SetMinMaxValues(0, 60)
+    blz:SetValue(45)
+    local v1 = bar:GetValue()
+    blz:SetValue(30)
+    local v2 = bar:GetValue()
+    check(v1 == 45 and v2 == 30, ("mirror timer: pfUI's bar follows Blizzard's while it counts down (%s, %s)"):format(tostring(v1), tostring(v2)))
+    check(tostring(rawget(frame, "text"):GetText()):find("0:30", 1, true), "mirror timer: the text shows the time left (" .. tostring(rawget(frame, "text"):GetText()) .. ")")
+  else
+    check(false, "mirror timer: pfUI's own bar on 1.14")
+  end
+end
 -- the tabs of the tabbed windows, each page checked for layout while it is open
 for _, entry in ipairs({ { "CharacterFrame", "CharacterFrameTab" }, { "FriendsFrame", "FriendsFrameTab" },
   { "SpellBookFrame", "SpellBookFrameTabButton" }, { "PlayerTalentFrame", "PlayerTalentFrameTab" },

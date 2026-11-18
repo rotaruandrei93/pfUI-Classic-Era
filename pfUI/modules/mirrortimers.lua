@@ -10,6 +10,15 @@ pfUI:RegisterModule("mirrortimers", function ()
   local function Sync(frame)
     -- the colour Blizzard gives the timer (breath, fatigue, feign death) onto pfUI's bar
     if frame.blizzbar ~= frame.statusbar then frame.statusbar:SetStatusBarColor(frame.blizzbar:GetStatusBarColor()) end
+    -- 1.14: pfUI's bar follows Blizzard's own (see the hooks below), which Blizzard moves every
+    -- frame in either direction; nothing to time here
+    if pfUI_Compat114 then
+      frame.binding:Disable()
+      local lo, hi = frame.blizzbar:GetMinMaxValues()
+      frame.statusbar:SetMinMaxValues(lo or 0, hi or 1)
+      frame.statusbar:SetValue(frame.blizzbar:GetValue() or 0)
+      return
+    end
     local value = GetMirrorTimerProgress(frame.timer) / 1000
     local max, scale = frame.maxvalue, frame.scale
     local label = frame.label:GetText() or ""
@@ -77,6 +86,19 @@ pfUI:RegisterModule("mirrortimers", function ()
     end
     frame.statusbar:SetStatusBarTexture(pfUI.media["img:bar"])
     frame.statusbar:SetAllPoints(frame)
+    if pfUI_Compat114 then
+      -- the value of Blizzard's bar (seconds left, or filled back) on pfUI's bar and in its text;
+      -- hooks on Blizzard's bar, its own updates stay as they are
+      local bar, text = frame.statusbar, nil
+      hooksecurefunc(frame.blizzbar, "SetMinMaxValues", function(_, lo, hi) bar:SetMinMaxValues(lo, hi) end)
+      hooksecurefunc(frame.blizzbar, "SetValue", function(_, value)
+        bar:SetValue(value)
+        if frame.text then
+          value = math.max(value or 0, 0)
+          frame.text:SetFormattedText("%s (%d:%02d)", frame.label:GetText() or "", value / 60, value % 60)
+        end
+      end)
+    end
 
     frame.text = frame:CreateFontString(nil, "OVERLAY")
     frame.text:SetFont(font, fontsize, "OUTLINE")

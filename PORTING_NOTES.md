@@ -3,7 +3,28 @@
 Reference: upstream github.com/brues-code/pfUI at **5978aa08** (17 Nov 2026; build 43 merged 05194ea8..5978aa08). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 43 (this build)
+## Build 44 (this build)
+
+### Reported in game and fixed
+- **Breath bar empty while diving** (it only filled when surfacing): since build 39 pfUI's bar was its own, run
+  from a duration it set up when the timer appeared. On 1.14 it now follows Blizzard's own (invisible) bar through
+  hooks on its SetMinMaxValues / SetValue: Blizzard moves that bar every frame, draining, refilling or paused, and the
+  text (label and m:ss) comes from the same value.
+- **Away / Busy still did nothing**: build 40 applied /afk and /dnd on the next frame to stop a double toggle. The
+  client takes them from addon code only inside the player's click, so that did nothing. They are applied at once
+  again, once per click (a second call in the same frame is ignored), and only when the flag differs.
+
+### Checks in build 44 (offline)
+0 syntax errors; unit tests 237/237; mock session 44/44 checks (new: the breath bar follows Blizzard's while it counts
+down, its text shows the time left; Away sends /afk once, right away); 0 pfUI errors and 0 layout findings in the
+default session, all six profiles and with every option on.
+
+### In-game checklist for build 44
+1. Dive: the breath bar drains and counts down (m:ss); surfacing refills it.
+2. Friends list: Away turns your flag to AFK (yellow icon, one "You are now AFK" line); Busy to DND; Available
+   clears it.
+
+## Build 43
 
 ### Upstream merged (05194ea8 -> 5978aa08, 22 commits)
 Three-way merge (upstream's old base, upstream now, the port). New from upstream: the config window's redesign

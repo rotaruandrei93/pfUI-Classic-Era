@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **43**, based on upstream pfUI commit `5978aa08` (17 Nov 2026).
+Current build: **44**, based on upstream pfUI commit `5978aa08` (17 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_43.zip`, the newest build, from the `releases/` folder of this repository (older builds
+1. Download `pfUI-1.14-port_44.zip`, the newest build, from the `releases/` folder of this repository (older builds
    are kept there too).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -46,7 +46,7 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 43: nothing known in pfUI. To be confirmed: a cursor that jumps when clicking to turn the camera
+Still open in build 44: nothing known in pfUI. To be confirmed: a cursor that jumps when clicking to turn the camera
 (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in
 the game.
 
@@ -56,6 +56,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **44**: breath bar counts down while diving; Away / Busy in the Friends list set the flag again.
 - **43**: upstream pfUI's latest 22 commits merged (new config window with live previews, party and raid cast
   bars, and more); combat log data reaches combo points, the totem kill message, the Innervate call and heal
   prediction on 1.14.

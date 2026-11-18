@@ -158,14 +158,17 @@ pfUI:RegisterSkin("Friends", function ()
   -- functions stay as they are.)
   if pfUI_Compat114 and _G.FriendsFrame_SetOnlineStatus and _G.FriendsFrameStatusDropDown_Update then
     local function NoBattleNet() return not (BNConnected and BNConnected()) end
-    -- /afk and /dnd toggle, so the choice is applied once, on the next frame, and only when it
-    -- differs from the current flag (a menu click can reach this more than once)
-    local wanted
-    local function Apply()
-      local want = wanted
-      wanted = nil
-      if not want then return end
-      local afk, dnd = UnitIsAFK("player"), UnitIsDND("player")
+    -- /afk and /dnd toggle, so the choice is applied once per click (a click can reach this more
+    -- than once in the same frame) and only when it differs from the current flag. It is applied
+    -- right away: the client takes /afk and /dnd from addon code only inside the player's click
+    -- (applied on the next frame, as build 40 did, nothing happened)
+    local lastApply
+    hooksecurefunc("FriendsFrame_SetOnlineStatus", function(button)
+      if not NoBattleNet() or not button or not button.value then return end
+      local now = GetTime()
+      if lastApply == now then return end
+      lastApply = now
+      local want, afk, dnd = button.value, UnitIsAFK("player"), UnitIsDND("player")
       if want == FRIENDS_TEXTURE_ONLINE then
         if afk then SendChatMessage("", "AFK") end
         if dnd then SendChatMessage("", "DND") end
@@ -174,11 +177,6 @@ pfUI:RegisterSkin("Friends", function ()
       elseif want == FRIENDS_TEXTURE_DND then
         if not dnd then SendChatMessage("", "DND") end
       end
-    end
-    hooksecurefunc("FriendsFrame_SetOnlineStatus", function(button)
-      if not NoBattleNet() or not button or not button.value then return end
-      if not wanted then C_Timer.After(0, Apply) end
-      wanted = button.value
     end)
     local function ShowFlag()
       if not NoBattleNet() or not _G.FriendsFrameStatusDropDownStatus then return end
