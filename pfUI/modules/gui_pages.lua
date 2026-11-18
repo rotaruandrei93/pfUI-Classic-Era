@@ -1437,10 +1437,12 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Checkbox(T["Hide All UI Elements"], C.screenshot, "hideui")
   end, { module = "screenshot" })
 
+  -- one switch: GM-Mode on or off (the module's own switch, under Components > Modules, showed here
+  -- as well, "Enable GM-Mode" ticked beside a ticked "Disable GM-Mode")
   gui:AddPage("general.gmmode", T["General"], T["GM-Mode"], function(p)
-    p:Checkbox(T["Disable GM-Mode"], C.gm, "disable")
-    p:Dropdown(T["Selected Core"], C.gm, "server", D.gmserver_text)
-  end, { module = "gm" })
+    p:Checkbox(T["Enable GM-Mode"], C.gm, "disable", nil, { invert = true })
+    p:Dropdown(T["Selected Core"], C.gm, "server", D.gmserver_text, nil, { requires = "!disable" })
+  end)
 
   gui:AddPage("unitframes.general", T["Unit Frames"], T["General"], function(p)
     p:Header(T["Frames"])
