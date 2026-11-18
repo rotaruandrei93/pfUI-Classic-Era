@@ -3,6 +3,32 @@ pfUI:RegisterSkin("KeyBindings", function ()
   local bpad = rawborder > 1 and border - GetPerfectPixel() or GetPerfectPixel()
 
   HookAddon("Blizzard_BindingUI", function()
+    -- 1.14: the rows are KeyBindingFrame.keyBindingRows (key1Button / key2Button, silver stretch
+    -- buttons), the buttons are parent keys; the list and its box are tooltip-border frames
+    -- (SkinControls). Blizzard's mouse handlers on the key buttons stay: replacing them taints.
+    if pfUI_Compat114 and KeyBindingFrame.keyBindingRows then
+      local f = KeyBindingFrame
+      SkinWindow(f, 2, 10, 42, 10)
+      if f.header then StripTextures(f.header); if f.header.text then f.header.text:ClearAllPoints(); f.header.text:SetPoint("TOP", f.backdrop or f, "TOP", 0, -8) end end
+      if f.scrollFrame and f.scrollFrame.ScrollBar then SkinScrollbar(f.scrollFrame.ScrollBar) end
+      if _G.KeyBindingFrameScrollFrameScrollBar then SkinScrollbar(KeyBindingFrameScrollFrameScrollBar) end
+      if f.scrollFrame then
+        for _, key in pairs({ "scrollBorderTop", "scrollBorderBottom", "scrollBorderMiddle" }) do
+          if f.scrollFrame[key] then KillTexture(f.scrollFrame[key]) end
+        end
+      end
+      if f.characterSpecificButton then SkinCheckbox(f.characterSpecificButton) end
+      for _, key in pairs({ "unbindButton", "okayButton", "cancelButton", "defaultsButton" }) do
+        if f[key] then SkinButton(f[key]) end
+      end
+      for _, row in ipairs(f.keyBindingRows) do
+        if row.key1Button then SkinButton(row.key1Button) end
+        if row.key2Button then SkinButton(row.key2Button) end
+      end
+      SkinControls(f)
+      f:HookScript("OnShow", pfScript("OnShow", function() SkinControls(f) end))
+      return
+    end
     StripTextures(KeyBindingFrame)
     CreateBackdrop(KeyBindingFrame, nil, nil, .75)
     CreateBackdropShadow(KeyBindingFrame)

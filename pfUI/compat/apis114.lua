@@ -154,8 +154,38 @@ do
   end)
 
   local P = ns("C_PlayerInfo")
+  -- "can the player use or wear this item": what the newer API answers. 1.14.2's IsUsableItem is
+  -- another question (does it have a Use: effect), and said no for cloth, meat, reagents. The answer
+  -- is in the item's tooltip: a requirement the player does not meet (level, class, race, skill,
+  -- proficiency, reputation) is written in red. A broken item's red durability line is not a
+  -- requirement. An item the client has not loaded yet reads as usable.
+  local scan
+  local durability = _G.DURABILITY_TEMPLATE and DURABILITY_TEMPLATE:gsub("%%d", "%%d+")
+  local function red(fs)
+    if not fs or not fs:IsShown() then return false end
+    local text = fs:GetText()
+    if not text or text == "" then return false end
+    local r, g, b = fs:GetTextColor()
+    if not (r and r > .9 and g < .2 and b < .2) then return false end
+    if durability and text:find(durability) then return false end
+    return true
+  end
   fill(P, "C_PlayerInfo", "CanUseItem", function(id)
-    return _G.IsUsableItem and (_G.IsUsableItem(id)) or false
+    if not id then return true end
+    if not scan then
+      scan = CreateFrame("GameTooltip", "pfCompatCanUseScan", nil, "GameTooltipTemplate")
+    end
+    scan:SetOwner(WorldFrame, "ANCHOR_NONE")
+    scan:ClearLines()
+    scan:SetHyperlink(type(id) == "number" and ("item:" .. id) or id)
+    for i = 2, scan:NumLines() do
+      if red(_G["pfCompatCanUseScanTextLeft" .. i]) or red(_G["pfCompatCanUseScanTextRight" .. i]) then
+        scan:Hide()
+        return false
+      end
+    end
+    scan:Hide()
+    return true
   end)
 
   local UA = ns("C_UnitAuras")

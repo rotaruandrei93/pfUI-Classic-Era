@@ -695,7 +695,9 @@ do
     local dd, comment = G.LFGFrameTypeDropDown1, G.LFGComment
     local ddr = rawget(dd, "backdrop") and rawget(dd, "backdrop"):GetRight()
     local cr = (rawget(comment, "backdrop") or comment):GetRight()
-    check(ddr and math.abs(ddr - cr) < 1, ("LFG: the drop downs end with the comment box (%s, %s)"):format(tostring(ddr), tostring(cr)))
+    local ring = G.LFGSearchBg1 and G.LFGSearchBg1:GetLeft()
+    local want = ring and math.min(cr, ring + 4) or cr
+    check(ddr and math.abs(ddr - want) < 1, ("LFG: the drop downs end with the comment box or before the pictures (%s, want %s)"):format(tostring(ddr), tostring(want)))
     local cbd = rawget(comment, "backdrop")
     check(cbd and comment:GetLeft() - cbd:GetLeft() >= 4, "LFG: the comment text starts inside its box, not on its edge")
     step("LFG layout: close", function() f:Hide() end)
@@ -742,6 +744,19 @@ do
   step("bag search: type", function() G.C_Container.SetItemSearch("linen") end)
   G.SetItemSearch = real
   check(got == "linen", "bag search: the text reaches the client's item search (" .. tostring(got) .. ")")
+end
+-- world map: "Switch to current zone" works without SetMapToCurrentZone (1.14 has none), and pfUI
+-- leaves that Blizzard name alone
+do
+  local btn = G.pfUI_map_autozoneswitch
+  if btn and G.WorldMapFrame then
+    local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+    step("map: open", function() G.WorldMapFrame:Show() end)
+    step("map: switch to current zone", function() btn:SetChecked(true); btn:Click() end)
+    local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+    check(after == errs, "map: ticking Switch to current zone raises no error")
+    step("map: close", function() G.WorldMapFrame:Hide() end)
+  end
 end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))

@@ -161,7 +161,15 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
           scroll:SetHeight(330)
           local bar = G(scroll:GetName().."ScrollBar") or scroll.ScrollBar
           if bar then try(SkinScrollbar, bar) end
-          CreateBackdrop(scroll, nil, true, .75)
+          -- (1.14: the box sits a few pixels outside the text, not on it)
+          if pfUI_Compat114 then
+            CreateBackdrop(scroll, nil, nil, .75)
+            scroll.backdrop:ClearAllPoints()
+            scroll.backdrop:SetPoint("TOPLEFT", scroll, "TOPLEFT", -6, 6)
+            scroll.backdrop:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 3, -6)
+          else
+            CreateBackdrop(scroll, nil, true, .75)
+          end
 
           local bg = scroll:CreateTexture(nil, "BACKGROUND")
           bg:SetAllPoints()

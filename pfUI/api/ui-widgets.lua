@@ -1,6 +1,19 @@
 -- load pfUI environment
 setfenv(1, pfUI:GetEnvironment())
 
+-- [ GetHighlightColor ]
+-- The colour of hover and selection borders (buttons, tabs, drop downs, check boxes): the gold of
+-- button text by default, or the class colour (General > Appearance > Highlight Color).
+function pfUI.api.GetHighlightColor()
+  if pfUI_config and pfUI_config.appearance and pfUI_config.appearance.border
+    and pfUI_config.appearance.border.highlight == "class" then
+    return PFUI_CLASS_COLORS[UnitClassBase("player")]:GetRGB()
+  end
+  local c = _G.NORMAL_FONT_COLOR
+  if c then return c.r, c.g, c.b end
+  return 1, .82, 0
+end
+
 do -- statusbars
   -- native StatusBar methods the bar overrides
   local statusbar = CreateFrame("StatusBar")
@@ -124,7 +137,7 @@ end
 -- the arrow box takes the class color while the cursor is over the dropdown
 function pfUIDropdownMixin:OnButtonStateChanged()
   if self:IsOver() then
-    self.Arrow:SetBackdropBorderColor(PFUI_CLASS_COLORS[UnitClassBase("player")]:GetRGB())
+    self.Arrow:SetBackdropBorderColor(pfUI.api.GetHighlightColor())
   else
     self.Arrow:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
   end
@@ -345,7 +358,7 @@ end
 function pfUI.api.SetHighlight(frame, cr, cg, cb)
   if not frame then return end
   if not cr or not cg or not cb then
-    cr, cg, cb = PFUI_CLASS_COLORS[UnitClassBase('player')]:GetRGB()
+    cr, cg, cb = pfUI.api.GetHighlightColor()
   end
 
   frame.cr, frame.cg, frame.cb = cr, cg, cb, ca
@@ -378,7 +391,7 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   if not b then b = button end
   if not b then return end
   if not cr or not cg or not cb then
-    cr, cg, cb = PFUI_CLASS_COLORS[UnitClassBase('player')]:GetRGB()
+    cr, cg, cb = pfUI.api.GetHighlightColor()
   end
   -- art first, backdrop second: on 1.14 the backdrop's fill is a texture called "Center" on the
   -- button itself, and hiding the art afterwards made every skinned button transparent
@@ -559,7 +572,7 @@ end
 -- [ SkinWindowArt ]
 -- The art 1.14 adds inside its rebuilt windows (mail, merchant, trade, auction house), found by
 -- structure, not by file (1.14 reports the art set in XML as file numbers): InsetFrameTemplate
--- frames (named ...Inset: marble and a carved border) become pfUI boxes, money frame backgrounds
+-- frames (named ...Inset: marble and a carved border) and money frame backgrounds
 -- (...MoneyBg) go, and the window's controls get pfUI's look (SkinControls). Safe to call again.
 -- 'window'     [frame]         the window
 local skinnedInsets = setmetatable({}, { __mode = "k" })
@@ -574,7 +587,8 @@ function pfUI.api.SkinWindowArt(window, depth)
         if region.GetObjectType and region:GetObjectType() == "Texture" then region:SetAlpha(0) end
       end
       if child.NineSlice and child.NineSlice.SetAlpha then child.NineSlice:SetAlpha(0) end
-      if name:find("Inset$") then pfUI.api.CreateBackdrop(child, nil, true, .5) end
+      -- (no box of its own: what sits in the inset, item rows and money boxes, has one, and a
+      -- box around them drew frames inside frames)
     end
     pfUI.api.SkinWindowArt(child, depth + 1)
   end
@@ -629,6 +643,11 @@ function pfUI.api.SkinControls(frame, depth)
         and not child.backdropInfo.edgeFile:upper():find("WHITE8X8") and child.SetBackdropBorderColor then
         child:SetBackdropBorderColor(0, 0, 0, 0)
         child:SetBackdropColor(0, 0, 0, 0)
+        CreateBackdrop(child, nil, nil, .35)
+      -- the same box drawn the 1.14.2 way: TooltipBackdropTemplate's NineSlice border (the option
+      -- panels' "Display" box, Key Bindings' list, ...)
+      elseif kind == "Frame" and type(rawget(child, "NineSlice")) == "table" and type(rawget(child, "layoutType")) == "string" then
+        child.NineSlice:SetAlpha(0)
         CreateBackdrop(child, nil, nil, .35)
       -- a UIDropDownMenuTemplate frame (Frame or Button) has its arrow button and text as named children
       elseif (kind == "Frame" or kind == "Button") and name and _G[name .. "Button"] and _G[name .. "Text"]
@@ -717,7 +736,7 @@ end
 function pfUI.api.SkinRotateButton(button)
   pfUI.api.CreateBackdrop(button)
 
-  local cr, cg, cb = PFUI_CLASS_COLORS[UnitClassBase('player')]:GetRGB()
+  local cr, cg, cb = pfUI.api.GetHighlightColor()
 
   local btnW, btnH = button:GetSize()
   button:SetSize(btnW - 18, btnH - 18)
@@ -843,6 +862,20 @@ function pfUI.api.SkinScrollbar(frame, always)
     FitThumb()
   end
 
+  -- 1.14: the slim bar of pfUI's own config window: a thin track the height of the bar, a thumb in
+  -- pfUI's accent colour, no arrow buttons (the wheel and dragging scroll it)
+  if pfUI_Compat114 and not frame.pfSlim then
+    frame.pfSlim = true
+    for _, b in pairs({ up, down }) do
+      if b then b:SetAlpha(0); b:EnableMouse(false) end
+    end
+    frame.bg:ClearAllPoints()
+    frame.bg:SetPoint("TOP", frame, "TOP", 0, 0)
+    frame.bg:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
+    frame.bg:SetWidth(8)
+    frame.thumb:SetColorTexture(.2, 1, .8, .8)
+  end
+
   -- always show parent frame
   if always then
     RunNextFrame(function()
@@ -921,7 +954,7 @@ function pfUI.api.SkinCheckbox(frame, size)
   local _, _, _, _, _, _, right = normal and normal.GetTexCoord and normal:GetTexCoord()
   if right and right < .9 and frame.GetCheckedTexture and frame:GetCheckedTexture() then
     local check = frame:GetCheckedTexture()
-    local r, g, b = PFUI_CLASS_COLORS[UnitClassBase("player")]:GetRGB()
+    local r, g, b = pfUI.api.GetHighlightColor()
     check:SetColorTexture(r, g, b, .8)
     check:ClearAllPoints()
     check:SetPoint("TOPLEFT", frame, "TOPLEFT", 7, -7)
@@ -1011,7 +1044,7 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
   end
 
   if not cr or not cg or not cb then
-    cr, cg, cb = PFUI_CLASS_COLORS[UnitClassBase('player')]:GetRGB()
+    cr, cg, cb = pfUI.api.GetHighlightColor()
   end
 
   SetHighlight(button, cr, cg, cb)
@@ -1028,19 +1061,24 @@ function pfUI.api.SkinDropDown(frame, cr, cg, cb, useSmall)
     CloseDropDownMenus()
   end
 
-  button:HookScript("OnClick", pfScript("OnClick", function()
-    local DropDownListWidth = DropDownList1:GetWidth()
-    local DropDownFrameWidth = frame.backdrop:GetUnscaledWidth()
-    if DropDownListWidth < DropDownFrameWidth then
-      local diff = DropDownFrameWidth - DropDownListWidth
-      DropDownList1:SetWidth(DropDownList1:GetWidth() + diff)
-      for i=1, UIDROPDOWNMENU_MAXBUTTONS do
-        _G["DropDownList1Button" .. i]:SetWidth(_G["DropDownList1Button" .. i]:GetWidth() + diff)
+  -- (1.12: the open list is made as wide as the box. 1.14: Blizzard sizes it to its entries; a
+  -- list stretched from pfUI's code left empty space, its highlight past the entries, and resizing
+  -- the shared DropDownList1 from addon code taints it)
+  if not pfUI_Compat114 then
+    button:HookScript("OnClick", pfScript("OnClick", function()
+      local DropDownListWidth = DropDownList1:GetWidth()
+      local DropDownFrameWidth = frame.backdrop:GetUnscaledWidth()
+      if DropDownListWidth < DropDownFrameWidth then
+        local diff = DropDownFrameWidth - DropDownListWidth
+        DropDownList1:SetWidth(DropDownList1:GetWidth() + diff)
+        for i=1, UIDROPDOWNMENU_MAXBUTTONS do
+          _G["DropDownList1Button" .. i]:SetWidth(_G["DropDownList1Button" .. i]:GetWidth() + diff)
+        end
       end
-    end
 
-    DropDownList1:SetPoint("TOPLEFT", frame.backdrop, "BOTTOMLEFT", 0, -4)
-  end))
+      DropDownList1:SetPoint("TOPLEFT", frame.backdrop, "BOTTOMLEFT", 0, -4)
+    end))
+  end
 
   frame.button = button
 end
@@ -1064,7 +1102,7 @@ local function TabLayout(tab, selected)
   end
   if tab.backdrop then
     if selected then
-      local cr, cg, cb = PFUI_CLASS_COLORS[UnitClassBase('player')]:GetRGB()
+      local cr, cg, cb = pfUI.api.GetHighlightColor()
       tab.backdrop:SetBackdropBorderColor(cr, cg, cb, 1)
     else
       tab.backdrop:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))

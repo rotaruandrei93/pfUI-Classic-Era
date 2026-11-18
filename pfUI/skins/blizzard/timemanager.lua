@@ -6,6 +6,13 @@ pfUI:RegisterSkin("Time Manager", function ()
     if frame then
       SkinButtonFrame(frame)
       EnableMovable(frame)
+      -- the title has no name and sits 15 px right of the middle (beside the globe pfUI hides)
+      for _, region in ipairs({ frame:GetRegions() }) do
+        if region.GetObjectType and region:GetObjectType() == "FontString" and region:GetText() == TIMEMANAGER_TITLE then
+          region:ClearAllPoints()
+          region:SetPoint("TOP", frame, "TOP", 0, -6)
+        end
+      end
 
       for _, name in ipairs({ "TimeManagerAlarmHourDropDown", "TimeManagerAlarmMinuteDropDown", "TimeManagerAlarmAMPMDropDown" }) do
         if _G[name] then

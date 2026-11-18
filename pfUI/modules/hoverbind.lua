@@ -71,6 +71,7 @@ pfUI:RegisterModule("hoverbind", function ()
       pfUI.bars:UpdateGrid(0)
       pfUI.bars:UpdateGrid(0, "PET")
     end
+    pfUI.hoverbind.hovered = nil
     pfUI.hoverbind:HideHoverbindFrames()
     pfUI.hoverbind.edit:Hide()
     pfUI.gui:Show()
@@ -107,7 +108,9 @@ pfUI:RegisterModule("hoverbind", function ()
         end
       end
 
-      local frame = GetMouseFocus()
+      -- the button under the cursor: the one whose cover frame the cursor entered last (kept by
+      -- HoverEnter / HoverLeave below; does not depend on what the game reports as mouse focus)
+      local frame = pfUI.hoverbind.hovered or (GetMouseFocus and GetMouseFocus())
       local binding = frame and frame.button and frame.button.bindcommand
       if arg1 == "ESCAPE" and not binding then pfUI.hoverbind:Hide() return end
       if binding then
@@ -143,17 +146,22 @@ pfUI:RegisterModule("hoverbind", function ()
 
   local keyHandler = GetHoverbindHandler()
   pfUI.hoverbind:SetScript("OnKeyDown", pfScript("OnKeyDown", keyHandler))
+  -- the mode keeps its keys: they bind, they do not also move the character or open the game menu
+  -- (pfUI's compat lets keys through frames with key scripts, as 1.12 did; not this one)
+  if pfUI.hoverbind.SetPropagateKeyboardInput then pfUI.hoverbind:SetPropagateKeyboardInput(false) end
   local mouseHandler = GetHoverbindHandler(mousebuttonmap)
   local wheelHandler = GetHoverbindHandler(mousewheelmap)
 
   -- Run the button's own enter/leave scripts for its highlight and tooltip,
   -- as the hoverbind frame swallows the mouse events of the button.
   local function HoverEnter(self)
+    pfUI.hoverbind.hovered = self
     local script = self.button:GetScript("OnEnter")
     if script then script(self.button) end
   end
 
   local function HoverLeave(self)
+    if pfUI.hoverbind.hovered == self then pfUI.hoverbind.hovered = nil end
     local script = self.button:GetScript("OnLeave")
     if script then script(self.button) end
   end

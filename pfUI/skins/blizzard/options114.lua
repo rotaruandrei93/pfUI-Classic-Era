@@ -164,6 +164,10 @@ pfUI:RegisterSkin("Looking For Group (1.14)", function ()
       local target = comment and (rawget(comment, "backdrop") or comment)
       local right = target and target:GetRight()
       if not right then return end
+      -- (and short of the activity pictures beside them)
+      local ring = _G.LFGSearchBg1
+      local ringLeft = ring and ring:GetLeft()
+      if ringLeft then right = math.min(right, ringLeft + 4) end
       for i = 1, 3 do
         for _, name in ipairs({ "LFGFrameTypeDropDown" .. i, "LFGFrameActivityDropDown" .. i }) do
           local dd = _G[name]

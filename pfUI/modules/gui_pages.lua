@@ -50,13 +50,13 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       "Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf:Myriad-Pro",
       "Interface\\AddOns\\pfUI\\fonts\\PT-Sans-Narrow-Bold.ttf:PT-Sans-Narrow-Bold",
       "Interface\\AddOns\\pfUI\\fonts\\PT-Sans-Narrow-Regular.ttf:PT-Sans-Narrow-Regular",
-      -- added fonts (Chinese-capable ones first), then the pfUI-CustomMedia set (by Mr_Rosh, MIT)
-      "Interface\\AddOns\\pfUI\\fonts\\extra\\BigNoodleTitling-CN.ttf:BigNoodleTitling CN (Chinese)",
-      "Interface\\AddOns\\pfUI\\fonts\\extra\\Expressway-CN.ttf:Expressway CN (Chinese)",
-      "Interface\\AddOns\\pfUI\\fonts\\extra\\Myriad-Pro-CN.ttf:Myriad Pro CN (Chinese)",
-      "Interface\\AddOns\\pfUI\\fonts\\extra\\SKURRI.ttf:FZ BeiWei KaiShu (SKURRI, Chinese)",
-      "Interface\\AddOns\\pfUI\\fonts\\extra\\MORPHEUS.ttf:FZ BeiWei KaiShu (MORPHEUS, Chinese)",
-      "Interface\\AddOns\\pfUI\\fonts\\extra\\ContinuumCN.ttf:Continuum CN (Chinese)",
+      -- added fonts (full fonts that also hold Chinese characters first), then the pfUI-CustomMedia set (by Mr_Rosh, MIT)
+      "Interface\\AddOns\\pfUI\\fonts\\extra\\BigNoodleTitling-CN.ttf:BigNoodleTitling (+ Chinese characters)",
+      "Interface\\AddOns\\pfUI\\fonts\\extra\\Expressway-CN.ttf:Expressway (+ Chinese characters)",
+      "Interface\\AddOns\\pfUI\\fonts\\extra\\Myriad-Pro-CN.ttf:Myriad Pro (+ Chinese characters)",
+      "Interface\\AddOns\\pfUI\\fonts\\extra\\SKURRI.ttf:FZ BeiWei KaiShu (SKURRI)",
+      "Interface\\AddOns\\pfUI\\fonts\\extra\\MORPHEUS.ttf:FZ BeiWei KaiShu (MORPHEUS)",
+      "Interface\\AddOns\\pfUI\\fonts\\extra\\ContinuumCN.ttf:Continuum (+ Chinese characters)",
       "Interface\\AddOns\\pfUI\\fonts\\extra\\Prototype.ttf:Prototype",
       "Interface\\AddOns\\pfUI\\fonts\\extra\\Sniglet.ttf:Sniglet",
       "Interface\\AddOns\\pfUI\\fonts\\extra\\ARIALN.ttf:Microsoft YaHei (ARIALN)",
@@ -1253,6 +1253,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Header(T["Colors"])
     p:Color(T["Background Color"], C.appearance.border, "background")
     p:Color(T["Border Color"], C.appearance.border, "color")
+    p:Dropdown(T["Highlight Color"], C.appearance.border, "highlight", function() return { "text:" .. T["Button Text (Gold)"], "class:" .. T["Class Color"] } end)
 
     p:Header(T["Shadow"])
     p:Checkbox(T["Enable Frame Shadow"], C.appearance.border, "shadow")

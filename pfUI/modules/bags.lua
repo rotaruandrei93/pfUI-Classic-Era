@@ -439,10 +439,21 @@ pfUI:RegisterModule("bags", function ()
   end
 
   -- dim the slots that the bag search (C_Container.SetItemSearch) filters out
+  -- (pfUI matches the item names itself: the client's search does not reach every bank slot on
+  -- 1.14.2. An item whose name holds the text stays bright, any other one dims.)
   local searchInfo = {}
   function pfUI.bag:UpdateSlotSearch(bag, slot)
     local info = C_Container.GetContainerItemInfo(bag, slot, searchInfo)
-    pfUI.bags[bag].slots[slot].frame:SetAlpha(info and info.isFiltered and .25 or 1)
+    local text = pfUI.bag.searchText
+    local dim
+    if text and text ~= "" then
+      local link = info and info.hyperlink
+      local name = link and (GetItemInfo(link) or link:match("%[(.-)%]"))
+      dim = not (name and name:lower():find(text, 1, true))
+    else
+      dim = info and info.isFiltered
+    end
+    pfUI.bags[bag].slots[slot].frame:SetAlpha(dim and .25 or 1)
   end
 
   function pfUI.bag:UpdateSearch()
@@ -1123,11 +1134,14 @@ pfUI:RegisterModule("bags", function ()
 
         frame.search.edit:SetScript("OnEditFocusLost", pfScript("OnEditFocusLost", function()
           this:SetText(SEARCH)
+          pfUI.bag.searchText = nil
           C_Container.SetItemSearch("")
+          if pfUI.bag.delay then pfUI.bag.delay.UpdateSearch = true end
         end))
 
         frame.search.edit:SetScript("OnTextChanged", pfScript("OnTextChanged", function()
           if this:GetText() == SEARCH then return end
+          pfUI.bag.searchText = this:GetText():lower()
           C_Container.SetItemSearch(this:GetText())
           -- (the slots also refresh at once, not only on INVENTORY_SEARCH_UPDATE)
           if pfUI.bag.delay then pfUI.bag.delay.UpdateSearch = true end
@@ -1145,6 +1159,7 @@ pfUI:RegisterModule("bags", function ()
 
         frame.search:SetScript("OnHide", pfScript("OnHide", function()
           frame.search.edit:SetText(SEARCH)
+          pfUI.bag.searchText = nil
           C_Container.SetItemSearch("")
         end))
       end

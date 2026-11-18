@@ -15,10 +15,13 @@ pfUI:RegisterModule("map", function ()
   end
 
   -- hook SetMapToCurrentZone to allow suppression
-  local pfOrigSetMapToCurrentZone = _G.SetMapToCurrentZone
-  _G.SetMapToCurrentZone = function()
-    if C.appearance.worldmap.autozoneswitch == "0" and WorldMapFrame:IsShown() then return end
-    pfOrigSetMapToCurrentZone()
+  -- (1.12 only: on 1.14 it is Blizzard's, and replacing a Blizzard global taints its callers)
+  if not pfUI_Compat114 then
+    local pfOrigSetMapToCurrentZone = _G.SetMapToCurrentZone
+    _G.SetMapToCurrentZone = function()
+      if C.appearance.worldmap.autozoneswitch == "0" and WorldMapFrame:IsShown() then return end
+      pfOrigSetMapToCurrentZone()
+    end
   end
 
   -- register config update handler
@@ -53,6 +56,10 @@ pfUI:RegisterModule("map", function ()
       WorldMapFrame:SetScale(1)
       WorldMapFrame:SetSize(22 + artW * scale, 100 + artH * scale)
       WorldMapFrame:OnFrameSizeChanged()
+      -- again on the next frame: the canvas reads its own size, which follows the frame's only
+      -- once the game has laid the frame out; read at once it can still be the old one, and the
+      -- area highlight (placed from it) then came out at the old scale
+      RunNextFrame(function() WorldMapFrame:OnFrameSizeChanged() end)
     else
       WorldMapFrame:SetScale(scale)
     end
@@ -231,7 +238,13 @@ pfUI:RegisterModule("map", function ()
       btn:SetScript("OnClick", pfScript("OnClick", function()
         if this:GetChecked() then
           C.appearance.worldmap.autozoneswitch = "1"
-          pfOrigSetMapToCurrentZone()
+          -- (1.14 has no SetMapToCurrentZone: the map shows the player's zone by its map ID)
+          if C_Map and C_Map.GetBestMapForUnit and WorldMapFrame.SetMapID then
+            local id = C_Map.GetBestMapForUnit("player")
+            if id then WorldMapFrame:SetMapID(id) end
+          elseif _G.SetMapToCurrentZone then
+            SetMapToCurrentZone()
+          end
         else
           C.appearance.worldmap.autozoneswitch = "0"
         end

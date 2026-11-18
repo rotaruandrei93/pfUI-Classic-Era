@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **49**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **50**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_49.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_50.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -53,7 +53,7 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 49: the world map's area highlight is drawn too small (needs the game to fix); a drop down
+Still open in build 50: the world map's area highlight is drawn too small (needs the game to fix); a drop down
 highlight border and a scroll bar border reported cut off (waiting for close-ups). To be confirmed in game: build
 49's fixes (breath bar text, unlock mode, dark pages, trade / mail / merchant / auction house, barbershop, keybind
 mode, bag search, chat bubbles), the built-in extras (build 47: fonts, bar textures, gryphons, chat scroll button,
@@ -67,6 +67,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **50**: map highlight in place, option windows and key bindings without silver borders, keybind mode binds,
+  no red tint on usable bank items, bank search; fonts with Chinese characters as defaults; gold highlight borders.
 - **49**: errors on the Bars page, in search, chat bubbles, model drag and unlock mode fixed; trade, mail,
   merchant, auction house and option windows without Blizzard art; dark pages on by default; keybind mode and bag
   search work again.

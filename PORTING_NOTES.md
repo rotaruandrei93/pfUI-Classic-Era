@@ -3,7 +3,59 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 49 (this build)
+## Build 50 (this build)
+
+### Reported in game and fixed
+- **World map area highlight too small and to the top left** (confirmed in game: right with pfUI's map module
+  off). pfUI resizes the map and asked Blizzard's canvas to refit at once, when the canvas could still read its
+  old size; it refits again on the next frame now. Also: pfUI no longer replaces the global SetMapToCurrentZone on
+  1.14 (a Blizzard name; 1.14 has none, so "Switch to current zone" errored): the box shows the player's zone by
+  C_Map.GetBestMapForUnit.
+- **Group boxes with silver borders** (System options, Key Bindings): 1.14.2 draws them with the tooltip's
+  NineSlice border (TooltipBackdropTemplate), not a backdrop; SkinControls replaces that too. The Key Bindings
+  skin has a 1.14 path (keyBindingRows' key1Button / key2Button, parent-key buttons); it no longer replaces the
+  key buttons' mouse handlers.
+- **Looking For Group drop downs** stop before the activity pictures; Blizzard's open list keeps its own width on
+  1.14 (stretching the shared DropDownList1 left empty space and a highlight past the entries, and taints).
+- **Gossip windows**: slim scroll bar (all 1.14 scroll bars now look like the config window's: thin track, accent
+  thumb, no arrow buttons; wheel and drag scroll), the page box a few pixels outside the text.
+- **Clock title** centred (an unnamed text, found by its text).
+- **Keybind mode**: the key now binds to the button the cursor last entered (not GetMouseFocus), and the mode
+  keeps its keys (pfUI's compat lets keys through frames with key scripts; not this one).
+- **Bank items tinted red**: on 1.14.2 the compat stand-in for C_PlayerInfo.CanUseItem was IsUsableItem, which
+  says no for items without a Use: effect (meat, cloth). It reads the item's tooltip now: a requirement in red
+  (level, class, skill, proficiency) means unusable.
+- **Bag search in the bank**: pfUI matches item names itself, in bags and bank.
+- **Trade window frames inside frames**: inset frames lose their art without getting a box (the item rows have
+  their own).
+- **Fonts**: the uploaded fonts are full fonts that also hold Chinese characters (renamed "... (+ Chinese
+  characters)") and are the defaults now: Myriad Pro for text, names and combat text, BigNoodleTitling for unit
+  frames (saved choices are kept).
+- **Highlight borders** (hover, selected tab, drop down arrow, check boxes) in the gold of button text by default;
+  General > Appearance > Highlight Color offers the class colour.
+
+### Answers
+- GM-Mode: off by default; its page shows the module's switch ("Disable GM-Mode", on) and greys its settings.
+- BoWEPGP's "unknown event CHAT_MSG_COMBAT_HOSTILE_DEATH": that addon registers a 1.12 event; not pfUI.
+- Everlook Broadcasting and the Ravencraft Shop are the server's own windows: not skinned yet.
+
+### Open
+- Inspect does not open for some players with pfUI (works without it; no error). Being narrowed down in game.
+- Macro window scrolling, auction house rarity box, spellbook tab highlight, the server's windows.
+
+### Checks in build 50 (offline)
+0 syntax errors; unit tests 237/237; mock session 85/85 checks (new: Switch to current zone); 0 pfUI errors, 14
+documented exceptions and 0 not-allowed taint, 0 layout findings in the default session, all six profiles and
+with every option on.
+
+### In-game checklist for build 50
+1. World map: hover a continent: the outline sits on it.
+2. System options and Key Bindings: no silver borders.
+3. Keybind mode: hover a button, press a key: bound.
+4. Bank: no red tint on items you can use; bag search dims bank items too.
+5. Fonts: after deleting the font settings (or on a new character) the new defaults; Chinese text shows.
+
+## Build 49
 
 ### Errors reported in game and fixed
 - **Bars / Unit Frames > Frames / search: `gui_pages.lua:23 ipairs nil`.** `Opts(...)` read `arg`, Lua 5.0's
