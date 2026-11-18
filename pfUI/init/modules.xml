@@ -11,6 +11,7 @@
   <Include file="..\modules\slotbackground.lua"/>
   <Include file="..\modules\hunterbar.lua"/>
   <Include file="..\modules\chat.lua"/>
+  <Include file="..\modules\chatscroll.lua"/>
   <Include file="..\modules\combatlog.lua"/>
   <Include file="..\modules\combatlog_config.lua"/>
   <Include file="..\modules\whisperproxy.lua"/>
@@ -22,6 +23,7 @@
   <Include file="..\modules\player.lua"/>
   <Include file="..\modules\focus.lua"/>
   <Include file="..\modules\target.lua"/>
+  <Include file="..\modules\eliteoverlay.lua"/>
   <Include file="..\modules\combopoints.lua"/>
   <Include file="..\modules\swingtimer.lua"/>
   <Include file="..\modules\marktracking.lua"/>

@@ -527,6 +527,92 @@ do
     check(off > 40 and off < 60, "menu: a long list opens around its selected entry (offset " .. tostring(off) .. ")")
   end
 end
+-- dark pages (pfUI-DQB), on in the every-option session: quest log titles gold, its text white,
+-- the book's text white and its title gold
+do
+  local C = G.pfUI_config
+  if C.dqb and C.dqb.dialogs == "1" and G.QuestLogFrame and G.QuestLog_UpdateQuestDetails then
+    -- one quest in the log, only for this check (the client's own functions, as the game gives them)
+    local quest = {
+      GetQuestLogSelection = function() return 1 end,
+      GetQuestLogTitle = function() return "A Test Quest", 10, nil, nil, false, false, false, 101 end,
+      GetQuestLogQuestText = function() return "What to do.", "Kill five." end,
+      GetQuestLogTimeLeft = function() return nil end,
+      GetNumQuestLeaderBoards = function() return 1 end,
+      GetQuestLogLeaderBoard = function() return "Wolf slain: 0/5", "monster", false end,
+      GetQuestLogRequiredMoney = function() return 0 end,
+      GetQuestLogRewardMoney = function() return 0 end,
+      GetNumQuestLogChoices = function() return 0 end,
+      GetNumQuestLogRewards = function() return 0 end,
+      GetNumQuestLogRewardSpells = function() return 0 end,
+    }
+    local saved = {}
+    for k, fn in pairs(quest) do saved[k] = rawget(G, k); G[k] = fn end
+    step("dark pages: quest log", function()
+      G.QuestLogQuestTitle:SetTextColor(0, 0, 0)
+      G.QuestLogQuestDescription:SetTextColor(0, 0, 0)
+      G.QuestLog_UpdateQuestDetails()
+    end)
+    for k in pairs(quest) do G[k] = saved[k] end
+    local r, g, b = G.QuestLogQuestTitle:GetTextColor()
+    local r2 = G.QuestLogQuestDescription:GetTextColor()
+    check(r == 1 and math.abs(g - .82) < .01 and b == 0 and r2 == 1,
+      ("dark pages: quest log title gold, text white (%s %s %s / %s)"):format(tostring(r), tostring(g), tostring(b), tostring(r2)))
+  end
+  if C.dqb and C.dqb.books == "1" and G.ItemTextFrame then
+    step("dark pages: a book", function()
+      G.ItemTextTitleText:SetTextColor(0, 0, 0)
+      G.ItemTextFrame:Show()
+      mock.FireEvent("ITEM_TEXT_READY")
+    end)
+    local r, g = G.ItemTextTitleText:GetTextColor()
+    check(r == 1 and math.abs(g - .82) < .01, "dark pages: the book's title is gold (" .. tostring(r) .. ", " .. tostring(g) .. ")")
+    step("hide book", function() G.ItemTextFrame:Hide() end)
+  end
+  -- the text recolor keeps finished objectives apart: dark grey turns light grey, black white
+  local fs = G.UIParent:CreateFontString()
+  fs:SetTextColor(.2, .2, .2); G.pfUI.api.SetPageText(fs)
+  local gr = fs:GetTextColor()
+  fs:SetTextColor(0, 0, 0); G.pfUI.api.SetPageText(fs)
+  local wh = fs:GetTextColor()
+  G.pfUI.api.SetPageText(fs)
+  check(math.abs(gr - .6) < .01 and wh == 1 and fs:GetTextColor() == 1, "dark pages: done lines light grey, text white, again stays white")
+end
+-- chat jump-to-bottom button (pfUI-chatscrollbutton): shows while a window is scrolled up, glows
+-- for a new line, a click returns to the newest line
+do
+  local chat, btn = G.ChatFrame1, G.pfChatScrollDownBtn1
+  if chat and btn then
+    step("chat: at the bottom", function() chat:ScrollToBottom() end)
+    local hiddenAtBottom = not btn:IsShown()
+    step("chat: scroll up", function() chat:ScrollUp() end)
+    local shownUp = btn:IsShown()
+    step("chat: a line comes in", function() chat:AddMessage("hello") end)
+    local unread = rawget(btn, "unread")
+    step("chat: click the button", function() btn:Click() end)
+    check(hiddenAtBottom and shownUp and unread and chat:AtBottom() and not btn:IsShown(),
+      ("chat scroll button: hidden at bottom %s, shown up %s, unread %s, back at bottom %s"):format(
+        tostring(hiddenAtBottom), tostring(shownUp), tostring(unread), tostring(chat:AtBottom())))
+  elseif G.pfUI_config.chat.global.scrollbutton == "1" then
+    check(false, "chat scroll button: made for ChatFrame1")
+  end
+end
+-- elite dragons (pfUI-eliteoverlay) on the target frame of an elite, none for a normal unit
+do
+  local target = G.pfUI.uf and G.pfUI.uf.target
+  if target and G.pfUI.eliteoverlay then
+    local class, exists = G.UnitClassification, G.UnitExists
+    G.UnitClassification = function() return "elite" end
+    G.UnitExists = function() return true end
+    step("elite overlay: an elite target", function() G.pfUI.uf:RefreshUnit(target, "all") end)
+    local d = rawget(target, "dragon")
+    local shown = d and d:IsShown() and tostring(d.top:GetTexture()):find("TOP_GOLD_RIGHT", 1, true)
+    G.UnitClassification = function() return "normal" end
+    step("elite overlay: a normal target", function() G.pfUI.uf:RefreshUnit(target, "all") end)
+    check(shown and not d:IsShown(), "elite overlay: gold dragon for an elite, none for a normal unit")
+    G.UnitClassification, G.UnitExists = class, exists
+  end
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

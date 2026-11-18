@@ -93,6 +93,27 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
     end
   end
 
+  -- dark pages (pfUI-DQB): every text of the quest and gossip pages turns white, titles gold,
+  -- right after Blizzard colors them for the parchment (hooks only)
+  if DarkPages("dialogs") then
+    local pages = { "QuestGreetingScrollChildFrame", "QuestDetailScrollChildFrame", "QuestProgressScrollChildFrame",
+      "QuestRewardScrollChildFrame", "GossipGreetingScrollChildFrame", "QuestFrameGreetingPanel",
+      "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel", "GossipFrameGreetingPanel" }
+    local function Recolor()
+      for _, name in pairs(pages) do if G(name) then SetPageTexts(G(name)) end end
+      if G("QuestFrameNpcNameText") then SetPageText(QuestFrameNpcNameText) end
+      if G("GossipFrameNpcNameText") then SetPageText(GossipFrameNpcNameText) end
+    end
+    for _, fn in pairs({ "QuestInfo_Display", "QuestFrameItems_Update", "GossipFrameUpdate",
+      "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow", "QuestFrameProgressPanel_OnShow",
+      "QuestFrameRewardPanel_OnShow" }) do
+      if G(fn) then hooksecurefunc(fn, Recolor) end
+    end
+    for _, name in pairs({ "QuestFrame", "GossipFrame" }) do
+      if G(name) then G(name):HookScript("OnShow", pfScript("OnShow", Recolor)) end
+    end
+  end
+
   for _, f in pairs(frames) do
     local frameName = f
     local frame = G(frameName.."Frame")
@@ -138,7 +159,9 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
           bg:SetTexture("Interface\\Stationery\\StationeryTest1")
 
           -- material backgrounds are redirected to the one texture behind the text
-          local topleft = G(pname.."MaterialTopLeft")
+          -- (with dark pages, pfUI-DQB, the page stays dark whatever the material)
+          local topleft = not DarkPages("dialogs") and G(pname.."MaterialTopLeft")
+          if DarkPages("dialogs") then bg:SetColorTexture(0, 0, 0, .25) end
           -- follows Blizzard's material changes through hooks (replaced methods would taint
           -- the quest code): its file goes to bg, the corners themselves stay invisible
           if topleft and topleft.SetTexture then

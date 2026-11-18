@@ -259,6 +259,14 @@ pfUI:RegisterSkin("Quest Log", function ()
     bg:SetAllPoints()
     bg:SetTexCoord(.1,1,0,1)
     bg:SetTexture("Interface\\Stationery\\StationeryTest1")
+    -- dark pages (pfUI-DQB): a dark detail page, its texts white and titles gold after every
+    -- update Blizzard makes (a hook)
+    if DarkPages("dialogs") then
+      bg:SetColorTexture(0, 0, 0, .5)
+      local function Recolor() SetPageTexts(QuestLogDetailScrollChildFrame) end
+      hooksecurefunc("QuestLog_UpdateQuestDetails", Recolor)
+      Recolor()
+    end
 
     -- quest log backdrop
     CreateBackdrop(QuestLogDetailScrollFrame, nil, nil, .75)

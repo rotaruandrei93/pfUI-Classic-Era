@@ -1441,6 +1441,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Checkbox(T["Disable pfUI Unit Frames"], C.unitframes, "disable")
     p:Dropdown(T["Unit Frame Layout"], C.unitframes, "layout", D.uf_layout)
     p:Checkbox(T["Animate Health And Power Bars"], C.unitframes, "animatebars")
+    p:Dropdown(T["Elite Dragon Overlay"], C.unitframes, "eliteoverlay", function() return { "left:" .. T["Left"], "right:" .. T["Right"], "off:" .. T["Disabled"] } end, U["eliteoverlay"])
     p:Dropdown(T["Raid Mark Icon Style"], C.unitframes, "blizzard_raidicons", function() return {"1:" .. T["Original Blizzard"], "0:" .. T["pfUI Design"]} end)
 
     p:Header(T["Portraits"])
@@ -2561,6 +2562,7 @@ p:Header(T["Button Background"])
     p:Checkbox(T["Enable Chat Dock Background"], C.chat.global, "tabdock")
     p:Checkbox(T["Only Show Chat Dock On Mouseover"], C.chat.global, "tabmouse")
     p:Checkbox(T["Enable Chat Tab Flashing"], C.chat.global, "chatflash")
+    p:Checkbox(T["Show Jump To Bottom Button When Scrolled Up"], C.chat.global, "scrollbutton")
 
     p:Header(T["Text"])
     p:Checkbox(T["Enable Text Shadow"], C.chat.text, "outline")
@@ -2854,6 +2856,10 @@ p:Header(T["Button Background"])
   end)
 
   gui:AddPage("components.skins", T["Components"], T["Skins"], function(p)
+    p:Header(T["Dark Pages"])
+    p:Checkbox(T["Quest, Gossip And Quest Log: White Text On A Dark Page"], C.dqb, "dialogs")
+    p:Checkbox(T["Books And Letters: White Text On A Dark Page"], C.dqb, "books")
+    p:Header(T["Skins"])
     table.sort(pfUI.skins)
     for i,m in pairs(pfUI.skins) do
       -- create disabled entry if not existing and display

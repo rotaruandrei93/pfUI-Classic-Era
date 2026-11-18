@@ -30,15 +30,31 @@ pfUI:RegisterSkin("Books", function ()
   bg:SetTexCoord(.1,1,0,1)
   bg:SetTexture("Interface\\Stationery\\StationeryTest1")
 
-  -- assign material backgrounds to the default one
-  -- (hooks: replaced SetTexture/Show/Hide would taint the item text code)
-  Reapply(ItemTextMaterialTopLeft, "SetTexture", function(self, texture)
-    if texture then bg:SetTexture(texture) end
-  end)
+  local dark = DarkPages("books")
+  if dark then
+    -- a dark page with white text instead of the parchment (pfUI-DQB): Blizzard colors the
+    -- text for its material on each page, so it is recolored right after
+    bg:SetColorTexture(0, 0, 0, .5)
+    local function Recolor()
+      -- body text white, headings gold
+      ItemTextPageText:SetTextColor("P", 1, 1, 1)
+      for _, tag in pairs({ "H1", "H2", "H3" }) do ItemTextPageText:SetTextColor(tag, 1, .82, 0) end
+      SetPageText(ItemTextTitleText, true)
+      SetPageText(ItemTextCurrentPage)
+    end
+    ItemTextFrame:HookScript("OnEvent", pfScript("OnEvent", Recolor))
+    ItemTextFrame:HookScript("OnShow", pfScript("OnShow", Recolor))
+  else
+    -- assign material backgrounds to the default one
+    -- (hooks: replaced SetTexture/Show/Hide would taint the item text code)
+    Reapply(ItemTextMaterialTopLeft, "SetTexture", function(self, texture)
+      if texture then bg:SetTexture(texture) end
+    end)
 
-  Reapply(ItemTextMaterialTopLeft, "Hide", function()
-    bg:SetTexture("Interface\\Stationery\\StationeryTest1")
-  end)
+    Reapply(ItemTextMaterialTopLeft, "Hide", function()
+      bg:SetTexture("Interface\\Stationery\\StationeryTest1")
+    end)
+  end
 
   -- disable meterial backgrounds: they stay see-through whatever Blizzard shows
   for _, corner in pairs({ ItemTextMaterialTopLeft, ItemTextMaterialTopRight, ItemTextMaterialBotLeft, ItemTextMaterialBotRight }) do

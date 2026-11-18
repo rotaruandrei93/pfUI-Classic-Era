@@ -627,6 +627,12 @@ function impl:HighlightText() end
 function impl:Insert(t) D(self).text = (D(self).text or "") .. tostring(t) end
 -- message frames
 function impl:AddMessage(t) D(self).lastMessage = t; D(self).messages = (D(self).messages or 0) + 1 end
+-- a scrolling message frame's position: lines scrolled up from the newest
+function impl:ScrollUp() D(self).scroll = (D(self).scroll or 0) + 1 end
+function impl:ScrollDown() D(self).scroll = math.max(0, (D(self).scroll or 0) - 1) end
+function impl:ScrollToBottom() D(self).scroll = 0 end
+function impl:AtBottom() return (D(self).scroll or 0) == 0 end
+function impl:GetScrollOffset() return D(self).scroll or 0 end
 function impl:GetNumMessages() return D(self).messages or 0 end
 function impl:GetFadeDuration() return 3 end
 function impl:GetTimeVisible() return 10 end

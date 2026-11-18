@@ -1782,6 +1782,66 @@ function pfUI.api.Reapply(obj, method, fn)
   end)
 end
 
+-- [ Dark Pages ] (from pfUI-DQB, by jKalfis)
+-- The quest, gossip, quest log and book windows can show their text in pfUI's colors on a dark
+-- page instead of dark text on parchment: white text, gold titles.
+-- 'kind'       [string]        "dialogs" (quest, gossip, quest log) or "books"
+-- returns:     [boolean]       whether that set uses dark pages
+function pfUI.api.DarkPages(kind)
+  return pfUI_config.dqb and pfUI_config.dqb[kind] == "1" or false
+end
+
+-- [ SetPageText ]
+-- Recolors a text of a page for a dark background. Blizzard writes body text black and done
+-- lines (finished objectives) dark grey: black turns white, grey turns light grey, so the two stay
+-- apart; titles turn gold. Safe to call again on the same text.
+-- 'text'       [fontstring]    the text
+-- 'title'      [boolean]       a title (gold)
+function pfUI.api.SetPageText(text, title)
+  if not text or not text.SetTextColor then return end
+  if title then
+    text:SetTextColor(1, .82, 0, 1)
+  else
+    local r, g, b = text:GetTextColor()
+    local grey = r and r > .1 and r < .7 and math.abs(r - g) < .02 and math.abs(r - b) < .02
+    if grey then text:SetTextColor(.6, .6, .6, 1) else text:SetTextColor(1, 1, 1, 1) end
+  end
+  text:SetShadowColor(0, 0, 0, 1)
+  text:SetShadowOffset(1, -1)
+end
+
+-- [ SetPageTexts ]
+-- SetPageText for every text in a frame and the frames inside it. The page titles of the quest,
+-- gossip, quest log and book windows (by name), and texts in a title font, become titles.
+-- 'frame'      [frame]         the page (a scroll child)
+local pageTitles = {
+  "QuestLogQuestTitle", "QuestLogDescriptionTitle", "QuestLogRewardTitleText", "QuestInfoTitleHeader",
+  "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader", "QuestTitleText", "QuestProgressTitleText",
+  "QuestRewardTitleText", "QuestDetailRewardTitleText", "QuestProgressRequiredItemsText", "CurrentQuestsText",
+  "AvailableQuestsText", "ItemTextTitleText",
+}
+local function IsPageTitle(region)
+  local name = region.GetName and region:GetName()
+  if name then
+    for _, title in ipairs(pageTitles) do if name == title then return true end end
+  end
+  if _G.QuestInfoRewardsFrame and region == QuestInfoRewardsFrame.Header then return true end
+  local font = region.GetFontObject and region:GetFontObject()
+  local fname = font and font.GetName and font:GetName()
+  return fname and fname:find("Title") ~= nil or false
+end
+
+function pfUI.api.SetPageTexts(frame, depth)
+  depth = depth or 0
+  if not frame or depth > 8 or not frame.GetRegions then return end
+  for _, region in ipairs({ frame:GetRegions() }) do
+    if region.GetObjectType and region:GetObjectType() == "FontString" then
+      pfUI.api.SetPageText(region, IsPageTitle(region))
+    end
+  end
+  for _, child in ipairs({ frame:GetChildren() }) do pfUI.api.SetPageTexts(child, depth + 1) end
+end
+
 -- [ AddUnitMenuButtons ]
 -- 1.14: adds pfUI's entries to Blizzard's unit menus (right click on a unit frame, a chat name,
 -- a party or raid member) after Blizzard built them, through a hook on UnitPopup_ShowMenu.
