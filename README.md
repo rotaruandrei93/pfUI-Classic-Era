@@ -27,7 +27,7 @@ checklist, with what is still open and what cannot work on 1.14, is in [PORTING_
 Built in since build 47, with their settings in `/pfui`: pfUI-CustomMedia (about 80 fonts, 400 bar textures, 30
 gryphon pictures, button and bag slot backgrounds), pfUI-chatscrollbutton (a jump-to-bottom button in scrolled-up
 chat), pfUI-eliteoverlay (dragons on elite and rare unit frames), pfUI-DQB (white text on dark pages in the quest,
-gossip, quest log and book windows, off by default) and pfUI-addonskinner (pfUI's look for 64 other addons; written
+gossip, quest log, book and letter windows, on by default, in General > Appearance) and pfUI-addonskinner (pfUI's look for 64 other addons; written
 for their 1.12 versions, so some may not fit their 1.14 versions: a failing skin says so in chat and can be switched
 off). Also ten Chinese-capable fonts. Do not install those addons separately any more.
 
@@ -53,12 +53,13 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 49: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
-and Away / Busy in the Friends list setting the AFK / DND flag (build 44), compare tooltips beside a cursor tooltip
-and the rez icon on raid frames (build 45, from upstream), the Looking For Group window without Blizzard art and
-pfUI's macro icon picker (build 46), the built-in extras (fonts, bar textures, gryphons, chat scroll button, elite
-dragons, dark pages, addon skins on the 1.14 versions of those addons; build 47), and a cursor that jumps when
-clicking to turn the camera (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in the game.
+Still open in build 49: the world map's area highlight is drawn too small (needs the game to fix); a drop down
+highlight border and a scroll bar border reported cut off (waiting for close-ups). To be confirmed in game: build
+49's fixes (breath bar text, unlock mode, dark pages, trade / mail / merchant / auction house, barbershop, keybind
+mode, bag search, chat bubbles), the built-in extras (build 47: fonts, bar textures, gryphons, chat scroll button,
+elite dragons, addon skins on the 1.14 versions of those addons), Away / Busy in the Friends list (build 44), and a
+cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under Wayland, not pfUI).
+Looks, real combat and group features are checked in the game.
 
 ## Reporting a problem
 A screenshot of what looks wrong (the window, with the problem marked) is the most useful report: the offline tests
