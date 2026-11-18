@@ -715,6 +715,34 @@ do
   check(mock.blzErrors == before and after == errs, "unlock mode: no errors while it is on (" .. table.concat(new, " | "):sub(1, 300) .. ")")
   check(not G.pfUI.movables.MirrorTimer1 and G.pfUI.movables.pfMirrorTimers, "unlock mode: the breath timers move by pfUI's anchor, not Blizzard's timer frames")
 end
+-- keybind mode: the mode's own frame takes the keys; Escape away from a button leaves the mode,
+-- a modifier alone (1.14: LSHIFT) binds nothing
+do
+  local hb = G.pfUI.hoverbind
+  if hb then
+    step("keybind mode: on", function() hb:Show() end)
+    check(hb:IsShown() and hb:IsKeyboardEnabled() and hb:GetScript("OnKeyDown"), "keybind mode: its frame takes the keyboard")
+    local bound
+    local set = G.SetBinding
+    G.SetBinding = function(...) bound = { ... }; return set(...) end
+    step("keybind mode: shift alone", function() hb:GetScript("OnKeyDown")(hb, "LSHIFT") end)
+    G.SetBinding = set
+    check(hb:IsShown() and not bound, "keybind mode: a modifier alone binds nothing")
+    step("keybind mode: escape", function() hb:GetScript("OnKeyDown")(hb, "ESCAPE") end)
+    check(not hb:IsShown(), "keybind mode: Escape away from a button leaves it")
+    if G.pfUI.gui then G.pfUI.gui:Hide() end
+  end
+end
+-- bag search: pfUI's search box goes through C_Container.SetItemSearch, which on 1.14.2 must reach
+-- the client's own SetItemSearch (it was an empty stand-in: the search did nothing)
+do
+  local got
+  local real = G.SetItemSearch
+  G.SetItemSearch = function(text) got = text end
+  step("bag search: type", function() G.C_Container.SetItemSearch("linen") end)
+  G.SetItemSearch = real
+  check(got == "linen", "bag search: the text reaches the client's item search (" .. tostring(got) .. ")")
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

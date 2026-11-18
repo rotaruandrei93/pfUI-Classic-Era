@@ -3,7 +3,86 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 48 (this build)
+## Build 49 (this build)
+
+### Errors reported in game and fixed
+- **Bars / Unit Frames > Frames / search: `gui_pages.lua:23 ipairs nil`.** `Opts(...)` read `arg`, Lua 5.0's
+  implicit vararg table. WoW's Lua has no such table; desktop Lua 5.1 (the mock) still has it, so no test saw it.
+  `{ ... }` now, and `tools/argcheck.py` (in run_all.sh) finds any function that reads it (the FlightTracker addon
+  skin had one more).
+- **`bubbles.lua:15 text nil`**: a 1.14 chat bubble keeps its text (.String) and art in a frame inside it. Both are
+  searched; Blizzard's rounded bubble and tail are hidden (the bubble showed both styles); pfUI's box follows the
+  inner frame.
+- **`ui-widgets.lua:274 settings boolean`**: pfUI's model rotate/pan kept `panning`, `rotation`, `zoom` on the model
+  frame, where Blizzard's 1.14 model code keeps fields of the same names. The state is pfUI's own table now, and a
+  model with Blizzard's own controls (character, dress-up, inspect) keeps them alone.
+- **Unlock mode: `MirrorTimer.lua:113` every frame**: unlock mode shows every movable frame, and Blizzard's
+  breath/fatigue timers run their update while shown. The timers hang from a pfUI anchor (pfMirrorTimers) that
+  unlock mode moves; Blizzard's frames stay hidden until the game starts a timer.
+
+### Reported in game and fixed
+- Breath bar without text: the text was on the timer frame, under pfUI's own bar (a child frame draws above its
+  parent's texts): it is on the bar now.
+- Font menus changing width while scrolling: one width per list, measured over every entry in the menu font; a
+  preview wider than the menu is cut at its edge. Texture previews also for the default bars (paths without
+  extension).
+- Nampower and UnitXP settings (DLLs of the 1.12 client) show only when the DLL is there.
+- Looking For Group: tabs had two borders (SkinControls styled the skinned tabs again: controls with a pfUI box
+  are left alone now, in every window); bottom buttons 8 px from the edges; the drop downs as wide as the comment
+  box (the frames are resized, Blizzard's UIDropDownMenu_SetWidth is not called from pfUI); the comment text 5 px
+  inside its box (edit boxes in SkinControls).
+- Scroll bar thumb wider than its track (1.14's thumb texture): the width is the track's now.
+- Dark pages (pfUI-DQB): on by default (settings saved by builds 47-48 get them on once), applied each time a
+  window opens (no reload), moved to General > Appearance > Text Windows. They cover the gossip windows (spirit
+  healer, vendors, trainers), quests, the quest log, books and letters.
+- Barbershop brought Blizzard's player and target frames back: it calls PlayerFrame:Show() / TargetFrame:Show().
+  On 1.14 those frames are parked under a hidden parent (nothing replaced); the barbershop window (BarberShopFrame,
+  capital S on 1.14) gets pfUI's look.
+- Inspect: the portrait is hidden (HidePortrait, shared with SkinButtonFrame).
+- 3D portraits sometimes full body: the camera is set again once the model has loaded, and the "?" model's scale
+  and position are reset before a unit is shown.
+- Trade, mail, merchant, auction house: Blizzard's inset frames, money backgrounds, radio buttons, panel button
+  dividers (auction house), filter button art (set again by FilterButton_SetUp: hidden after it), money input
+  boxes (1.14 keeps the coin icon at .texture; found by file name it was the wrong texture) and the inbox
+  parchment. A shared helper finds these by structure (SkinWindowArt); 1.14 reports XML art as file numbers.
+  Letters get the dark page with "Books And Letters".
+- Option windows (System > Graphics, ...): Blizzard's rounded group boxes become pfUI boxes (SkinControls).
+- Clock window: title centred (SkinButtonFrame centres the title of every such window), "Show Stopwatch" sized
+  and styled as the other check boxes.
+- Keybind mode did not bind keys and Escape did not leave it: every button's cover frame took the keyboard, and
+  the game gives a key to one frame only. The mode's own frame takes the keys now (when pressed: on release
+  Escape has already opened the game menu); a modifier alone (1.14: LSHIFT ...) binds nothing.
+- Bag search did nothing: the compat stand-in for C_Container.SetItemSearch was empty; it calls 1.14.2's
+  SetItemSearch now, and the slots refresh at once.
+
+### Answers
+- The green marks in /pfui: settings not at their default (right click: reset).
+- Raid marks without a group, and a click on the ground keeping the target: the game's own behaviour (the second
+  is Interface > Controls > Sticky Targeting), not pfUI.
+
+### Not fixed in this build
+- The world map's area highlight drawn too small and to the top left: Blizzard's map canvas places it; the mock
+  has no map canvas to try it on. Needs the game.
+- Drop down highlight border cut off, scroll bar border clipped: a close-up screenshot is needed.
+
+### Checks in build 49 (offline)
+0 syntax errors; implicit-arg scan clean; unit tests 237/237; mock session 84/84 checks (new: breath text on the
+bar; one menu width while scrolling; LFG tabs, margins, drop downs, comment box; unlock mode; keybind mode; bag
+search; the mock now resolves frame edges from anchors); 0 pfUI errors, 14 documented exceptions and 0
+not-allowed taint (the taint scan now looks through hooksecurefunc wrappers), 0 layout findings in the default
+session, all six profiles and with every option on.
+
+### In-game checklist for build 49
+1. /pfui > Actionbar > Bars, Unit Frames > Frames, and the search: no errors.
+2. Dive: the breath bar shows its text. Unlock mode: no errors, the breath timer box can be moved.
+3. A gossip window (vendor, trainer, spirit healer), a quest, a book, a letter: dark page, white text.
+4. Trade, mail (inbox, send, open a letter), merchant, auction house (3 tabs): no Blizzard art left.
+5. Barbershop: in and out, no Blizzard player/target frames afterwards.
+6. Keybind mode (Hoverbind): hover a button, press a key: bound; Escape away from a button leaves the mode.
+7. Bags: type in the search: other items dim.
+8. Chat bubbles: one pfUI box, no Blizzard bubble around it.
+
+## Build 48
 
 Nothing new upstream (be738b67) or in the five built-in extra addons; no new reports from the game.
 

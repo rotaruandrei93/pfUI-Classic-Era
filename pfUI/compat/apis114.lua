@@ -103,7 +103,11 @@ do
   fill(C, "C_Container", "GetContainerItemCharges", function() return 0 end)
   fill(C, "C_Container", "GetContainerItemEquipmentSetInfo", function() return false end)
   fill(C, "C_Container", "IsContainerItemOpenable", function() return false end)
-  fill(C, "C_Container", "SetItemSearch", function() end)
+  -- 1.14.2 has the search as a global: it filters the items (GetContainerItemInfo's isFiltered)
+  -- and fires INVENTORY_SEARCH_UPDATE
+  fill(C, "C_Container", "SetItemSearch", function(text)
+    if _G.SetItemSearch then _G.SetItemSearch(text or "") end
+  end)
   -- swap two container slots through the cursor
   fill(C, "C_Container", "SwapItems", function(bagA, slotA, bagB, slotB)
     _G.PickupContainerItem(bagA, slotA)

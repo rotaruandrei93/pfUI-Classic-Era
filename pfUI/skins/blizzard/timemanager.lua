@@ -28,8 +28,10 @@ pfUI:RegisterSkin("Time Manager", function ()
         CreateBackdrop(edit, nil, true)
       end
 
+      -- "Show Stopwatch" is a check button: it looks like the other check boxes, at their size
       local stopwatch = _G.TimeManagerStopwatchCheck
-      if stopwatch then SkinButton(stopwatch, nil, nil, nil, stopwatch:GetNormalTexture()) end
+      local sample = _G.TimeManagerMilitaryTimeCheck
+      if stopwatch then SkinCheckbox(stopwatch, sample and sample:GetWidth() or 20) end
     end
 
     local watch = _G.StopwatchFrame

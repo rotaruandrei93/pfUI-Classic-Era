@@ -42,6 +42,14 @@ pfUI:RegisterModule("hoverbind", function ()
     pfUI.hoverbind:Hide()
   end))
 
+  -- The mode's keyboard: a key binds to the button under the cursor, Escape away from a button
+  -- leaves the mode. Handled when pressed, as the game does: on release Escape has already opened
+  -- the game menu.
+  pfUI.hoverbind:SetAllPoints(UIParent)
+  pfUI.hoverbind:SetFrameStrata("DIALOG")
+  pfUI.hoverbind:EnableMouse(false)
+  pfUI.hoverbind:EnableKeyboard(true)
+
   pfUI.hoverbind:SetScript("OnShow", pfScript("OnShow", function()
     if pfUI.bars then
       pfUI.bars:UpdateGrid(1)
@@ -87,7 +95,8 @@ pfUI:RegisterModule("hoverbind", function ()
 
   local function GetHoverbindHandler(map)
     return function()
-      if modifiers[arg1] then return end -- ignore single modifier keyup
+      -- a modifier alone binds nothing (1.12 names it SHIFT, 1.14 LSHIFT / RSHIFT and so on)
+      if modifiers[arg1] or (type(arg1) == "string" and arg1:match("^[LR](%u+)$") and modifiers[arg1:sub(2)]) then return end
 
       local prefix = pfUI.hoverbind:GetPrefix()
 
@@ -133,6 +142,7 @@ pfUI:RegisterModule("hoverbind", function ()
   end
 
   local keyHandler = GetHoverbindHandler()
+  pfUI.hoverbind:SetScript("OnKeyDown", pfScript("OnKeyDown", keyHandler))
   local mouseHandler = GetHoverbindHandler(mousebuttonmap)
   local wheelHandler = GetHoverbindHandler(mousewheelmap)
 
@@ -157,13 +167,13 @@ pfUI:RegisterModule("hoverbind", function ()
   function pfUI.hoverbind:Register(button)
     local frame = CreateFrame("Frame", nil, button)
     frame:SetAllPoints(button)
-    frame:EnableKeyboard(true)
+    -- (keys go to the one keyboard frame of the mode, below: the game gives a key to one frame
+    -- only, not to the one under the cursor)
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetShown(self:IsShown())
     frame.button = button
 
-    frame:SetScript("OnKeyUp", pfScript("OnKeyUp", keyHandler))
     frame:SetScript("OnMouseUp", pfScript("OnMouseUp", mouseHandler))
     frame:SetScript("OnMouseWheel", pfScript("OnMouseWheel", wheelHandler))
     frame:SetScript("OnEnter", pfScript("OnEnter", HoverEnter))

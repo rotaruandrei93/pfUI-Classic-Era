@@ -123,8 +123,11 @@ end
 
 local function IsTexturePath(v)
   if type(v) ~= "string" then return false end
-  local ext = v:lower():match("%.([%w_]+)$")
-  return ext == "tga" or ext == "blp"
+  local lower = v:lower()
+  local ext = lower:match("%.([%w_]+)$")
+  if ext then return ext == "tga" or ext == "blp" end
+  -- a game file without extension (pfUI's own bars, "Interface\\TargetingFrame\\UI-StatusBar")
+  return lower:find("^interface\\") ~= nil
 end
 
 local function IsFontPath(v)

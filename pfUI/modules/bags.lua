@@ -1129,6 +1129,8 @@ pfUI:RegisterModule("bags", function ()
         frame.search.edit:SetScript("OnTextChanged", pfScript("OnTextChanged", function()
           if this:GetText() == SEARCH then return end
           C_Container.SetItemSearch(this:GetText())
+          -- (the slots also refresh at once, not only on INVENTORY_SEARCH_UPDATE)
+          if pfUI.bag.delay then pfUI.bag.delay.UpdateSearch = true end
         end))
 
         frame.search:SetScript("OnLeave", pfScript("OnLeave", function()

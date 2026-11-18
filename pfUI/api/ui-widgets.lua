@@ -491,6 +491,12 @@ function pfUI.api.SkinButtonFrame(frame, alpha)
 
   local close = frame.CloseButton or (name and _G[name .. "CloseButton"])
   if close then SkinCloseButton(close, frame.backdrop or frame, -6, -6) end
+  -- the title: Blizzard's template sets it off to the right, beside the portrait pfUI hides
+  local title = frame.TitleText or (frame.TitleContainer and frame.TitleContainer.TitleText) or (name and _G[name .. "TitleText"])
+  if title and title.ClearAllPoints then
+    title:ClearAllPoints()
+    title:SetPoint("TOP", frame, "TOP", 0, -6)
+  end
   return frame.backdrop
 end
 
