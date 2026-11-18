@@ -93,25 +93,35 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
     end
   end
 
-  -- dark pages (pfUI-DQB): every text of the quest and gossip pages turns white, titles gold,
-  -- right after Blizzard colors them for the parchment (hooks only)
-  if DarkPages("dialogs") then
-    local pages = { "QuestGreetingScrollChildFrame", "QuestDetailScrollChildFrame", "QuestProgressScrollChildFrame",
-      "QuestRewardScrollChildFrame", "GossipGreetingScrollChildFrame", "QuestFrameGreetingPanel",
-      "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel", "GossipFrameGreetingPanel" }
-    local function Recolor()
-      for _, name in pairs(pages) do if G(name) then SetPageTexts(G(name)) end end
-      if G("QuestFrameNpcNameText") then SetPageText(QuestFrameNpcNameText) end
-      if G("GossipFrameNpcNameText") then SetPageText(GossipFrameNpcNameText) end
+  -- dark pages (pfUI-DQB): the page behind the text dark, every text white, titles gold, right
+  -- after Blizzard colors them for the parchment (hooks only). Read each time a window shows, so
+  -- the option needs no reload.
+  local STATIONERY = "Interface\\Stationery\\StationeryTest1"
+  local pageBackgrounds, pageMaterial = {}, {}
+  local function ApplyPage(bg)
+    if DarkPages("dialogs") then
+      bg:SetColorTexture(0, 0, 0, .25)
+    else
+      bg:SetTexture(pageMaterial[bg] or STATIONERY)
     end
-    for _, fn in pairs({ "QuestInfo_Display", "QuestFrameItems_Update", "GossipFrameUpdate",
-      "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow", "QuestFrameProgressPanel_OnShow",
-      "QuestFrameRewardPanel_OnShow" }) do
-      if G(fn) then hooksecurefunc(fn, Recolor) end
-    end
-    for _, name in pairs({ "QuestFrame", "GossipFrame" }) do
-      if G(name) then G(name):HookScript("OnShow", pfScript("OnShow", Recolor)) end
-    end
+  end
+  local pages = { "QuestGreetingScrollChildFrame", "QuestDetailScrollChildFrame", "QuestProgressScrollChildFrame",
+    "QuestRewardScrollChildFrame", "GossipGreetingScrollChildFrame", "QuestFrameGreetingPanel",
+    "QuestFrameDetailPanel", "QuestFrameProgressPanel", "QuestFrameRewardPanel", "GossipFrameGreetingPanel" }
+  local function Recolor()
+    for _, bg in pairs(pageBackgrounds) do ApplyPage(bg) end
+    if not DarkPages("dialogs") then return end
+    for _, name in pairs(pages) do if G(name) then SetPageTexts(G(name)) end end
+    if G("QuestFrameNpcNameText") then SetPageText(QuestFrameNpcNameText) end
+    if G("GossipFrameNpcNameText") then SetPageText(GossipFrameNpcNameText) end
+  end
+  for _, fn in pairs({ "QuestInfo_Display", "QuestFrameItems_Update", "GossipFrameUpdate",
+    "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow", "QuestFrameProgressPanel_OnShow",
+    "QuestFrameRewardPanel_OnShow" }) do
+    if G(fn) then hooksecurefunc(fn, Recolor) end
+  end
+  for _, name in pairs({ "QuestFrame", "GossipFrame" }) do
+    if G(name) then G(name):HookScript("OnShow", pfScript("OnShow", Recolor)) end
   end
 
   for _, f in pairs(frames) do
@@ -156,21 +166,22 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
           local bg = scroll:CreateTexture(nil, "BACKGROUND")
           bg:SetAllPoints()
           bg:SetTexCoord(.1,1,0,1)
-          bg:SetTexture("Interface\\Stationery\\StationeryTest1")
+          pageBackgrounds[#pageBackgrounds + 1] = bg
+          ApplyPage(bg)
 
-          -- material backgrounds are redirected to the one texture behind the text
-          -- (with dark pages, pfUI-DQB, the page stays dark whatever the material)
-          local topleft = not DarkPages("dialogs") and G(pname.."MaterialTopLeft")
-          if DarkPages("dialogs") then bg:SetColorTexture(0, 0, 0, .25) end
-          -- follows Blizzard's material changes through hooks (replaced methods would taint
-          -- the quest code): its file goes to bg, the corners themselves stay invisible
+          -- material backgrounds are redirected to the one texture behind the text (with dark
+          -- pages the page stays dark whatever the material). Hooks on Blizzard's material
+          -- changes (replaced methods would taint the quest code); the corners stay invisible.
+          local topleft = G(pname.."MaterialTopLeft")
           if topleft and topleft.SetTexture then
             Reapply(topleft, "SetTexture", function(self, texture)
-              if texture then bg:SetTexture(texture) end
+              if texture then pageMaterial[bg] = texture end
+              ApplyPage(bg)
               self:SetAlpha(0)
             end)
             Reapply(topleft, "Hide", function()
-              bg:SetTexture("Interface\\Stationery\\StationeryTest1")
+              pageMaterial[bg] = nil
+              ApplyPage(bg)
             end)
           end
 

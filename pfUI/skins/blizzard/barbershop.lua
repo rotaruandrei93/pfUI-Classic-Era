@@ -1,4 +1,38 @@
 pfUI:RegisterSkin("Barbershop", function ()
+  -- 1.14 (and Wrath-style servers): Blizzard_BarbershopUI, loaded on demand, names its frames
+  -- "BarberShop..." (capital S); the 1.12 (Turtle WoW) one is "Barbershop...". Its calls to
+  -- PlayerFrame:Show() / TargetFrame:Show() do nothing visible on 1.14: pfUI parks those frames
+  -- under a hidden parent (player.lua, target.lua), nothing on them is replaced.
+  if pfUI_Compat114 then
+    local function Skin()
+      local frame = _G.BarberShopFrame
+      if not frame or rawget(frame, "backdrop") then return end
+      StripTextures(frame)
+      CreateBackdrop(frame, nil, nil, .75)
+      CreateBackdropShadow(frame)
+      EnableMovable(frame)
+      if _G.BarberShopBannerFrame then StripTextures(BarberShopBannerFrame) end
+      if _G.BarberShopBannerFrameBGTexture then KillTexture(BarberShopBannerFrameBGTexture) end
+      for i = 1, 6 do
+        local selector = _G["BarberShopFrameSelector" .. i]
+        if selector then
+          StripTextures(selector)
+          local prev, next = _G["BarberShopFrameSelector" .. i .. "Prev"], _G["BarberShopFrameSelector" .. i .. "Next"]
+          if prev then StripTextures(prev); SkinArrowButton(prev, "left", 18) end
+          if next then StripTextures(next); SkinArrowButton(next, "right", 18) end
+        end
+      end
+      if _G.BarberShopFrameMoneyFrame then StripTextures(BarberShopFrameMoneyFrame) end
+      for _, name in pairs({ "BarberShopFrameOkayButton", "BarberShopFrameCancelButton", "BarberShopFrameResetButton" }) do
+        if _G[name] then SkinButton(_G[name]) end
+      end
+      SkinControls(frame)
+    end
+    HookAddon("Blizzard_BarbershopUI", Skin)
+    Skin()
+    return
+  end
+
   if not BarbershopFrame then return end
 
   local rawborder, border = GetBorderSize()

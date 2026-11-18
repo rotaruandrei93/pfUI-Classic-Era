@@ -2,8 +2,14 @@ pfUI:RegisterModule("player", function ()
   -- do not go further on disabled UFs
   if C.unitframes.disable == "1" then return end
 
-  PlayerFrame:Hide()
-  PlayerFrame:UnregisterAllEvents()
+  if pfUI_Compat114 then
+    -- parked under a hidden parent (after combat when needed): Blizzard code that shows it again
+    -- (the barbershop on its way out) leaves it invisible
+    HideBlizzard(PlayerFrame)
+  else
+    PlayerFrame:Hide()
+    PlayerFrame:UnregisterAllEvents()
+  end
 
   pfUI.uf.player = pfUI.uf:CreateUnitFrame("Player", nil, C.unitframes.player)
 

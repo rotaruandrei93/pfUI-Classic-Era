@@ -3,8 +3,14 @@ pfUI:RegisterModule("target", function ()
   if C.unitframes.disable == "1" then return end
 
   -- Hide Blizzard target frame and unregister all events to prevent it from popping up again
-  TargetFrame:Hide()
-  TargetFrame:UnregisterAllEvents()
+  if pfUI_Compat114 then
+    -- parked under a hidden parent (after combat when needed): Blizzard code that shows it again
+    -- (the barbershop on its way out) leaves it invisible
+    HideBlizzard(TargetFrame)
+  else
+    TargetFrame:Hide()
+    TargetFrame:UnregisterAllEvents()
+  end
 
   pfUI.uf.target = pfUI.uf:CreateUnitFrame("Target", nil, C.unitframes.target)
   pfUI.uf.target:UpdateFrameSize()

@@ -2878,8 +2878,9 @@ p:Header(T["Button Background"])
 
   gui:AddPage("components.skins", T["Components"], T["Skins"], function(p)
     p:Header(T["Dark Pages"])
-    p:Checkbox(T["Quest, Gossip And Quest Log: White Text On A Dark Page"], C.dqb, "dialogs")
-    p:Checkbox(T["Books And Letters: White Text On A Dark Page"], C.dqb, "books")
+    -- (applied each time a window opens: no reload)
+    p:Checkbox(T["Quest, Gossip And Quest Log: White Text On A Dark Page"], C.dqb, "dialogs", nop)
+    p:Checkbox(T["Books And Letters: White Text On A Dark Page"], C.dqb, "books", nop)
     p:Header(T["Skins"])
     table.sort(pfUI.skins)
     for i,m in pairs(pfUI.skins) do

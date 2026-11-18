@@ -223,9 +223,15 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("loothistory", nil,          "autoshow",         "0")
 
   -- dark pages for the quest, gossip, quest log and book windows (pfUI-DQB)
-  pfUI:UpdateConfig("dqb",        nil,           "dialogs",          "0")
+  -- (on by default since build 49; settings saved by builds 47-48, which had them off by default
+  -- without asking, get them on once)
+  if type(pfUI_config.dqb) == "table" and not pfUI_config.dqb.default49 then
+    pfUI_config.dqb.dialogs, pfUI_config.dqb.books = "1", "1"
+  end
+  pfUI:UpdateConfig("dqb",        nil,           "dialogs",          "1")
+  pfUI:UpdateConfig("dqb",        nil,           "default49",        "1")
   pfUI:UpdateConfig("addonskinner", nil,         "notifications",    "0")
-  pfUI:UpdateConfig("dqb",        nil,           "books",            "0")
+  pfUI:UpdateConfig("dqb",        nil,           "books",            "1")
 
   pfUI:UpdateConfig("unitframes", nil,           "disable",          "0")
   pfUI:UpdateConfig("unitframes", nil,           "eliteoverlay",     "right")

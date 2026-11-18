@@ -12,6 +12,8 @@ pfUI:RegisterModule("bubbles", function ()
   pfUI.bubbles:RegisterEvent("CHAT_MSG_MONSTER_PARTY")
 
   function pfUI.bubbles:ProcessBubble(f)
+    -- (a bubble without a text of its own is left as Blizzard draws it)
+    if not f.text then return end
     f.text:Hide()
     f.text:SetFont(pfUI.font_default, tonumber(C.global.font_size) * UIParent:GetScale(), "OUTLINE")
     local r,g,b,a = f.text:GetTextColor()
@@ -24,18 +26,30 @@ pfUI:RegisterModule("bubbles", function ()
   function pfUI.bubbles:ScanBubbles()
     for _, f in ipairs(C_ChatBubbles.GetAllChatBubbles() or {}) do
         if not f.frame then
-          local textures = {f:GetRegions()}
-          for _, object in pairs(textures) do
-            if object:GetObjectType() == "Texture" then
-              object:SetTexture('')
-            elseif object:GetObjectType() == 'FontString' then
-              f.text = object
+          -- the text and art are on the bubble itself on 1.12; 1.14 keeps them in a frame inside
+          -- it (its .String and a backdrop): both are searched, the art is made invisible
+          local function Scan(frame)
+            for _, object in pairs({ frame:GetRegions() }) do
+              if object:GetObjectType() == "Texture" then
+                object:SetAlpha(0)
+              elseif object:GetObjectType() == 'FontString' then
+                f.text = f.text or object
+              end
             end
+          end
+          Scan(f)
+          for _, child in pairs({ f:GetChildren() }) do
+            Scan(child)
+            if child.String then f.text = child.String; f.inner = child end
+            -- a 1.14 bubble's border is a NineSlice / backdrop of that inner frame
+            if child.NineSlice then child.NineSlice:SetAlpha(0) end
+            if child.SetBackdropColor then child:SetBackdropColor(0, 0, 0, 0); child:SetBackdropBorderColor(0, 0, 0, 0) end
           end
 
           f.frame = CreateFrame("Frame", nil, f)
           f.frame:SetScale(UIParent:GetScale())
-          f.frame:SetAllPoints(f)
+          -- (1.14: the inner frame is the bubble's shape, sized around its text)
+          f.frame:SetAllPoints(f.inner or f)
 
           f.frame.text = f.frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
           f.frame.text:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
@@ -45,8 +59,13 @@ pfUI:RegisterModule("bubbles", function ()
 
           CreateBackdrop(f.frame, nil, nil, alpha)
           CreateBackdropShadow(f.frame)
-          f.frame.backdrop:SetPoint("TOPLEFT", f, "TOPLEFT", -10, -10)
-          f.frame.backdrop:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 10, 10)
+          if f.inner then
+            f.frame.backdrop:SetPoint("TOPLEFT", f.inner, "TOPLEFT", 0, 0)
+            f.frame.backdrop:SetPoint("BOTTOMRIGHT", f.inner, "BOTTOMRIGHT", 0, 0)
+          else
+            f.frame.backdrop:SetPoint("TOPLEFT", f, "TOPLEFT", -10, -10)
+            f.frame.backdrop:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 10, 10)
+          end
 
           pfUI.bubbles:ProcessBubble(f)
 

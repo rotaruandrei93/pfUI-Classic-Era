@@ -259,55 +259,69 @@ do
     BloodElfFemale = { panMaxLeft = -.3, panMaxRight = .2, panMaxTop = 1.2, panMaxBottom = -.3, panValue = 38 },
   }
 
+  -- the state of each frame's controls is pfUI's own (a table here), not fields on the frame: on
+  -- 1.14 Blizzard's model code keeps its own `panning`, `rotation`, `zoom` on the same frames
+  local state = setmetatable({}, { __mode = "k" })
+
   local function OnUpdate()
-    if this.rotating then
+    local s = state[this]
+    if not s then return end
+    if s.rotating then
       local x = GetCursorPosition()
-      this.rotation = this.rotation + (x - this.cursorX) * .025
-      this.cursorX = x
-      this:SetRotation(this.rotation, false)
-    elseif this.panning then
-      local settings = this.panning
+      s.rotation = s.rotation + (x - s.cursorX) * .025
+      s.cursorX = x
+      this:SetRotation(s.rotation, false)
+    elseif s.panning then
+      local settings = s.panning
       local x, y = GetCursorPosition()
       local scale = UIParent:GetEffectiveScale()
       local modelScale = this:GetModelScale()
       -- moves the model with the cursor at any zoom (4.3.4's formula)
-      local ratio = settings.panValue * 2 ^ ((1 + this.zoom) * 2) * scale / modelScale
+      local ratio = settings.panValue * 2 ^ ((1 + s.zoom) * 2) * scale / modelScale
       local bound = scale * modelScale
-      this:SetPosition(this.panX,
-        Clamp(this.panY + (x - this.cursorX) / ratio, settings.panMaxLeft * bound, settings.panMaxRight * bound),
-        Clamp(this.panZ + (y - this.cursorY) / ratio, settings.panMaxBottom * bound, settings.panMaxTop * bound))
+      this:SetPosition(s.panX,
+        Clamp(s.panY + (x - s.cursorX) / ratio, settings.panMaxLeft * bound, settings.panMaxRight * bound),
+        Clamp(s.panZ + (y - s.cursorY) / ratio, settings.panMaxBottom * bound, settings.panMaxTop * bound))
     end
   end
 
   local function OnMouseDown()
-    this.cursorX, this.cursorY = GetCursorPosition()
+    local s = state[this]
+    s.cursorX, s.cursorY = GetCursorPosition()
     if arg1 == "LeftButton" then
-      this.rotating = true
+      s.rotating = true
+      s.rotation = this.GetFacing and this:GetFacing() or s.rotation or 0
     elseif arg1 == "RightButton" then
       local _, race = UnitRace("player")
-      this.panning = PAN_SETTINGS[race .. (UnitSex("player") == 2 and "Male" or "Female")]
-      this.panX, this.panY, this.panZ = this:GetPosition()
+      s.panning = PAN_SETTINGS[race .. (UnitSex("player") == 2 and "Male" or "Female")]
+      s.panX, s.panY, s.panZ = this:GetPosition()
     end
   end
 
   local function OnMouseUp()
-    this.rotating, this.panning = nil, nil
+    local s = state[this]
+    s.rotating, s.panning = nil, nil
   end
 
   local function OnMouseWheel()
-    this.zoom = Clamp(this.zoom + arg1 * ZOOM_STEP, 0, MAX_ZOOM)
-    this:SetPortraitZoom(this.zoom)
+    local s = state[this]
+    s.zoom = Clamp(s.zoom + arg1 * ZOOM_STEP, 0, MAX_ZOOM)
+    this:SetPortraitZoom(s.zoom)
   end
 
   local function OnShow()
-    this.zoom = 0
+    local s = state[this]
+    s.zoom = 0
     this:SetPortraitZoom(0)
     this:SetPosition(0, 0, 0)
   end
 
   function pfUI.api.EnableModelControls(frame)
-    if not frame then return end
-    frame.zoom = 0
+    if not frame or state[frame] then return end
+    -- 1.14: a model with Blizzard's own controls (Model_OnLoad: drag turns, wheel zooms, right
+    -- drag pans) keeps them alone; pfUI's on top would turn it twice and fight over the camera
+    if pfUI_Compat114 and frame:GetScript("OnMouseDown") then return end
+    state[frame] = { zoom = 0, rotation = 0 }
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:HookScript("OnUpdate", pfScript("OnUpdate", OnUpdate))
@@ -753,8 +767,16 @@ function pfUI.api.SkinScrollbar(frame, always)
     thumb:SetTexture(nil)
     frame.thumb = frame.bg:CreateTexture(nil, "ARTWORK")
     frame.thumb:SetColorTexture(.8,.8,.8,.8)
-    frame.thumb:SetPoint("TOPLEFT", thumb, "TOPLEFT", 1, -4)
-    frame.thumb:SetPoint("BOTTOMRIGHT", thumb, "BOTTOMRIGHT", -1, 4)
+    -- top and bottom follow Blizzard's thumb; the width is the track's (1.14's thumb texture
+    -- is wider than the track, so a thumb sized from it stuck out on both sides)
+    frame.thumb:SetPoint("TOP", thumb, "TOP", 0, -4)
+    frame.thumb:SetPoint("BOTTOM", thumb, "BOTTOM", 0, 4)
+    local function FitThumb()
+      local w = frame.bg:GetWidth()
+      if w and w > 4 then frame.thumb:SetWidth(w - 4) end
+    end
+    frame.bg:HookScript("OnSizeChanged", pfScript("OnSizeChanged", FitThumb))
+    FitThumb()
   end
 
   -- always show parent frame
