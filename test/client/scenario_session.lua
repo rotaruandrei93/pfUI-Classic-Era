@@ -632,6 +632,13 @@ do
     check(ran == 1, "addon skins: a skin runs once when its addon loads (" .. ran .. ")")
     check(said:find("pfTestAddonBad", 1, true) and said:find("frame missing", 1, true),
       "addon skins: a failing skin is reported in chat (" .. said .. ")")
+    -- (the test skins leave pfUI's load log: the report lists real skins only)
+    local log = G.pfUI.loadlog
+    if log then
+      for i = #log.order, 1, -1 do
+        if tostring(log.order[i]):find("pfTestAddon", 1, true) then log.status[log.order[i]] = nil; table.remove(log.order, i) end
+      end
+    end
   end
 end
 -- ---------------------------------------------------------------- report
