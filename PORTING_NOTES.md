@@ -14,8 +14,13 @@ Three-way merge, all three files clean (api/unitframes.lua, modules/eqcompare.lu
   everything on a unit frame counts its level from the frame's own. INCOMING_RESURRECT_CHANGED exists on 1.14.2.
 No port change was needed; no new issues reported in game since build 44.
 
+After the release (test and notes only, the addon is unchanged): the last row marked open in the checklist, the
+macro icon picker, is checked in the mock session now. New opens pfUI's picker instead of Blizzard's popup, the
+picker has icons, closing the macro window closes it, and its layout is checked (0 findings). The mock's icon
+functions now fill the list they are given, as the client does.
+
 ### Checks in build 45 (offline)
-0 syntax errors; unit tests 237/237; mock session 44/44 checks; 0 pfUI errors, 0 not-allowed taint and 0 layout
+0 syntax errors; unit tests 237/237; mock session 47/47 checks (44 at release); 0 pfUI errors, 0 not-allowed taint and 0 layout
 findings in the default session, all six profiles and with every option on.
 
 ### In-game checklist for build 45
@@ -548,7 +553,7 @@ works = loads and runs in the mock session without errors, nothing known missing
 | Time Manager, Communities | new skins (34); Communities rows and drop downs (37) |
 | Mailbox | 1.14 names and 12 / 16 attachment slots; lenient mode removed (38) |
 | Talents | 1.14 window name PlayerTalentFrame (37) |
-| Not yet skinned on 1.14: new macro icon picker | open |
+| Macro icon picker | works (45): pfUI's own picker (pfMacroIconPicker) takes over from Blizzard's popup on New / Change; icon lists from GetMacroIcons & co. (all four exist on 1.14.2, which also leaves out the spell icons first, as Blizzard's own picker does) |
 
 ### Still open (after build 39)
 Nothing known. Not checked offline (needs the game): looks, real combat, group features.

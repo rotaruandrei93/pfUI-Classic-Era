@@ -352,9 +352,12 @@ G.GetNumSpellTabs = function() return 0 end
 G.GetSpellTabInfo = function() return nil end
 G.GetNumMacros = function() return 0, 0 end
 G.GetMacroInfo = function() return nil end
-G.GetMacroIcons = function(t) return t end
-G.GetMacroItemIcons = function(t) return t end
-G.GetLooseMacroIcons = function(t) return t end
+-- the client appends icon names (or file ids) to the table it is given
+local function appendIcons(list) return function(t) for _, v in ipairs(list) do t[#t + 1] = v end; return t end end
+G.GetMacroIcons = appendIcons({ "Spell_Holy_Heal", "Ability_Warrior_Charge", 135940 })
+G.GetMacroItemIcons = appendIcons({ "INV_Sword_04", "INV_Misc_Bag_08" })
+G.GetLooseMacroIcons = appendIcons({ "INV_Misc_QuestionMark" })
+G.GetLooseMacroItemIcons = appendIcons({})
 G.GetLooseMacroItemIcons = function(t) return t end
 G.GetNumSkillLines = function() return 0 end
 G.GetNumQuestLogEntries = function() return 0, 0 end

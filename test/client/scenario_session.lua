@@ -398,6 +398,28 @@ do
   check(p1 == "TOP" and r1 == G.MacroFrameTextBackground and p2 == "BOTTOMLEFT" and r2 == G.MacroFrameTextBackground,
     "macro: label above and count below the text box")
 end
+-- macro window: New opens pfUI's icon picker in place of Blizzard's popup, with icons in its grid
+do
+  local mf, popup, picker = G.MacroFrame, G.MacroPopupFrame, G.pfMacroIconPicker
+  if mf and popup and picker then
+    step("open the macro icon picker", function()
+      mf:Show()
+      -- (in the game Blizzard's panel manager places the window; the picker sits beside it)
+      if mf:GetNumPoints() == 0 then mf:SetPoint("TOPLEFT", G.UIParent, "TOPLEFT", 16, -116) end
+      popup.mode = "new"
+      popup:Show()
+    end)
+    check(picker:IsShown() and not popup:IsShown(), "macro: New shows pfUI's icon picker, not Blizzard's popup")
+    local provider = G.CreateAndInitFromMixin(G.IconDataProviderMixin, G.IconDataProviderExtraType.Spellbook)
+    local icons = provider:GetNumIcons()
+    check(icons > 0, "macro: the icon picker has icons to show (" .. tostring(icons) .. ")")
+    mock.safecall("layout pfMacroIconPicker", layout.CheckWindow, picker, "pfMacroIconPicker")
+    step("close the macro window", function() mf:Hide() end)
+    check(not picker:IsShown(), "macro: closing the macro window closes the picker")
+  else
+    check(false, "macro: icon picker exists (" .. tostring(picker) .. ")")
+  end
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
