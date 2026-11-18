@@ -3,7 +3,28 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 47 (this build)
+## Build 48 (this build)
+
+Nothing new upstream (be738b67) or in the five built-in extra addons; no new reports from the game.
+
+### Fixed before it could show
+- **Font previews in menus could never have shown on 1.14**: build 47 drew each font choice in its font and fell
+  back to the menu font when SetFont reported failure. Whether SetFont returns anything on 1.14.2 is not
+  documented; if it returns nothing, every row fell back. The row now asks the text for its font after SetFont, and
+  falls back only when no font loaded.
+
+### Checks in build 48 (offline)
+0 syntax errors; unit tests 237/237; mock session 70/70 checks (new: a font menu writes a CustomMedia font in its
+font, does not load a large Chinese-capable one, and a texture choice shows its preview strip); 0 pfUI errors, 14
+documented exceptions and 0 not-allowed taint, 0 layout findings in the default session, all six profiles and with
+every option on.
+
+### In-game checklist for build 48
+1. /pfui, any font menu: the CustomMedia fonts are written in their own style (the Chinese-capable ones in the
+   menu font).
+2. Build 47's checklist, if not done yet.
+
+## Build 47
 
 ### Five pfUI extra addons built in, and fonts
 Asked for: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB and pfUI-eliteoverlay inside

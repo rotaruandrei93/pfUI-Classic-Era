@@ -249,7 +249,10 @@ function render()
         -- a font choice is written in its font (only the rows on screen load theirs; the large
         -- Chinese-capable fonts in fonts\extra stay in the menu font: each is 4-18 MB)
         if IsFontPath(e.data) and not e.data:lower():find("\\extra\\") then
-          if not row.text:SetFont(e.data, size, "OUTLINE") then row.text:SetFont(face, size, "OUTLINE") end
+          -- (whether SetFont returns a result on 1.14.2 is not documented: the text is asked
+          -- for its font instead, and a font that did not load falls back to the menu font)
+          row.text:SetFont(e.data, size, "OUTLINE")
+          if not row.text:GetFont() then row.text:SetFont(face, size, "OUTLINE") end
         end
       end
       local w = row.text:GetStringWidth() + 28

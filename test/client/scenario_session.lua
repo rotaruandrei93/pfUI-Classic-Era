@@ -641,6 +641,29 @@ do
     end
   end
 end
+-- a font menu writes each shown choice in its font (the large Chinese-capable fonts in the menu font),
+-- texture choices get a preview strip
+do
+  local dd = G.pfUI_Compat114.BuildDropdown(nil, G.UIParent)
+  local cm = "Interface\\AddOns\\pfUI\\fonts\\custommedia\\Lato-Bold.ttf"
+  local cn = "Interface\\AddOns\\pfUI\\fonts\\extra\\ContinuumCN.ttf"
+  local bar = "Interface\\AddOns\\pfUI\\img\\custommedia\\statusbars\\Glass.tga"
+  dd:SetupMenu(function(_, root)
+    for _, v in ipairs({ cm, cn, bar }) do root:CreateRadio(v, function() return false end, function() end, v) end
+  end)
+  step("font menu: open", function() dd:OpenMenu() end)
+  local popup = G.pfCompatMenu
+  local found = {}
+  for _, row in ipairs(popup and rawget(popup, "rows") or {}) do
+    if row:IsShown() and row.entry then
+      found[row.entry.data] = { font = (row.text:GetFont()), swatch = row.swatch:IsShown() and row.swatch:GetTexture() }
+    end
+  end
+  check(found[cm] and found[cm].font == cm, "font menu: a font choice is written in its font (" .. tostring(found[cm] and found[cm].font) .. ")")
+  check(found[cn] and found[cn].font ~= cn, "font menu: a large Chinese-capable font is not loaded for the menu")
+  check(found[bar] and found[bar].swatch == bar, "texture menu: a bar texture choice shows its preview strip")
+  step("font menu: close", function() dd:CloseMenu() end)
+end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
