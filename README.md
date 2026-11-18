@@ -56,8 +56,9 @@ Not possible on 1.14 (and what replaces it):
 Still open in build 47: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
 and Away / Busy in the Friends list setting the AFK / DND flag (build 44), compare tooltips beside a cursor tooltip
 and the rez icon on raid frames (build 45, from upstream), the Looking For Group window without Blizzard art and
-pfUI's macro icon picker (build 46), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely
-Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in the game.
+pfUI's macro icon picker (build 46), the built-in extras (fonts, bar textures, gryphons, chat scroll button, elite
+dragons, dark pages, addon skins on the 1.14 versions of those addons; build 47), and a cursor that jumps when
+clicking to turn the camera (seen on Linux; likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in the game.
 
 ## Reporting a problem
 A screenshot of what looks wrong (the window, with the problem marked) is the most useful report: the offline tests
