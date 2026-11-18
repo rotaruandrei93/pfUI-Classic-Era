@@ -4,11 +4,11 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **46**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **47**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_46.zip`, the newest build, from the `releases/` folder of this repository (older builds
-   are kept there too).
+1. Download `pfUI-1.14-port_47.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+   build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
 4. If your game build is newer than the TOC lists, tick "Load out of date AddOns" on the character screen.
@@ -23,6 +23,13 @@ the 1.14 way: action bars, unit frames and the totem bar use secure buttons, so 
 the game's option windows, Key Bindings, the AddOn list, Looking For Group) get pfUI's look too, and the windows
 Blizzard rebuilt for 1.14 (mailbox, merchant, trade) are fitted to their new shape. The full module and skin
 checklist, with what is still open and what cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
+
+Built in since build 47, with their settings in `/pfui`: pfUI-CustomMedia (about 80 fonts, 400 bar textures, 30
+gryphon pictures, button and bag slot backgrounds), pfUI-chatscrollbutton (a jump-to-bottom button in scrolled-up
+chat), pfUI-eliteoverlay (dragons on elite and rare unit frames), pfUI-DQB (white text on dark pages in the quest,
+gossip, quest log and book windows, off by default) and pfUI-addonskinner (pfUI's look for 64 other addons; written
+for their 1.12 versions, so some may not fit their 1.14 versions: a failing skin says so in chat and can be switched
+off). Also ten Chinese-capable fonts. Do not install those addons separately any more.
 
 The port follows upstream pfUI: its new features come in with each merge (the latest brought the redesigned config
 window with live previews of unit frames, raid grids and nameplates, and cast bars on party and raid frames).
@@ -46,7 +53,7 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 46: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
+Still open in build 47: nothing known in pfUI. To be confirmed in game: the breath bar counting down while diving
 and Away / Busy in the Friends list setting the AFK / DND flag (build 44), compare tooltips beside a cursor tooltip
 and the rez icon on raid frames (build 45, from upstream), the Looking For Group window without Blizzard art and
 pfUI's macro icon picker (build 46), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely
@@ -58,6 +65,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **47**: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB and pfUI-eliteoverlay built in;
+  ten Chinese-capable fonts; long menus open at their selection with previews.
 - **46**: Looking For Group window without Blizzard art (Comment box, activity pictures, list headers);
   edit boxes in panels pfUI styles get pfUI boxes.
 - **45**: upstream pfUI's latest 2 commits merged (compare tooltips beside a cursor tooltip pick the side
@@ -101,7 +110,8 @@ of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 | `PORTING_NOTES.md` | every change, the module/skin checklist, the in-game checklist |
 | `test/` | offline tests: unit tests and a mock 1.14.2 client |
 | `tools/` | the 1.14.2 API checker and the helpers that generate the mock client |
-| `releases/` | the packaged builds |
+| `pfUI/addonskins/` | the skins for other addons (from pfUI-addonskinner) |
+| `releases/` | the newest packaged build |
 
 ## Offline checks
 `test/run_all.sh` (needs `lua5.1`, `python3`, `git`) checks the syntax of every file, runs the unit tests, checks
@@ -113,3 +123,17 @@ checked in the game.
 
 ## Credits
 pfUI by Shagu, modified by me0wg4ming and brues. This port keeps pfUI's license (see `pfUI/LICENSE`).
+
+Built in from pfUI's extra addons:
+- [pfUI-CustomMedia](https://github.com/mr-rosh/pfUI-CustomMedia) by Mr_Rosh (MIT): fonts, bar textures, gryphons,
+  backgrounds and the menu ideas.
+- [pfUI-chatscrollbutton](https://github.com/vakos1/pfUI-chatscrollbutton) by Vakos (MIT).
+- [pfUI-eliteoverlay](https://github.com/shagu/pfUI-eliteoverlay) by Shagu; dragon artwork by
+  [GaMu-ChAn](https://www.deviantart.com/gamu-chan/art/WOW-Elite-frame-143568653).
+- [pfUI-DQB](https://github.com/jKalfis/pfUI-DQB) by jKalfis (public domain).
+- [pfUI-addonskinner](https://github.com/vakos1/pfUI-addonskinner) by dein0s, RoadBlock and jrc13245, in Roby_Brok's
+  OctoWoW fork.
+
+pfUI-eliteoverlay and pfUI-addonskinner come without a license file; they are included with credit to their
+authors. The fonts keep their own licenses (most of CustomMedia's are open fonts; Microsoft YaHei, ZhunYuan, FZ
+BeiWei KaiShu, Verdana and ITC Quorum are commercial fonts) and are included as provided.

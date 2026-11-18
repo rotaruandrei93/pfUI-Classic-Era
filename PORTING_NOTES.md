@@ -1,9 +1,74 @@
 # pfUI -> Classic Era (1.14) port
 
-Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Target: the unmodified 1.14.2 client
+Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 46 (this build)
+## Build 47 (this build)
+
+### Five pfUI extra addons built in, and fonts
+Asked for: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB and pfUI-eliteoverlay inside
+pfUI, and the uploaded fonts. Each is rebuilt on the port's rules (no Blizzard function, handler or field replaced; hooks
+only), not copied as it was: the originals replace Blizzard methods in several places.
+- **Fonts**: the ten uploaded fonts in `fonts/extra` (all Chinese-capable versions; listed under their real names:
+  "ARIALN" is Microsoft YaHei, "FRIZQT__" is ZhunYuan, SKURRI and MORPHEUS are two FZ BeiWei KaiShu files) and
+  CustomMedia's 80 in `fonts/custommedia`, in every font menu. pfUI's own small fonts stay the defaults: the
+  Chinese-capable ones are 4-18 MB each and load only when picked.
+- **CustomMedia** (Mr_Rosh, MIT): its 404 bar textures in every bar texture menu; its 30 gryphon pictures; its
+  "No Anchor" fix (a gryphon without an anchor sits on the screen instead of failing) and movable gryphons
+  (pfGryphonLeft / pfGryphonRight in unlock mode); its button and bag slot backgrounds (Action Bar > General and
+  Bags & Bank, "none" by default). Its menu changes are built into the port's own menu (compat/menu114.lua): a long
+  list opens at the selected entry, a marker shows the scroll position, texture choices show a preview strip and
+  font choices are written in their font (only the rows on screen load theirs; the Chinese-capable fonts are not
+  previewed, see above). Not taken: "static bars" (it changes pfUI's old custom bar, which this pfUI no longer
+  has; the game's status bars already crop their texture as they fill) and its replaced dropdown methods.
+- **chatscrollbutton** (Vakos, MIT): a jump-to-bottom button in a scrolled-up chat window, glowing and pulsing for
+  new lines (not for the combat log). New lines are seen through hooksecurefunc on AddMessage, not a replaced
+  AddMessage. Chat > Tabs, on by default.
+- **eliteoverlay** (Shagu; artwork by GaMu-ChAn): dragon art on the unit frames of elite (gold), rare elite (white),
+  world boss (red) and rare (silver) units. Unit Frames > General, right side by default.
+- **DQB** (jKalfis, public domain): "dark pages" for the quest, gossip and quest log windows, and for books and
+  letters: a dark page instead of parchment, white text, gold titles, finished objectives light grey. Components >
+  Skins, both off by default (as in DQB). Built into pfUI's own skins with hooks after Blizzard colors the text;
+  DQB replaced methods of Blizzard's textures, which taints the quest code. Its quest log layout parts are already
+  what pfUI's quest log skin does.
+- **addonskinner** (dein0s, RoadBlock, jrc13245; Roby_Brok's OctoWoW fork): 64 skins for other addons in
+  `addonskins/`, each run when its addon loads, each with a switch in Thirdparty > Addon Skins. Left out: its
+  TimeManager skin (a 1.12 backport of Blizzard's clock; pfUI skins the real one on 1.14) and its two templates.
+  **Why each skin runs in a protected call**: the skins were written for the 1.12 versions of those addons; an
+  addon of the same name on 1.14 can be built differently, and one failing skin must not stop the others. The error
+  is printed in chat with the skin's name and where to switch it off, and kept in the load log (/pfcompat log). No
+  skin replaces anything on a Blizzard frame (checked by a scan of the skin files). Which of them work on the 1.14
+  versions of those addons can only be seen in the game.
+
+### Delivery
+The addon is now about 150 MB (fonts 118 MB, bar textures 20 MB); the zip about 75 MB. The repository keeps only the
+newest zip in `releases/` (older ones removed, as agreed); every build is still sent in the conversation.
+
+### Also fixed
+- The offline taint scan looks through hooksecurefunc's wrappers: a hook on a function pfUI had put in place hid
+  pfUI's function from the scan (seen with the chat button's hook on pfUI's AddMessage).
+
+### Checks in build 47 (offline)
+0 syntax errors; unit tests 237/237; mock session 67/67 checks (new: every font and bar texture in the menus has its
+file; gryphons with no anchor and movable; button backgrounds on and off; a long menu opens at its selection; the
+chat button shows when scrolled up, marks a new line and returns to the bottom; elite dragons for an elite and none
+for a normal unit; dark pages in the quest log and books, done lines kept apart; an addon skin runs once when its
+addon loads and a failing one is reported in chat); 0 pfUI errors, 14 documented exceptions and 0 not-allowed
+taint, 0 layout findings in the default session, all six profiles and with every option on (69/69 there).
+
+### In-game checklist for build 47
+1. /pfui > Fonts menus: the new fonts are listed, each written in its font; pick "Continuum CN (Chinese)" or another
+   Chinese one for chat: Chinese text shows.
+2. A unit frame bar texture menu: about 400 textures, each with a preview strip; the menu opens at the current one.
+3. Action Bar > Gryphons: pick a CustomMedia picture (e.g. Murloc); the Unlock button in /pfui: the gryphons can be moved.
+4. Action Bar > General > Button Background, Bags & Bank > Slot Background: pick "Lion": it shows behind the icons.
+5. Scroll a chat window up: a small button appears in its corner; a new line makes it glow; a click jumps down.
+6. Target an elite (a dungeon mob): gold dragons on the target frame.
+7. Components > Skins > Dark Pages on, /reload: quest, gossip and quest log text white on dark; books too.
+8. If you use any of the addons in Thirdparty > Addon Skins: its windows get pfUI's look; a chat line names any skin
+   that fails (switch it off there).
+
+## Build 46
 
 ### Reported in game and fixed
 - **Looking For Group window still showed Blizzard art.** Listed in the mock: every texture shown on both tabs that
