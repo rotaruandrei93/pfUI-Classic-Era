@@ -1,9 +1,30 @@
 # pfUI -> Classic Era (1.14) port
 
-Reference: upstream github.com/brues-code/pfUI at **5978aa08** (17 Nov 2026; build 43 merged 05194ea8..5978aa08). Target: the unmodified 1.14.2 client
+Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 44 (this build)
+## Build 45 (this build)
+
+### Upstream merged (5978aa08 -> be738b67, 2 commits)
+Three-way merge, all three files clean (api/unitframes.lua, modules/eqcompare.lua, modules/raid.lua):
+- **Compare tooltips pick the right side for a tooltip that follows the cursor.** Such a tooltip has no position
+  until the next frame, so the side is worked out from the cursor. The calls it uses (GetAnchorType, GetNumPoints,
+  GetCursorPosition, GetEffectiveScale) all exist on 1.14.2 (checked against the method list of the 1.14.2 source).
+- **The resurrection icon shows on raid frames, under the name.** Raid frames no longer force frame level 5, and
+  everything on a unit frame counts its level from the frame's own. INCOMING_RESURRECT_CHANGED exists on 1.14.2.
+No port change was needed; no new issues reported in game since build 44.
+
+### Checks in build 45 (offline)
+0 syntax errors; unit tests 237/237; mock session 44/44 checks; 0 pfUI errors, 0 not-allowed taint and 0 layout
+findings in the default session, all six profiles and with every option on.
+
+### In-game checklist for build 45
+1. Hover an item in your bags with the tooltip set to follow the cursor (and shift for compare): the compare
+   tooltips open on the side with room, not off screen.
+2. In a raid, a dead member being resurrected shows the rez icon on their raid frame, with the name readable on top.
+3. From build 44, still to confirm: the breath bar counts down while diving; Away / Busy in the Friends list.
+
+## Build 44
 
 ### Reported in game and fixed
 - **Breath bar empty while diving** (it only filled when surfacing): since build 39 pfUI's bar was its own, run
