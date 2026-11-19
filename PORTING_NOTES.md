@@ -29,7 +29,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 - Radio: its "Press Ctrl+C to copy the URL" window gets pfUI's box when it opens.
 
 ### Checks in build 64 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 220 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 136 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 64
 1. Outfitter: click an outfit's name: it goes on and its slots are ticked on the character; click again: it comes off.
