@@ -407,10 +407,14 @@ pfUI:RegisterModule("outfitter", function ()
   -- (the stats panel shares the place: it steps aside while the outfits are open)
   panel:SetScript("OnShow", pfScript("OnShow", function()
     PlacePanel()
+    -- (the window manager leaves room for the panel, or the next window opens under it)
+    local _, border = GetBorderSize()
+    ReserveWindowSpace(CharacterFrame, "outfits", panel:GetWidth() + border * 2 + 4)
     if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(0) end
     Refresh()
   end))
   panel:SetScript("OnHide", pfScript("OnHide", function()
+    ReserveWindowSpace(CharacterFrame, "outfits", nil)
     if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(1) end
     editing = nil
     if Refresh then Refresh() end

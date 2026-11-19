@@ -1724,6 +1724,35 @@ function pfUI.api.AfterCombat(key, fn)
   end
 end
 
+-- [ ReserveWindowSpace ]
+-- A pfUI panel beside a game window (the stats or outfits panel right of the character window):
+-- the game's window manager places the next window (spellbook, talents, ...) right of the first one
+-- by that window's width alone, so it opened under pfUI's panel. The window is given that much more
+-- width through Blizzard's own SetUIPanelAttribute while the panel shows, and the open windows are
+-- placed again (UpdateUIPanelPositions); out of combat (the window manager also moves secure frames).
+-- 'window'     [frame]       a game window of UIPanelWindows
+-- 'key'        [string]      who reserves (each panel has its own; the widest counts)
+-- 'width'      [number]      the space it needs right of the window, or nil when it hides
+local reservedSpace = {}
+function pfUI.api.ReserveWindowSpace(window, key, width)
+  local name = window and window:GetName()
+  local layout = name and UIPanelWindows and UIPanelWindows[name]
+  if not layout or not SetUIPanelAttribute then return end
+  local r = reservedSpace[name]
+  if not r then
+    -- (the window's own width as the game knows it, read once)
+    r = { base = layout.width or window:GetWidth(), keys = {} }
+    reservedSpace[name] = r
+  end
+  r.keys[key] = width and width > 0 and width or nil
+  local extra = 0
+  for _, w in pairs(r.keys) do extra = math.max(extra, w) end
+  pfUI.api.AfterCombat("ReserveWindowSpace:" .. name, function()
+    SetUIPanelAttribute(window, "width", r.base + extra)
+    if window:IsShown() and UpdateUIPanelPositions then UpdateUIPanelPositions(window) end
+  end)
+end
+
 -- [ IsTurtleServer ]
 -- Whether the server runs Turtle WoW's content (its raids, procs, enchants and formulas): Turtle
 -- WoW's own realms, and servers built on it for the 1.14 client (RavenCraft, CapyCraft / Capybara

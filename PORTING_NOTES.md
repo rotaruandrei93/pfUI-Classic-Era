@@ -3,7 +3,33 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 58 (this build)
+## Build 59 (this build)
+
+### A second window no longer opens under the stats or outfits panel
+The game's window manager places a second window (spellbook, talents, quest log, ...) right of the character window
+by the width it knows for it (353). pfUI's stats panel (build 52) and outfits panel (build 56) sit there, so the
+second window opened under them. While one of them shows, the character window is given that much more width with
+Blizzard's own SetUIPanelAttribute(CharacterFrame, "width", ...) and the open windows are placed again
+(UpdateUIPanelPositions); on the other tabs it has the game's width again. One helper,
+`pfUI.api.ReserveWindowSpace(window, key, width)` (each panel reserves its own, the widest counts; out of combat).
+Found with the mock's window manager working since build 58 (it cannot place windows itself, its screen has no size:
+the width it uses is tested).
+
+### Open (need the game)
+- Inspect: the text of /pfcompat inspect after a failed inspect.
+- Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
+  trash mob.
+- Spell hit in the stats panel against the gear's spell hit (GetSpellHitModifier has no documentation and no use in
+  Blizzard's own code for 1.14 to compare with).
+
+### Checks in build 59 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 59
+1. Open the character window, then the spellbook (or talents): the spellbook opens right of the stats panel.
+2. Character window > Outfits, then the spellbook: right of the outfits panel.
+
+## Build 58
 
 ### Inspect: the steps are recorded
 Reported since build 50: for some players (a night elf woman) the inspect window does not open with pfUI loaded,

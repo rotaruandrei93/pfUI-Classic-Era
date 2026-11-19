@@ -673,7 +673,13 @@ pfUI:RegisterModule("charpanel", function ()
 
   -- updates: on show, and (at most once a frame) when stats, items, auras or talents change
   local pending
-  panel:SetScript("OnShow", pfScript("OnShow", function() PlacePanel(); Update() end))
+  -- (the window manager leaves room for the panel, or the next window opens under it)
+  local function Reserve(on)
+    local width = on and (panel:GetWidth() + border * 2 + 4) or nil
+    ReserveWindowSpace(CharacterFrame, "stats", width)
+  end
+  panel:SetScript("OnShow", pfScript("OnShow", function() PlacePanel(); Update(); Reserve(true) end))
+  panel:SetScript("OnHide", pfScript("OnHide", function() Reserve(false) end))
   panel:SetScript("OnUpdate", pfScript("OnUpdate", function()
     if pending then pending = nil; Update() end
   end))

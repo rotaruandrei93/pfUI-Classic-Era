@@ -1371,6 +1371,27 @@ do
   for k, v in pairs(saved) do G[k] = v end
 end
 
+-- ---------------------------------------------------------------- two windows side by side (the game's window manager)
+-- the game places a second window (spellbook, talents, ...) right of the character window by the width
+-- the window manager knows for it: with pfUI's stats panel beside the window that width covers the
+-- panel, and it is the game's own again on the other tabs (the mock cannot place windows itself: its
+-- screen has no size, so the width the window manager uses is checked)
+do
+  local cp = G.pfUI.charpanel
+  if cp and cp.panel and G.GetUIPanelWidth then
+    G.HideUIPanel(G.CharacterFrame)
+    step("windows: open the character window", function() G.ShowUIPanel(G.CharacterFrame); G.PaperDollFrame:Show() end)
+    local width = G.GetUIPanelWidth(G.CharacterFrame)
+    local need = cp.panel:GetRight() - G.CharacterFrame:GetLeft()
+    check(cp.panel:IsVisible() and width >= need - 1,
+      ("windows: the window manager leaves room for the stats panel (%s for %s)"):format(tostring(width), tostring(need)))
+    step("windows: another tab", function() G.PaperDollFrame:Hide() end)
+    check(G.GetUIPanelWidth(G.CharacterFrame) == G.UIPanelWindows.CharacterFrame.width,
+      "windows: without the panel the window has the game's own width again (" .. tostring(G.GetUIPanelWidth(G.CharacterFrame)) .. ")")
+    G.HideUIPanel(G.CharacterFrame)
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
