@@ -14,6 +14,17 @@ pfUI:RegisterSkin("Time Manager", function ()
         end
       end
 
+      -- the time: centred under the title (Blizzard centres it on the globe at the top left, which
+      -- pfUI hides); the "Show Stopwatch" row a little lower, clear of it
+      if _G.TimeManagerFrameTicker then
+        TimeManagerFrameTicker:ClearAllPoints()
+        TimeManagerFrameTicker:SetPoint("TOP", frame, "TOP", 0, -24)
+      end
+      if _G.TimeManagerStopwatchFrame then
+        TimeManagerStopwatchFrame:ClearAllPoints()
+        TimeManagerStopwatchFrame:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 10, -22)
+      end
+
       for _, name in ipairs({ "TimeManagerAlarmHourDropDown", "TimeManagerAlarmMinuteDropDown", "TimeManagerAlarmAMPMDropDown" }) do
         if _G[name] then
           SkinDropDown(_G[name], nil, nil, nil, true)

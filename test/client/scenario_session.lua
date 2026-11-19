@@ -1385,12 +1385,77 @@ do
     step("windows: open the character window", function() G.ShowUIPanel(G.CharacterFrame); G.PaperDollFrame:Show() end)
     local width = G.GetUIPanelWidth(G.CharacterFrame)
     local need = cp.panel:GetRight() - G.CharacterFrame:GetLeft()
+    -- the panel is part of the window: inside its border, which reaches the panel's right edge, at the
+    -- window's height
+    local bd = G.CharacterFrame.backdrop
+    check(math.abs(bd:GetRight() - cp.panel:GetRight()) < 1 and math.abs(bd:GetTop() - cp.panel:GetTop()) < 1
+      and math.abs(bd:GetBottom() - cp.panel:GetBottom()) < 1,
+      ("windows: the stats panel is inside the character window's border (%.0f / %.0f)"):format(bd:GetRight(), cp.panel:GetRight()))
     check(cp.panel:IsVisible() and width >= need - 1,
       ("windows: the window manager leaves room for the stats panel (%s for %s)"):format(tostring(width), tostring(need)))
     step("windows: another tab", function() G.PaperDollFrame:Hide() end)
     check(G.GetUIPanelWidth(G.CharacterFrame) == G.UIPanelWindows.CharacterFrame.width,
       "windows: without the panel the window has the game's own width again (" .. tostring(G.GetUIPanelWidth(G.CharacterFrame)) .. ")")
+    check(math.abs(bd:GetRight() - (G.CharacterFrame:GetRight() - 30)) < 1, "windows: and its border its own size")
     G.HideUIPanel(G.CharacterFrame)
+  end
+end
+
+-- ---------------------------------------------------------------- build 60 reports
+do
+  -- the Friends list's Available / Away / Busy menu is hidden (it does nothing on these servers)
+  if G.FriendsFrameStatusDropDown then
+    step("friends: open", function() G.FriendsFrame:Show() end)
+    check(not G.FriendsFrameStatusDropDown:IsVisible(), "friends: the status menu is hidden")
+    step("friends: close", function() G.FriendsFrame:Hide() end)
+  end
+  -- the who list's drop down: no box of its own inside the column header's box
+  local who = G.WhoFrameDropDown
+  if who and rawget(who, "backdrop") then
+    check(who.backdrop:GetAlpha() == 0, "who: the drop down has no box of its own in the header")
+  end
+  -- the clock: the time centred under the title
+  local ticker = G.TimeManagerFrameTicker
+  if ticker then
+    local p, rel = ticker:GetPoint(1)
+    check(p == "TOP" and rel == G.TimeManagerFrame, "clock: the time is centred under the title")
+  end
+  -- keybind mode: the hovered button lights up
+  local hb = G.pfUI.hoverbind
+  if hb then
+    step("keybind: on", function() hb:Show() end)
+    local cover = hb.frames and hb.frames[1]
+    if cover and cover.hl then
+      step("keybind: hover", function() cover:GetScript("OnEnter")(cover) end)
+      local lit = cover.hl:IsShown()
+      step("keybind: leave", function() cover:GetScript("OnLeave")(cover) end)
+      check(lit and not cover.hl:IsShown(), "keybind: the hovered button lights up, and goes dark after")
+    end
+    step("keybind: off", function() hb:Hide() end)
+    if G.pfUI.gui then G.pfUI.gui:Hide() end
+  end
+end
+
+-- the who list (a row list) glides with the wheel too
+do
+  local sf, bar = G.WhoListScrollFrame, G.WhoListScrollFrameScrollBar
+  if sf and bar then
+    step("who: open", function() G.FriendsFrame:Show(); if G.WhoFrame then G.WhoFrame:Show() end end)
+    -- (Blizzard's wheel step is half the bar's height: the mock's anchors give this bar none)
+    if (bar:GetHeight() or 0) < 10 then bar:SetHeight(200) end
+    bar:SetMinMaxValues(0, 300)
+    bar:SetValue(0)
+    mock.Tick(1)
+    mock.safecall("who wheel", mock.RunScript, sf, "OnMouseWheel", -1)
+    local at = bar:GetValue()
+    mock.Tick(1, .016)
+    local early = bar:GetValue()
+    mock.Tick(30, .016)
+    local landed = bar:GetValue()
+    check(sf:IsVisible() and at == 0 and early > 0 and early < landed,
+      ("who: the list glides with the wheel (%s, %s, %s)"):format(tostring(at), tostring(early), tostring(landed)))
+    bar:SetValue(0)
+    step("who: close", function() G.FriendsFrame:Hide() end)
   end
 end
 

@@ -390,31 +390,25 @@ pfUI:RegisterModule("outfitter", function ()
   -- [[ the panel ]] ------------------------------------------------------------------------------
   local panel = CreateFrame("Frame", "pfOutfitterPanel", PaperDollFrame)
   panel:SetWidth(200)
-  CreateBackdrop(panel, nil, nil, .85)
-  CreateBackdropShadow(panel)
+  -- (part of the character window, inside its border, as the stats panel; a line parts it)
+  panel.line = panel:CreateTexture(nil, "ARTWORK")
+  panel.line:SetWidth(1)
+  panel.line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -4)
+  panel.line:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 4)
+  panel.line:SetColorTexture(GetStringColor(C.appearance.border.color))
   panel:Hide()
   of.panel = panel
   local selected, editing
 
-  local function PlacePanel()
-    local anchor = CharacterFrame.backdrop or CharacterFrame
-    local _, border = GetBorderSize()
-    panel:ClearAllPoints()
-    panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", border * 2 + 2, 0)
-    panel:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", border * 2 + 2, 0)
-  end
-
   -- (the stats panel shares the place: it steps aside while the outfits are open)
   panel:SetScript("OnShow", pfScript("OnShow", function()
-    PlacePanel()
-    -- (the window manager leaves room for the panel, or the next window opens under it)
-    local _, border = GetBorderSize()
-    ReserveWindowSpace(CharacterFrame, "outfits", panel:GetWidth() + border * 2 + 4)
+    -- (inside the character window's border, which grows round it; room left by the window manager)
+    ExtendWindow(CharacterFrame, "outfits", panel, true)
     if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(0) end
     Refresh()
   end))
   panel:SetScript("OnHide", pfScript("OnHide", function()
-    ReserveWindowSpace(CharacterFrame, "outfits", nil)
+    ExtendWindow(CharacterFrame, "outfits", panel, false)
     if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(1) end
     editing = nil
     if Refresh then Refresh() end

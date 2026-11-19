@@ -339,13 +339,15 @@ pfUI:RegisterModule("charpanel", function ()
   end
   local function GlanceReduction(skill)
     -- (Better Character Stats gives the damage a glancing blow keeps; shown here as the damage lost)
+    -- (kept between 0 and 100: below level 60 the weapon skill is far from the formulas' range, and
+    -- Turtle WoW's gave -619% at level 1)
     if IsTurtleServer() then
-      return math.max(0, 100 - (65 + (skill - 300) * 2))
+      return math.max(0, math.min(100, 100 - (65 + (skill - 300) * 2)))
     end
     local diff = 315 - skill
     local low = math.max(math.min(1.3 - 0.05 * diff, 0.91), 0.01)
     local high = math.max(math.min(1.2 - 0.03 * diff, 0.99), 0.2)
-    return 100 - 100 * ((high - low) / 2 + low)
+    return math.max(0, math.min(100, 100 - 100 * ((high - low) / 2 + low)))
   end
   local function BossDodge(skill) return math.max(5 + (315 - skill) * 0.1, 0) end
   local function CritCap(skill, dual)
@@ -514,17 +516,15 @@ pfUI:RegisterModule("charpanel", function ()
   local rawborder, border = GetBorderSize()
   local panel = CreateFrame("Frame", "pfCharacterStatsPanel", PaperDollFrame)
   panel:SetWidth(tonumber(C.charpanel.stats_width) or 180)
-  CreateBackdrop(panel, nil, nil, .85)
-  CreateBackdropShadow(panel)
+  -- (no border of its own: it is part of the character window, inside the window's border; a line
+  -- in the border colour parts it from the character)
+  panel.line = panel:CreateTexture(nil, "ARTWORK")
+  panel.line:SetWidth(1)
+  panel.line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -4)
+  panel.line:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 4)
+  panel.line:SetColorTexture(GetStringColor(C.appearance.border.color))
   charpanel.panel = panel
 
-  local function PlacePanel()
-    local anchor = CharacterFrame.backdrop or CharacterFrame
-    panel:ClearAllPoints()
-    panel:SetPoint("TOPLEFT", anchor, "TOPRIGHT", border * 2 + 2, 0)
-    panel:SetPoint("BOTTOMLEFT", anchor, "BOTTOMRIGHT", border * 2 + 2, 0)
-  end
-  PlacePanel()
 
   -- resistances: five icons with their values across the top
   -- (the game's order and icons: arcane, fire, nature, frost, shadow; the crops of pfUI's character
@@ -632,7 +632,8 @@ pfUI:RegisterModule("charpanel", function ()
         CreateBackdrop(card, nil, true, .5)
         card.title = card:CreateFontString(nil, "OVERLAY")
         card.title:SetFont(pfUI.font_default, size + 1, "OUTLINE")
-        card.title:SetPoint("TOPLEFT", card, "TOPLEFT", 4, -4)
+        card.title:SetPoint("TOP", card, "TOP", 0, -4)
+        card.title:SetJustifyH("CENTER")
         card.title:SetTextColor(1, .82, 0)
         cards[ci] = card
       end
@@ -673,13 +674,10 @@ pfUI:RegisterModule("charpanel", function ()
 
   -- updates: on show, and (at most once a frame) when stats, items, auras or talents change
   local pending
-  -- (the window manager leaves room for the panel, or the next window opens under it)
-  local function Reserve(on)
-    local width = on and (panel:GetWidth() + border * 2 + 4) or nil
-    ReserveWindowSpace(CharacterFrame, "stats", width)
-  end
-  panel:SetScript("OnShow", pfScript("OnShow", function() PlacePanel(); Update(); Reserve(true) end))
-  panel:SetScript("OnHide", pfScript("OnHide", function() Reserve(false) end))
+  -- (part of the character window while it shows: inside its border, which grows round it; the
+  -- window manager leaves room for it, or the next window would open under it)
+  panel:SetScript("OnShow", pfScript("OnShow", function() ExtendWindow(CharacterFrame, "stats", panel, true); Update() end))
+  panel:SetScript("OnHide", pfScript("OnHide", function() ExtendWindow(CharacterFrame, "stats", panel, false) end))
   panel:SetScript("OnUpdate", pfScript("OnUpdate", function()
     if pending then pending = nil; Update() end
   end))

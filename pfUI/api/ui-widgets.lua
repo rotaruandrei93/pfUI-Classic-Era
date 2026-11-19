@@ -835,8 +835,11 @@ end
 -- unchanged; right after it (a hook) the bar is put back where it was and moved to the new spot
 -- over a few frames. Wheel turns made while it moves add up. Dragging the thumb or Blizzard
 -- setting the position itself stops the glide.
--- Free scrolling frames only (UIPanelScrollFrameTemplate): the row lists (FauxScrollFrame: Who, Friends, quest log) can only show whole rows, and a
--- protected frame is left alone.
+-- Row lists too (FauxScrollFrame: Who, Friends, guild, quest log, ...): they can only show whole
+-- rows, so they step through the rows one by one over the glide instead of jumping several at once
+-- (asked for in game: the Who list was jumpy). Their own handler then sets the list's row offset
+-- from pfUI's glide: those lists are not secure (nothing they do is protected), so the offset that
+-- carries pfUI's taint is harmless there. A protected frame is left alone.
 -- 'scroll'  the ScrollFrame
 -- 'bar'     its scroll bar (the Slider)
 local smooth
@@ -844,11 +847,6 @@ function pfUI.api.SmoothScroll(scroll, bar)
   if not pfUI_Compat114 or not scroll or not bar then return end
   if not scroll.GetObjectType or scroll:GetObjectType() ~= "ScrollFrame" then return end
   if scroll.IsProtected and scroll:IsProtected() then return end
-  -- (a row list is FauxScrollFrameTemplate: a placeholder child "ScrollChildFrame", and its
-  -- handler writes the list's row offset, which pfUI's code must not do; the handler itself can't
-  -- be compared, GetScript gives a wrapper once anything hooked it)
-  local name = scroll:GetName()
-  if scroll.ScrollChildFrame or (name and _G[name .. "ScrollChildFrame"]) then return end
 
   if not smooth then
     smooth = { states = setmetatable({}, { __mode = "k" }), active = {} }

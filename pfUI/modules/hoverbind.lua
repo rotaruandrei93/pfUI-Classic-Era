@@ -134,8 +134,10 @@ pfUI:RegisterModule("hoverbind", function ()
               DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc" .. key .. "|r " .. T["was unbound from"] .. " " .. BindingName(previous))
             end
 
+            -- (pfUI's own action bars take their keys as override bindings, put on again right
+            -- after this binding changes: "overridden by CLICK pfActionBar..." was not true)
             local active = GetBindingAction(key, true)
-            if active ~= binding then
+            if active ~= binding and not (active or ""):find("^CLICK pf") then
               DEFAULT_CHAT_FRAME:AddMessage("|cff33ffcc" .. key .. "|r " .. T["is currently overridden by"] .. " " .. BindingName(active))
             end
           end
@@ -156,12 +158,14 @@ pfUI:RegisterModule("hoverbind", function ()
   -- as the hoverbind frame swallows the mouse events of the button.
   local function HoverEnter(self)
     pfUI.hoverbind.hovered = self
+    if self.hl then self.hl:Show() end
     local script = self.button:GetScript("OnEnter")
     if script then script(self.button) end
   end
 
   local function HoverLeave(self)
     if pfUI.hoverbind.hovered == self then pfUI.hoverbind.hovered = nil end
+    if self.hl then self.hl:Hide() end
     local script = self.button:GetScript("OnLeave")
     if script then script(self.button) end
   end
@@ -181,6 +185,19 @@ pfUI:RegisterModule("hoverbind", function ()
     frame:EnableMouseWheel(true)
     frame:SetShown(self:IsShown())
     frame.button = button
+    -- the button the cursor is on: a fill and border in the highlight colour (the button's own
+    -- highlight does not show under the cover)
+    local r, g, b = GetHighlightColor()
+    frame.hl = CreateFrame("Frame", nil, frame)
+    frame.hl:SetAllPoints(frame)
+    CreateBackdrop(frame.hl, nil, true, 0)
+    -- (an inset backdrop is drawn on the frame itself: no .backdrop child)
+    local edge = rawget(frame.hl, "backdrop") or frame.hl
+    if edge.SetBackdropBorderColor then edge:SetBackdropBorderColor(r, g, b, 1) end
+    frame.hl.fill = frame.hl:CreateTexture(nil, "OVERLAY")
+    frame.hl.fill:SetAllPoints(frame)
+    frame.hl.fill:SetColorTexture(r, g, b, .25)
+    frame.hl:Hide()
 
     frame:SetScript("OnMouseUp", pfScript("OnMouseUp", mouseHandler))
     frame:SetScript("OnMouseWheel", pfScript("OnMouseWheel", wheelHandler))

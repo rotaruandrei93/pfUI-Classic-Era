@@ -152,11 +152,12 @@ pfUI:RegisterSkin("Friends", function ()
     end)
   end
 
-  -- Available / Away / Busy: Blizzard's menu sets the Battle.net status only, which does nothing
-  -- without a Battle.net connection (private servers). Setting the AFK / DND flag from it instead
-  -- (builds 39-50) did not work reliably in the game, so without Battle.net the menu is hidden
-  -- (parked under a hidden parent; nothing on it is replaced). /afk and /dnd still work.
-  if pfUI_Compat114 and _G.FriendsFrameStatusDropDown and not (BNConnected and BNConnected()) then
+  -- Available / Away / Busy: Blizzard's menu sets the Battle.net status only, which does nothing on
+  -- a private server. Setting the AFK / DND flag from it instead (builds 39-50) did not work reliably
+  -- in the game, so on 1.14 the menu is hidden (parked under a hidden parent; nothing on it is
+  -- replaced). /afk and /dnd still work. (Build 51 kept it with a Battle.net connection: the 1.14
+  -- client reports one on these servers too, and the menu stayed.)
+  if pfUI_Compat114 and _G.FriendsFrameStatusDropDown then
     HideBlizzard(FriendsFrameStatusDropDown, true)
   end
 
@@ -185,5 +186,13 @@ pfUI:RegisterSkin("Friends", function ()
   for _, name in ipairs({ "FriendsFrameStatusDropDown", "WhoFrameDropDown", "GuildFrameSortDropDown" }) do
     local d = exists(name)
     if d then try(SkinDropDown, d) end
+  end
+  -- the who list's drop down (Zone / Guild / Race) sits inside its column header, which has its own
+  -- box: the header's box stays, the drop down's own box and arrow box go (a box in a box)
+  local whoDrop = _G.WhoFrameDropDown
+  if whoDrop and whoDrop.backdrop then
+    whoDrop.backdrop:SetAlpha(0)
+    local arrow = whoDrop.Button or _G.WhoFrameDropDownButton
+    if arrow and arrow.backdrop then arrow.backdrop:SetAlpha(0) end
   end
 end)

@@ -1753,6 +1753,55 @@ function pfUI.api.ReserveWindowSpace(window, key, width)
   end)
 end
 
+-- [ ExtendWindow ]
+-- A pfUI panel becomes part of a game window: it is placed right of the window's content, inside
+-- the window's pfUI border, which grows round it (one border for both; the close button, anchored to
+-- the border's top right, moves with it), at the window's height; the window manager leaves room for
+-- it (ReserveWindowSpace). Several panels can share the place (the widest one shapes the border);
+-- when none shows the border is the window's own again. Only pfUI's own border frame is moved.
+-- 'window'     [frame]       a window pfUI skinned (window.backdrop)
+-- 'key'        [string]      the panel's name
+-- 'panel'      [frame]       the panel (placed here)
+-- 'shown'      [bool]        the panel shows (true) or hides (false)
+local extendedWindows = {}
+function pfUI.api.ExtendWindow(window, key, panel, shown)
+  local border = window and rawget(window, "backdrop")
+  if not border then return end
+  local e = extendedWindows[window]
+  if not e then
+    -- (the border's own points, as the window's skin set them)
+    e = { points = {}, panels = {} }
+    for i = 1, border:GetNumPoints() do e.points[i] = { border:GetPoint(i) } end
+    extendedWindows[window] = e
+  end
+  -- the panel's place: right of where the border ended, from its top to its bottom
+  -- (the skins set the border by its TOPLEFT and BOTTOMRIGHT corners on the window)
+  local right, top, bottom, rel
+  for _, p in ipairs(e.points) do
+    if p[1] == "TOPLEFT" then top = p[5] end
+    if p[1] == "BOTTOMRIGHT" then right, bottom, rel = p[4], p[5], p[2] end
+  end
+  if right and top and bottom and rel then
+    panel:ClearAllPoints()
+    panel:SetPoint("TOPLEFT", rel, "TOPRIGHT", right, top)
+    panel:SetPoint("BOTTOMLEFT", rel, "BOTTOMRIGHT", right, bottom)
+  end
+  e.panels[key] = shown and panel or nil
+  local widest
+  for _, p in pairs(e.panels) do
+    if not widest or p:GetWidth() > widest:GetWidth() then widest = p end
+  end
+  border:ClearAllPoints()
+  for _, p in ipairs(e.points) do
+    if widest and p[1]:find("RIGHT") then
+      border:SetPoint(p[1], widest, p[1], 0, 0)
+    else
+      border:SetPoint(p[1], p[2], p[3], p[4], p[5])
+    end
+  end
+  pfUI.api.ReserveWindowSpace(window, key, shown and panel:GetWidth() or nil)
+end
+
 -- [ IsTurtleServer ]
 -- Whether the server runs Turtle WoW's content (its raids, procs, enchants and formulas): Turtle
 -- WoW's own realms, and servers built on it for the 1.14 client (RavenCraft, CapyCraft / Capybara
