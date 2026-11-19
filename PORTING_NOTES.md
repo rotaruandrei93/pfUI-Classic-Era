@@ -12,7 +12,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   to be checked in the game. If the area data is missing, the outline is hidden as in build 64.
 
 ### Checks in build 65 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 220 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 136 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 65
 1. World map: hover Kalimdor: its outline on Kalimdor, the size of Kalimdor; hover Eastern Kingdoms: as before.
