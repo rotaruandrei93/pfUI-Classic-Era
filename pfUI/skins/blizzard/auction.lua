@@ -100,28 +100,27 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       SkinArrowButton(BrowsePrevPageButton, "left", 18)
       SkinArrowButton(BrowseNextPageButton, "right", 18)
       -- 1.14: the page arrows sit on the last row of the list (anchored to BrowseButton8), under the
-      -- rows: on the bid line instead, left of "Bid", with the result count between them
+      -- rows. Build 62 put them on the bid line, where they ran over your money: they go to the title
+      -- line's left end now, the result count between them ("Items 1 - 50 (692 total)")
       -- (their "Prev" / "Next" words go: the arrows say it)
-      if pfUI_Compat114 and BrowseBidText then
+      if pfUI_Compat114 then
         for _, b in ipairs({ BrowsePrevPageButton, BrowseNextPageButton }) do
           for _, r in ipairs({ b:GetRegions() }) do
             if r.GetObjectType and r:GetObjectType() == "FontString" then r:SetAlpha(0) end
           end
           b:SetFrameLevel(BrowseBidButton:GetFrameLevel() + 2)
         end
-        BrowseNextPageButton:ClearAllPoints()
-        BrowseNextPageButton:SetPoint("RIGHT", BrowseBidText, "LEFT", -16, 0)
+        local box = AuctionFrame.backdrop or AuctionFrame
+        -- (the title line's empty left part: the filter list can grow down to the money)
         if BrowseSearchCountText then
+          BrowsePrevPageButton:ClearAllPoints()
+          BrowsePrevPageButton:SetPoint("TOPLEFT", box, "TOPLEFT", 10, -6)
           BrowseSearchCountText:ClearAllPoints()
-          BrowseSearchCountText:SetPoint("RIGHT", BrowseNextPageButton, "LEFT", -6, 0)
-          BrowsePrevPageButton:ClearAllPoints()
-          BrowsePrevPageButton:SetPoint("RIGHT", BrowseSearchCountText, "LEFT", -6, 0)
-        else
-          BrowsePrevPageButton:ClearAllPoints()
-          BrowsePrevPageButton:SetPoint("RIGHT", BrowseNextPageButton, "LEFT", -6, 0)
+          BrowseSearchCountText:SetPoint("LEFT", BrowsePrevPageButton, "RIGHT", 6, 0)
+          BrowseNextPageButton:ClearAllPoints()
+          BrowseNextPageButton:SetPoint("LEFT", BrowseSearchCountText, "RIGHT", 6, 0)
         end
       end
-
       SkinCheckbox(IsUsableCheckButton, 22)
       SkinCheckbox(ShowOnPlayerCheckButton)
 

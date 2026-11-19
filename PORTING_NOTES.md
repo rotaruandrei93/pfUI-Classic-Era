@@ -12,6 +12,21 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 - Outfitter's window: its border now meets the character window's border at the same top and bottom (build 63 lined
   up the windows, but pfUI draws a window's border a few pixels outside it, so Outfitter's stood out above and below).
   Tested: the two borders' tops and bottoms match.
+- Colour settings: the game's colour picker calls pfUI's "save" whenever its colour is set, also later while closed, by
+  anyone (another addon, the game). pfUI's save was left behind and wrote that colour into the colour setting last
+  opened: your action bars' background colour turned black (the eagle was there, tinted black). A colour is saved
+  only now when Okay is pressed, once. Opening the picker also saved the colour with the slider's old opacity
+  (your 0.5 became 1): no longer. Tested both. Your bar background colour stays black until set again (right-click
+  the Color line: Reset to Default).
+- Auction house: the page arrows (and the result count between them) on the title line's left end; under the
+  filters they ran into the filter list, on the bid line into your money.
+- Stats panel: its scroll bar always shows (the bar's template hid it when it found nothing to scroll; in the game it
+  stayed hidden with the cards past the bottom).
+- Keybind mode: a lighter highlight (fill, 1 px border, soft glow).
+- World map: 0.65 by default (the smallest the top row fits; 0.7 was too big; a map still at 0.7 goes down once).
+  Kalimdor's outline on the world map is the game's own (your screenshot without pfUI): on the world map the outline
+  is hidden now, the zone outlines on a continent's map (right, as your video shows) stay.
+- Radio: its "Press Ctrl+C to copy the URL" window gets pfUI's box when it opens.
 
 ### Checks in build 64 (offline)
 CHECKS_LINE
@@ -19,7 +34,9 @@ CHECKS_LINE
 ### In-game checklist for build 64
 1. Outfitter: click an outfit's name: it goes on and its slots are ticked on the character; click again: it comes off.
    Its window's border level with the character window's, top and bottom.
-2. Build 63's checklist below.
+2. Reset the bar background colour (right-click Color: Reset to Default), then edit a colour and press Okay / Cancel.
+3. Auction house page arrows; stats panel scroll bar; keybind highlight; map size and outline; radio's copy window.
+4. Build 63's checklist below.
 
 ## Build 63
 

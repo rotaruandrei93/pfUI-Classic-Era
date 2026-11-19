@@ -380,9 +380,25 @@ function ColorRowMixin:Refresh()
   self.color.prev:SetColorTexture(ParseColor(self:GetValue()))
 end
 
+-- The picker calls its func whenever its colour is set, also later, hidden, by anyone else (another
+-- addon, the game): a func left behind wrote that colour into the setting last opened (reported:
+-- the action bars' background colour turned black). A picker session ends the frame after the
+-- picker closes (Okay hides it, then calls func, in one go); only then and only once may it write.
+local pickerSession, pickerHooked = 0, false
+local function EndPickerSession()
+  local session = pickerSession
+  RunNextFrame(function() if pickerSession == session then pickerSession = pickerSession + 1 end end)
+end
+
 function ColorRowMixin:OpenColorPicker()
   local row, setting = self, self.setting
   local cr, cg, cb, ca = ParseColor(self:GetValue())
+  if not pickerHooked then
+    pickerHooked = true
+    ColorPickerFrame:HookScript("OnHide", pfScript("OnHide", EndPickerSession))
+  end
+  pickerSession = pickerSession + 1
+  local session, written, seen = pickerSession, false, false
 
   -- the swatch follows the picker while the row shows this setting
   local function Preview(r, g, b, a)
@@ -399,7 +415,11 @@ function ColorRowMixin:OpenColorPicker()
 
     -- the Okay button hides the picker, then calls this (Blizzard's scripts call it, so there is no
     -- `this` to go by on 1.14: the picker itself says whether it is still open)
-    if not ColorPickerFrame:IsShown() then
+    -- (only after the picker has been on screen: the colour set while it opens, before it shows,
+    -- wrote the setting with the slider's old opacity)
+    if ColorPickerFrame:IsShown() then seen = true end
+    if not ColorPickerFrame:IsShown() and seen and pickerSession == session and not written then
+      written = true
       Write(setting, r .. "," .. g .. "," .. b .. "," .. a)
     end
   end

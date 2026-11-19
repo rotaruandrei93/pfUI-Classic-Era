@@ -98,7 +98,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
-- **64**: a click on an outfit's name wears it and selects it (as its tick); the settings window as before.
+- **64**: Outfitter: a click on an outfit's name wears it and selects it, its border level with the character window; colour settings no longer turn black by themselves; auction house page arrows; stats panel scroll bar; lighter keybind highlight; smaller map, world outline hidden; radio copy window.
 - **63**: Outfitter switches items one at a time (items stayed greyed), its window level and simpler; lists scroll to their ends, cyan settings bars, Share error; keybind highlight; trinket spacing; clock, shop, help windows; map size limits and outline setting.
 - **62**: your build 61 reports: Outfitter as on 1.12 (window, menus, key bindings, bank, Optimize for, options, minimap button), Proc Alerts / Auto Marker back in the settings, friends list error and buttons, keybind highlight, gold click closes bags, auction house spacing and page arrows, scroll bars to both ends, stats panel scroll bar, world map row and coordinates, trinket queue window and bar background, radio drop down.
 - **61**: your build 60 report: outfits laid out as Outfitter on 1.12, keybind mode highlight, stats / outfits inside the character window, wider scroll bars without Blizzard's art, trinket bar look, smaller world map, model zoom, auction search row, Friends / Who / clock fixes.

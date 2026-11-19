@@ -43,6 +43,30 @@ pfUI:RegisterSkin("Everlook Broadcasting", function ()
     if discord then
       StripTextures(discord)
       SkinButton(discord)
+      -- its "Press Ctrl+C to copy the URL" window is the radio's own, made on the first click:
+      -- found right after the click (a shown window holding an edit box with the address)
+      local skinned = setmetatable({}, { __mode = "k" })
+      local function SkinCopyWindow()
+        for _, f in ipairs({ UIParent:GetChildren() }) do
+          if f:IsShown() and not skinned[f] and f ~= dd then
+            for _, child in ipairs({ f:GetChildren() }) do
+              local text = child.GetObjectType and child:GetObjectType() == "EditBox" and child:GetText()
+              if text and text:find("http", 1, true) then
+                skinned[f] = true
+                StripTextures(f)
+                if f.SetBackdrop and f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
+                if type(rawget(f, "NineSlice")) == "table" then f.NineSlice:SetAlpha(0) end
+                if type(rawget(f, "Border")) == "table" and f.Border.SetAlpha then f.Border:SetAlpha(0) end
+                CreateBackdrop(f, nil, nil, .9)
+                CreateBackdropShadow(f)
+                SkinControls(f)
+                break
+              end
+            end
+          end
+        end
+      end
+      discord:HookScript("OnClick", pfScript("OnClick", function() RunNextFrame(SkinCopyWindow) end))
     end
     -- the rest of the panel's controls
     SkinControls(dd)

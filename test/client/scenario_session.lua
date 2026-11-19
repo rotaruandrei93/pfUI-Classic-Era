@@ -43,6 +43,32 @@ end
 for _, id in ipairs({ "combat.automarker", "combat.procdoc", "character.outfitter", "character.charpanel" }) do
   check(pages[id], "config: the page " .. id .. " is in the settings")
 end
+-- a colour setting: written once, with Okay; the picker's colour set later by someone else while
+-- it is hidden writes nothing (reported: the action bars' background colour turned black)
+do
+  local ok, row = pcall(G.CreateFrame, "Frame", nil, G.UIParent, "pfUIConfigColorRowTemplate")
+  local cp = G.ColorPickerFrame
+  if ok and row and row.Init and cp and G.OpacitySliderFrame then
+    local t = { c = "1,1,1,.5" }
+    step("config: a colour row", function() row:Init({ type = "color", table = t, key = "c", label = "Test" }) end)
+    step("config: open the picker, pick, Okay", function()
+      row:OpenColorPicker()
+      cp:Show()
+      cp:SetColorRGB(1, 0, 0)
+      cp:Hide()
+      cp.func()
+    end)
+    local picked = t.c
+    step("config: later, the picker's colour set while hidden", function()
+      mock.Tick(2)
+      cp:SetColorRGB(0, 0, 0)
+      if cp.func then cp.func() end
+    end)
+    check(picked and picked:find("^1,0,0") and t.c == picked,
+      ("config: a colour is written with Okay only, not by a later hidden change (%s, then %s)"):format(tostring(picked), tostring(t.c)))
+    row:Hide()
+  end
+end
 step("close /pfui", function() G.pfUI.gui:Hide() end)
 
 -- ---------------------------------------------------------------- Blizzard windows
@@ -1603,6 +1629,7 @@ do
   local sc = cp and cp.scroll
   if sc and sc.ScrollBar then
     check(sc.ScrollBar:GetFrameLevel() > sc.Content:GetFrameLevel(), "stats panel: the scroll bar is drawn over the cards")
+    check(sc.ScrollBar:IsShown(), "stats panel: the scroll bar is always shown")
   end
 end
 
@@ -1784,8 +1811,9 @@ do
     check(f:GetAttribute("UIPanelLayout-xoffset") == 8, "auction: the window manager leaves room from the screen's left edge")
     local _, rel = G.BrowseNextPageButton:GetPoint(1)
     local _, rel2 = G.BrowsePrevPageButton:GetPoint(1)
-    check(rel == G.BrowseBidText and (rel2 == G.BrowseSearchCountText or rel2 == G.BrowseNextPageButton),
-      "auction: the page arrows sit on the bid line, left of Bid")
+    local money = G.AuctionFrameMoneyFrame
+    check(rel == G.BrowseSearchCountText and rel2 == (rawget(f, "backdrop") or f),
+      "auction: the page arrows and the result count on the title line's left end, clear of the money")
   end
 end
 

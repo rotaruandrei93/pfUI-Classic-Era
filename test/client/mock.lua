@@ -527,6 +527,17 @@ function impl:SetAtlas(a) D(self).atlas = a; D(self).texture = nil end
 function impl:GetAtlas() return D(self).atlas end
 function impl:SetVertexColor(r, g, b, a) D(self).vc = { r, g, b, a } end
 function impl:GetVertexColor() local c = D(self).vc or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] or 1 end
+-- a colour picker keeps its colour and reports a new one to its OnColorSelect, as the game does
+function impl:SetColorRGB(r, g, b)
+  local d = D(self)
+  d.rgb = { tonumber(r) or 0, tonumber(g) or 0, tonumber(b) or 0 }
+  mock.RunScript(self, "OnColorSelect", d.rgb[1], d.rgb[2], d.rgb[3])
+end
+function impl:GetColorRGB()
+  local c = D(self).rgb or { 1, 1, 1 }
+  return c[1], c[2], c[3]
+end
+
 -- (kept as the game does: left, right, top, bottom, read back as the eight corner values)
 function impl:SetTexCoord(l, r, t, b, ...)
   if select("#", ...) > 0 then return end

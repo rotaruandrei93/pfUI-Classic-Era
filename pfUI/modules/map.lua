@@ -47,8 +47,15 @@ pfUI:RegisterModule("map", function ()
     end
   end
 
-  C.position["WorldMapFrame"] = C.position["WorldMapFrame"] or { alpha = 1.0, scale = 0.7 }
+  C.position["WorldMapFrame"] = C.position["WorldMapFrame"] or { alpha = 1.0, scale = pfUI_Compat114 and 0.65 or 0.7 }
   C.position["WorldMapFrame"].parent = nil
+  -- 1.14: 0.65 by default, the smallest the top row fits (0.7 was reported too big); a map still at
+  -- the old default goes down once
+  if pfUI_Compat114 and not C.position["WorldMapFrame"].size065 then
+    if C.position["WorldMapFrame"].scale == 0.7 or C.position["WorldMapFrame"].scale == 0.6 then C.position["WorldMapFrame"].scale = 0.65 end
+    C.position["WorldMapFrame"].size06 = nil
+    C.position["WorldMapFrame"].size065 = true
+  end
   local alpha = C.position["WorldMapFrame"].alpha
   local scale = C.position["WorldMapFrame"].scale
 
@@ -63,8 +70,8 @@ pfUI:RegisterModule("map", function ()
   local baseW, baseH = WorldMapFrame:GetSize()
   local artW, artH = baseW - 22, baseH - 100
   -- the smallest map that holds the top row (Switch to current zone, Continent, Zone, Zoom Out,
-  -- about 620 px) and the largest the screen holds
-  local function MinScale() return math.min(1, (620 - 22) / artW) end
+  -- about 670 px) and the largest the screen holds
+  local function MinScale() return math.min(1, (672 - 22) / artW) end
   local function MaxScale()
     local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
     if w <= 0 or h <= 0 then return 2 end
@@ -212,16 +219,24 @@ pfUI:RegisterModule("map", function ()
     if resizeMap then ApplyScale(scale) end
 
     -- 1.14: the yellow outline of the area under the cursor (the game's MapHighlight pin). On the
-    -- RavenCraft / CapyCraft client it is drawn beside the area it outlines (a tenth of the map to
-    -- the left at any map size: the game's own data, not pfUI's resize). Map > "Outline The Area
-    -- Under The Cursor" turns it off; the pin itself is left alone, its texture is hidden after
-    -- each of the game's refreshes.
+    -- RavenCraft / CapyCraft client Kalimdor's outline on the world map is drawn beside it (the same
+    -- without pfUI: the game's own data). On the world map it is hidden; Map > "Outline The Area
+    -- Under The Cursor" turns all of them off. The pin itself is left alone, its texture is hidden
+    -- after each of the game's refreshes.
     if pfUI_Compat114 and WorldMapFrame.EnumeratePinsByTemplate and not pfUI.map.outlineHooked then
       for pin in WorldMapFrame:EnumeratePinsByTemplate("MapHighlightPinTemplate") do
         if pin.Refresh and pin.HighlightTexture then
           pfUI.map.outlineHooked = true
           hooksecurefunc(pin, "Refresh", function(self)
-            if C.appearance.worldmap.outline == "0" then self.HighlightTexture:Hide() end
+            if C.appearance.worldmap.outline == "0" then self.HighlightTexture:Hide() return end
+            -- the world map's own outline (a continent under the cursor) is drawn beside the
+            -- continent by the game itself (seen without pfUI too); there it is hidden, the zone
+            -- outlines of a continent's map are right and stay
+            local map = self.GetMap and self:GetMap()
+            local id = map and map.GetMapID and map:GetMapID()
+            local info = id and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
+            local world = Enum and Enum.UIMapType and info and (info.mapType == Enum.UIMapType.World or info.mapType == Enum.UIMapType.Cosmic)
+            if world then self.HighlightTexture:Hide() end
           end)
         end
       end
@@ -310,7 +325,7 @@ pfUI:RegisterModule("map", function ()
       end
       if WorldMapContinentDropDown then
         WorldMapContinentDropDown:ClearAllPoints()
-        WorldMapContinentDropDown:SetPoint("TOPRIGHT", WorldMapFrame, "TOP", -20, -30)
+        WorldMapContinentDropDown:SetPoint("TOPRIGHT", WorldMapFrame, "TOP", 30, -30)
       end
       if WorldMapMagnifyingGlassButton then
         WorldMapMagnifyingGlassButton:ClearAllPoints()

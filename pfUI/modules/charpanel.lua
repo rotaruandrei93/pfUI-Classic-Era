@@ -582,7 +582,17 @@ pfUI:RegisterModule("charpanel", function ()
   local content = scroll.Content
   charpanel.scroll = scroll
   -- (the bar over the cards, and room left for it: the cards covered it, so no bar showed)
-  if scroll.ScrollBar then scroll.ScrollBar:SetFrameLevel(content:GetFrameLevel() + 10) end
+  if scroll.ScrollBar then
+    scroll.ScrollBar:SetFrameLevel(content:GetFrameLevel() + 10)
+    -- (always shown on this panel: the template hides it while it finds nothing to scroll, and in
+    -- the game it stayed hidden with the cards running past the bottom)
+    if scroll.ScrollBar.SetHideIfUnscrollable then
+      scroll.ScrollBar:SetHideIfUnscrollable(false)
+    else
+      scroll.ScrollBar.hideIfUnscrollable = false
+    end
+    scroll.ScrollBar:Show()
+  end
 
   local size = tonumber(C.charpanel.stats_font_size) or 11
   local rowHeight = size + 4
