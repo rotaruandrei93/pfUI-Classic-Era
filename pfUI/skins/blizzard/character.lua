@@ -319,6 +319,8 @@ pfUI:RegisterSkin("Character", function ()
     local collapseAll = CreateFrame("Button", "pfReputationCollapseAllButton", ReputationFrame, "ReputationHeaderTemplate")
     collapseAll:SetText(ALL)
     collapseAll:SetWidth(collapseAll:GetTextWidth() + 20)
+    -- (tall enough for the 14 px "all" box: the template's 13 px row let it stick out)
+    collapseAll:SetHeight(18)
     -- on the "Faction" label's row, in the headers' +/- column
     collapseAll:SetPoint("LEFT", ReputationFrameFactionLabel, "LEFT", -43, 0)
     collapseAll:SetScript("OnClick", pfScript("OnClick", function()

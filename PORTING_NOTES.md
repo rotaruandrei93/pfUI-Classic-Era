@@ -21,6 +21,8 @@ works without it, and /pfcompat log showed no error. Followed offline:
   InspectUnit, one chat line says so; /pfcompat inspect shows the steps.
 - /pfcompat log keeps the game's own errors too now (marked "(game)"): an error in Blizzard's inspect code caused by
   something else was not listed before ("no pfUI errors recorded").
+- With windows opening the game's way in the mock, the Reputation tab was checked for the first time: pfUI's "All"
+  collapse button had a 14 px box in a 13 px row (a pixel over); its row is 18 px now.
 
 ### Open
 - Inspect: the text of /pfcompat inspect after a failed inspect.
@@ -29,7 +31,10 @@ works without it, and /pfcompat log showed no error. Followed offline:
 - Spell hit in the stats panel against the gear's spell hit.
 
 ### Checks in build 58 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 159/159 checks (new: inspect of a night elf target opens
+the game's way without an error, the trace records the steps, a window that did not open is reported in chat);
+0 pfUI errors, 14 documented exceptions and 0 not-allowed taint, 0 layout findings (65 windows now: two more open
+the game's way) in the default session, all six profiles and with every option on.
 
 ### In-game checklist for build 58
 1. Inspect the player whose window did not open: if the chat says it did not open, send the text of
