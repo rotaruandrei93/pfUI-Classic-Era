@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **52**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **53**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_52.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_53.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -37,6 +37,10 @@ enchanted but are not) and Better Character Stats (a stats panel beside the char
 by school, mana regeneration, avoidance and the numbers against a level 63 boss). Rebuilt on the 1.14 client's own
 functions: Nampower is not needed. Do not install those two addons separately.
 
+Built in since build 53 (Combat > Proc Alerts): ProcDoc (big pulsing pictures around the character while a proc is
+up, such as Clearcasting, Shadow Trance or Overpower, with the seconds left and a sound). Do not install it
+separately.
+
 The port follows upstream pfUI: its new features come in with each merge (the latest brought the redesigned config
 window with live previews of unit frames, raid grids and nameplates, and cast bars on party and raid frames).
 
@@ -59,9 +63,9 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 52: Inspect does not open for some players with pfUI (being narrowed down in game). Coming next:
-ProcDoc, TrinketMenu, AutoMarker and Outfitter (in place of the equipment manager). To be confirmed in game: the
-character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
+Still open in build 53: Inspect does not open for some players with pfUI (being narrowed down in game). Coming next:
+TrinketMenu, AutoMarker and Outfitter (in place of the equipment manager). To be confirmed in game: proc
+alerts (build 53), the character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
 smooth scrolling, auction house rarity box, server windows), build 49's and 50's fixes, the built-in extras
 (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under
 Wayland, not pfUI). Looks, real combat and group features are checked in the game.
@@ -72,6 +76,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **53**: ProcDoc built in (Combat > Proc Alerts): pulsing proc pictures with timers and a sound.
 - **52**: Better Character Panel and Better Character Stats built in (Character > Enchants & Stats): enchants beside
   the slots, missing enchant marks, a stats panel beside the character window.
 - **51**: world map error and outline, settings search error, keybind mode finds the hovered button, smooth
@@ -155,9 +160,11 @@ Built in from pfUI's extra addons:
 
 - [Better Character Panel](https://github.com/rotaruandrei93/BetterCharacterPanel) by Walter Bennet and
   rotaruandrei93 (public domain): its enchant database and translations.
+- [ProcDoc](https://github.com/thezephyrsong/ProcDoc) by Clempton, Clumpton, Fruiter, Poot, Zeph and rexarlet: its
+  proc lists, pictures and sound.
 - [Better Character Stats](https://github.com/USS-Enterprise-Guild/BetterCharacterStats) by moh, Bennylava, Lexie,
   Spit, Pepopo and MarcelineVQ (USS Enterprise edition): its stats and formulas.
 
-pfUI-eliteoverlay, pfUI-addonskinner and Better Character Stats come without a license file; they are included with credit to their
+pfUI-eliteoverlay, pfUI-addonskinner, Better Character Stats and ProcDoc come without a license file; they are included with credit to their
 authors. The fonts keep their own licenses (most of CustomMedia's are open fonts; Microsoft YaHei, ZhunYuan, FZ
 BeiWei KaiShu, Verdana and ITC Quorum are commercial fonts) and are included as provided.

@@ -2549,7 +2549,33 @@ p:Header(T["Button Background"])
 
   -- Nampower is a DLL for the 1.12 client (a spell queue): the page shows only where it is loaded
   if GetNampowerVersion then
-    gui:AddPage("combat.nampower", T["Combat"], T["Nampower"], function(p)
+    -- (from ProcDoc: its settings, and a switch for each of the class's procs)
+  gui:AddPage("combat.procdoc", T["Combat"], T["Proc Alerts"], function(p)
+    p:Checkbox(T["Play A Sound"], C.procdoc, "sound", nop)
+    p:Checkbox(T["Show The Seconds Left"], C.procdoc, "timers", nop)
+    p:Number(T["Lowest Opacity"], C.procdoc, "minalpha", nop, { min = 0, max = 1, step = .05 })
+    p:Number(T["Highest Opacity"], C.procdoc, "maxalpha", nop, { min = 0, max = 1, step = .05 })
+    p:Number(T["Smallest Size"], C.procdoc, "minscale", nop, { min = .5, max = 2, step = .05 })
+    p:Number(T["Largest Size"], C.procdoc, "maxscale", nop, { min = .5, max = 2, step = .05 })
+    p:Number(T["Pulse Speed"], C.procdoc, "pulsespeed", nop, { min = 0, max = 2, step = .05 })
+    p:Number(T["Height"], C.procdoc, "topoffset", U["procdoc"], { min = -300, max = 400, step = 5 })
+    p:Number(T["Distance To The Sides"], C.procdoc, "sideoffset", U["procdoc"], { min = 0, max = 400, step = 5 })
+    p:Buttons({ T["Test"], function() if pfUI.procdoc and pfUI.procdoc.Test then pfUI.procdoc:Test() end end })
+    local list = {}
+    local procs = pfUI.procdoc and pfUI.procdoc.buffProcs
+    for _, proc in ipairs(procs or {}) do table.insert(list, proc.buffName) end
+    for _, proc in ipairs(pfUI.procdoc and pfUI.procdoc.actionProcs or {}) do table.insert(list, proc.buffName) end
+    if #list > 0 then
+      p:Header(T["Procs"])
+      C.procdoc.procs = C.procdoc.procs or {}
+      for _, name in ipairs(list) do
+        if C.procdoc.procs[name] == nil then C.procdoc.procs[name] = "1" end
+        p:Checkbox(name, C.procdoc.procs, name, U["procdoc"])
+      end
+    end
+  end, { module = "procdoc" })
+
+  gui:AddPage("combat.nampower", T["Combat"], T["Nampower"], function(p)
       p:Checkbox(T["Show Spell Queue Indicator"], C.unitframes, "spellqueue")
       p:Number(T["Spell Queue Icon Size"], C.unitframes, "spellqueuesize", nil, ICONSIZE)
     end, { module = "nampower" })

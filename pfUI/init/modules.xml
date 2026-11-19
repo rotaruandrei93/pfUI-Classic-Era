@@ -26,6 +26,8 @@
   <Include file="..\modules\eliteoverlay.lua"/>
   <Include file="..\modules\charpanel_data.lua"/>
   <Include file="..\modules\charpanel.lua"/>
+  <Include file="..\modules\procdoc_data.lua"/>
+  <Include file="..\modules\procdoc.lua"/>
   <Include file="..\modules\combopoints.lua"/>
   <Include file="..\modules\swingtimer.lua"/>
   <Include file="..\modules\marktracking.lua"/>

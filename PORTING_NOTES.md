@@ -3,7 +3,40 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 52 (this build)
+## Build 53 (this build)
+
+### New: Combat > Proc Alerts (ProcDoc built in)
+ProcDoc shows big pulsing pictures around the character while a proc is up, with the seconds left and a sound.
+Rebuilt as the pfUI module `procdoc` (1.14 only):
+- Its proc lists (33 buff procs and 12 spell procs over the classes), alert styles (top, sides, single side,
+  rotated), pictures and sound are kept: `procdoc_data.lua` and `img/procdoc/`, made by `tools/procdoc_data.py`
+  from the addon (the README's .png screenshots are left out: the game cannot load .png).
+- Buffs: ProcDoc read each buff's tooltip several times a second (1.12 has no buff names); 1.14's UnitBuff gives
+  the name, stacks and end time, read on UNIT_AURA only. Hot Streak's stacks (3 / 4 / 5) keep their own pictures.
+- Spells that become usable (Overpower, Riposte, Execute, Revenge, Counterattack, ...): ProcDoc looked for the
+  spell's icon path on the action bars, which 1.14 reports as a file number; IsUsableSpell asks about the spell
+  itself, on a bar or not. Judgement and Hammer of Justice: in combat, whenever their cooldown is over.
+- The pulse follows the time, not the frame rate; the sound plays on the effects channel (ProcDoc changed the
+  game's volume setting around it).
+- Settings: sound, seconds left, opacity and size range, pulse speed, height and side distance (live), a switch for
+  each of the class's procs, a Test button.
+- Some procs are Turtle WoW's own (Arcane Rupture, Flash Freeze, Hot Streak, Astral Boon, ...): they never come on
+  other servers and do nothing there.
+
+### Open
+- Inspect does not open for some players with pfUI (reported in build 50; waiting for a test with the Inspect skin
+  off).
+- Next: TrinketMenu, AutoMarker, Outfitter (replacing the equipment manager), one per build.
+
+### Checks in build 53 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 53
+1. Combat > Proc Alerts > Test: each of your class's alerts for three seconds.
+2. A real proc (Clearcasting, Overpower after a dodge, ...): the picture, the seconds left, one sound.
+3. Change Height / Distance To The Sides: the alerts move.
+
+## Build 52
 
 ### New: Character > Enchants & Stats (Better Character Panel and Better Character Stats built in)
 The two 1.12 addons replaced the game's character window functions (CharacterFrame_OnShow, PaperDollFrame_OnShow,

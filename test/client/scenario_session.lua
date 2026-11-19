@@ -937,6 +937,64 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- proc alerts (ProcDoc)
+do
+  local pd = G.pfUI.procdoc
+  local data = G.pfUI.procdoc_data
+  check(pd and pd.ScanBuffs and data and data.PROC_DATA.WARLOCK, "procdoc: module and proc lists loaded")
+  if pd and pd.ScanBuffs then
+    -- a buff proc (Shadow Trance's entry) and a spell proc (Overpower's) added to this class's lists
+    local buffProc = data.PROC_DATA.WARLOCK[1]
+    local spellProc
+    for _, p in ipairs(data.ACTION_PROCS.WARRIOR) do if p.spellName == "Overpower" then spellProc = p end end
+    table.insert(pd.buffProcs, buffProc)
+    table.insert(pd.actionProcs, spellProc)
+    local unitBuff, usable, spellInfo, sound = G.UnitBuff, G.IsUsableSpell, G.GetSpellInfo, G.PlaySoundFile
+    local sounds = 0
+    G.PlaySoundFile = function(...) sounds = sounds + 1; return sound(...) end
+    local now = G.GetTime()
+    G.UnitBuff = function(unit, i)
+      if i == 1 then return buffProc.buffName, 136200, 1, nil, 10, now + 10 end
+    end
+    step("procdoc: the buff comes", function() pd.ScanBuffs() end)
+    local a = pd.alerts[buffProc.buffName]
+    check(a and a.shown and a.textures[1]:IsShown(), "procdoc: the buff's alert shows")
+    check(a and a.textures[1]:GetTexture() == buffProc.alertTexturePath, "procdoc: with ProcDoc's picture")
+    check(sounds == 1, "procdoc: one sound when it comes (" .. sounds .. ")")
+    local alpha1 = a and a.textures[1]:GetAlpha()
+    mock.Tick(5, .05)
+    check(a and a.textures[1]:GetAlpha() ~= alpha1, "procdoc: the alert pulses")
+    check(a and a.timers[1]:IsShown() and tonumber(a.timers[1]:GetText()), "procdoc: the seconds left show (" .. tostring(a and a.timers[1]:GetText()) .. ")")
+    step("procdoc: the buff stays", function() pd.ScanBuffs() end)
+    check(sounds == 1, "procdoc: no second sound while it stays")
+    G.UnitBuff = function() return nil end
+    step("procdoc: the buff goes", function() pd.ScanBuffs() end)
+    check(a and not a.shown and not a.textures[1]:IsShown(), "procdoc: the alert hides with the buff")
+
+    -- Overpower: usable -> alert; not usable -> gone
+    G.GetSpellInfo = function(name) if name == "Overpower" then return "Overpower", nil, 132223, 0, 0, 0, 7384 end return spellInfo(name) end
+    G.IsUsableSpell = function(name) return name == "Overpower" end
+    step("procdoc: Overpower usable", function() pd.ScanSpells() end)
+    local o = pd.alerts["spell:Overpower"]
+    check(o and o.shown, "procdoc: Overpower's alert shows when the spell is usable")
+    G.IsUsableSpell = function() return false end
+    step("procdoc: Overpower used", function() pd.ScanSpells() end)
+    check(o and not o.shown, "procdoc: and hides when it is not")
+
+    -- a proc switched off in the settings
+    G.pfUI_config.procdoc.procs = G.pfUI_config.procdoc.procs or {}
+    G.pfUI_config.procdoc.procs[buffProc.buffName] = "0"
+    G.UnitBuff = function(unit, i) if i == 1 then return buffProc.buffName, 136200, 1, nil, 10, now + 10 end end
+    step("procdoc: switched off", function() pd.ScanBuffs() end)
+    check(not (a and a.shown), "procdoc: a proc switched off shows nothing")
+    G.pfUI_config.procdoc.procs[buffProc.buffName] = nil
+
+    G.UnitBuff, G.IsUsableSpell, G.GetSpellInfo, G.PlaySoundFile = unitBuff, usable, spellInfo, sound
+    table.remove(pd.buffProcs); table.remove(pd.actionProcs)
+    step("procdoc: back to normal", function() pd.ScanBuffs(); pd.ScanSpells() end)
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
