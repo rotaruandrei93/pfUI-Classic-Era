@@ -1863,6 +1863,23 @@ do
   end
 end
 
+-- the sell price on a mail attachment's tooltip: 1.14's GetSendMailItemLink needs the slot
+do
+  local saved1, saved2 = G.GetSendMailItemLink, G.GetSendMailItem
+  G.GetSendMailItemLink = function(i)
+    if type(i) ~= "number" then error("Usage: GetSendMailItemLink(sendMailIndex)") end
+    return "|cffffffff|Hitem:2593:0:0:0|h[Water]|h|r"
+  end
+  G.GetSendMailItem = function(i) return "Water", 2593, 132794, 2, 1, true end
+  local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+  step("mail: attachment tooltip", function()
+    G.GameTooltip:SetOwner(G.UIParent, "ANCHOR_NONE"); G.GameTooltip:SetSendMailItem(1); G.GameTooltip:Hide()
+  end)
+  local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+  check(after == errs, "mail: an attachment's tooltip raises no error (sell price)")
+  G.GetSendMailItemLink, G.GetSendMailItem = saved1, saved2
+end
+
 -- the gold / bag space fields of the panel: a click opens the bags, another closes them
 do
   local toggle = G.pfUI.panel and G.pfUI.panel.ToggleBags

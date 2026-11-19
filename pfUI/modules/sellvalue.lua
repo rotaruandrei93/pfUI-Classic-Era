@@ -80,10 +80,15 @@ pfUI:RegisterModule("sellvalue", function ()
         return count
       end,
     },
+    -- (1.14: the attachment's slot is required, and the link is all GetSendMailItemLink gives)
     SetSendMailItem = {
-      id = function()
-        local _, id = GetSendMailItemLink()
-        return id
+      id = function(index)
+        local link = GetSendMailItemLink(index or 1)
+        return link and tonumber(link:match("item:(%d+)"))
+      end,
+      count = function(index)
+        local _, _, _, count = GetSendMailItem(index or 1)
+        return count
       end,
     },
     SetInventoryItem = { id = GetInventoryItemID },

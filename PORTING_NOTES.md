@@ -14,6 +14,8 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 - Inspect: for some players (your video: Sarvok) the game sends the request and the server's answer (INSPECT_READY)
   never comes; the 1.14 window opens only on that answer. Others (Resipepy) open. The trace's last line now says
   whether the answer came.
+- Mail: hovering an attachment of a mail being written raised an error (the sell price on the tooltip asked
+  GetSendMailItemLink without the slot, which 1.14 needs). Tested.
 - Auction house paging stuck on page 2: the same with Blizzard's own UI (your test), so the server's answer; not
   pfUI.
 
