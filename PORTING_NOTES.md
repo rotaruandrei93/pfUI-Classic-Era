@@ -20,7 +20,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   pfUI.
 
 ### Checks in build 70 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 241 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 137 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 70
 1. Chat box: the cursor blinks; up arrow brings back /pfcompat inspect and other commands, also after /reload.
