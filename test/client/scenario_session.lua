@@ -457,11 +457,12 @@ do
     check(rel == tab:GetNormalTexture(), "spellbook: selected tab overlay sits on the icon")
   end
 end
--- slim scroll bars: the thumb as wide as the config window's (7 px)
+-- slim scroll bars: the thumb as wide as set (General > Appearance > Scroll Bar Width)
 do
   local bar = G.MacroButtonScrollFrameScrollBar
   if bar and bar.thumb then
-    check(math.abs(bar.thumb:GetWidth() - 7) < .5, "scrollbar: slim thumb is 7 px (" .. tostring(bar.thumb:GetWidth()) .. ")")
+    local want = tonumber(G.pfUI_config.appearance.scrollbar.width) or 12
+    check(math.abs(bar.thumb:GetWidth() - want) < .5, "scrollbar: the thumb has the set width (" .. tostring(bar.thumb:GetWidth()) .. ")")
   end
 end
 -- chat: "[Guild] Name: text" becomes pfUI's tag, short ([G]) or in full ([Guild]) as set in
@@ -1441,9 +1442,11 @@ do
   local sf, bar = G.WhoListScrollFrame, G.WhoListScrollFrameScrollBar
   if sf and bar then
     step("who: open", function() G.FriendsFrame:Show(); if G.WhoFrame then G.WhoFrame:Show() end end)
-    -- (Blizzard's wheel step is half the bar's height: the mock's anchors give this bar none)
-    if (bar:GetHeight() or 0) < 10 then bar:SetHeight(200) end
-    bar:SetMinMaxValues(0, 300)
+    -- (fifty results, so the list has rows to scroll: the list update sets the range from them)
+    local count, info = G.C_FriendList.GetNumWhoResults, G.C_FriendList.GetWhoInfo
+    G.C_FriendList.GetNumWhoResults = function() return 50, 50 end
+    G.C_FriendList.GetWhoInfo = function(i) return { fullName = "Who" .. i, level = 60, area = "Zone", classStr = "Mage", raceStr = "Human", filename = "MAGE" } end
+    if G.WhoList_Update then mock.safecall("who list", G.WhoList_Update) end
     bar:SetValue(0)
     mock.Tick(1)
     mock.safecall("who wheel", mock.RunScript, sf, "OnMouseWheel", -1)
@@ -1455,7 +1458,39 @@ do
     check(sf:IsVisible() and at == 0 and early > 0 and early < landed,
       ("who: the list glides with the wheel (%s, %s, %s)"):format(tostring(at), tostring(early), tostring(landed)))
     bar:SetValue(0)
+    G.C_FriendList.GetNumWhoResults, G.C_FriendList.GetWhoInfo = count, info
     step("who: close", function() G.FriendsFrame:Hide() end)
+  end
+end
+
+-- the quest window's scroll track art (QuestScrollFrameTemplate: $parentTop / Middle / Bottom) is gone
+do
+  local top = G.QuestDetailScrollFrameTop
+  if top and G.QuestDetailScrollFrameScrollBar and rawget(G.QuestDetailScrollFrameScrollBar, "pfSlim") then
+    check(top:GetAlpha() == 0 and G.QuestDetailScrollFrameBottom:GetAlpha() == 0, "quest: the scroll track's Blizzard art is hidden")
+  end
+end
+
+-- the character model zooms with the wheel (1.14.2's has no wheel handler of its own)
+do
+  local model = G.CharacterModelFrame
+  if model and model:GetScript("OnMouseWheel") then
+    local zoom
+    local set = model.SetPortraitZoom
+    model.SetPortraitZoom = function(self, z) zoom = z; return set(self, z) end
+    step("model: wheel", function() mock.RunScript(model, "OnMouseWheel", 1) end)
+    model.SetPortraitZoom = set
+    check(zoom and zoom > 0, "model: the character model zooms with the wheel (" .. tostring(zoom) .. ")")
+  else
+    check(false, "model: the character model has a wheel handler")
+  end
+end
+-- the auction house search row: one height
+do
+  if G.BrowseName and G.BrowseSearchButton and G.BrowseDropDown and rawget(G.BrowseDropDown, "backdrop") then
+    local h = G.BrowseName:GetHeight()
+    check(h == G.BrowseSearchButton:GetHeight() and math.abs(G.BrowseDropDown:GetHeight() - 7 - h) < .5,
+      ("auction: the search row has one height (%s, %s, %s)"):format(tostring(h), tostring(G.BrowseSearchButton:GetHeight()), tostring(G.BrowseDropDown:GetHeight() - 7)))
   end
 end
 

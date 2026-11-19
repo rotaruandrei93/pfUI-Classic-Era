@@ -64,13 +64,12 @@ pfUI:RegisterModule("map", function ()
   local artW, artH = baseW - 22, baseH - 100
   local function ApplyScale(s)
     scale = s or scale or .85
-    -- 1.14: Blizzard's own size. A resized map put the area highlight (MapHighlightPin) in the
-    -- wrong place and size, refit or not, and it is right with the map at its own size (checked in
-    -- the game with pfUI's map module off). The map is still skinned and placed by pfUI.
-    if pfUI_Compat114 then
-      WorldMapFrame:SetScale(1)
-      return
-    end
+    -- 1.14 (build 61): resized again (build 51 kept Blizzard's full size, which was too big in the
+    -- game). Its canvas works out the cursor with the frame's scale taken as 1 (raw
+    -- GetCursorPosition / the canvas' own scale against Child:GetLeft()), so the map keeps scale 1
+    -- and is resized; the canvas then sets its zoom levels from its new size (OnCanvasSizeChanged,
+    -- now and on the next frame, once the game has laid the frame out). The area outline was
+    -- reported off at a resized map in build 50: to be checked again in the game.
     if resizeMap then
       WorldMapFrame:SetScale(1)
       WorldMapFrame:SetSize(22 + artW * scale, 100 + artH * scale)

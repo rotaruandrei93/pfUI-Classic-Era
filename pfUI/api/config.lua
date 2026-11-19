@@ -146,6 +146,8 @@ function pfUI:LoadConfig()
 
   pfUI:UpdateConfig("appearance", "border",      "background",       "0,0,0,1")
   pfUI:UpdateConfig("appearance", "border",      "highlight",        "text")
+  -- the width of the scroll bars' thumb in game windows (1.14 slim bars; the track is 2 px wider)
+  pfUI:UpdateConfig("appearance", "scrollbar",   "width",            "12")
   pfUI:UpdateConfig("appearance", "border",      "color",            "0.2,0.2,0.2,1")
   pfUI:UpdateConfig("appearance", "border",      "shadow",           "0")
   pfUI:UpdateConfig("appearance", "border",      "shadow_intensity", ".35")

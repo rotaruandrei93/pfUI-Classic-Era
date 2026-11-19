@@ -131,6 +131,38 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       SkinMoneyInputFrame(BrowseBidPrice)
 
       SkinButton(BrowseSearchButton)
+
+      -- 1.14: the search row in one line and one height (reported in game: its parts were of
+      -- different heights on different lines): the boxes, the rarity box, the Search button and the
+      -- two check boxes 22 px high on the name box's middle line, left to right from the rarity
+      -- box: "Usable Items" and its box, Search, "Display on Character" and its box
+      if pfUI_Compat114 then
+        local H = 22
+        for _, box in ipairs({ BrowseName, BrowseMinLevel, BrowseMaxLevel }) do box:SetHeight(H) end
+        -- (the drop down's box is its frame less 1 px at the top and 6 at the bottom, 15 in from
+        -- the sides: a frame of H + 7 gives a box of H, placed so its top meets the name box's)
+        BrowseDropDown:SetHeight(H + 7)
+        BrowseDropDown:ClearAllPoints()
+        BrowseDropDown:SetPoint("TOPLEFT", BrowseMaxLevel, "TOPRIGHT", 20 - 15, 1)
+        local function Check(check, size) if check then check:SetSize(size, size) end end
+        Check(IsUsableCheckButton, H - 2)
+        Check(ShowOnPlayerCheckButton, H - 2)
+        BrowseSearchButton:SetHeight(H)
+        if BrowseIsUsableText then
+          BrowseIsUsableText:ClearAllPoints()
+          BrowseIsUsableText:SetPoint("LEFT", BrowseDropDown.backdrop, "RIGHT", 24, 0)
+        end
+        IsUsableCheckButton:ClearAllPoints()
+        IsUsableCheckButton:SetPoint("LEFT", BrowseIsUsableText or BrowseDropDown.backdrop, "RIGHT", 6, 0)
+        BrowseSearchButton:ClearAllPoints()
+        BrowseSearchButton:SetPoint("LEFT", IsUsableCheckButton, "RIGHT", 16, 0)
+        if BrowseShowOnCharacterText then
+          BrowseShowOnCharacterText:ClearAllPoints()
+          BrowseShowOnCharacterText:SetPoint("LEFT", BrowseSearchButton, "RIGHT", 24, 0)
+        end
+        ShowOnPlayerCheckButton:ClearAllPoints()
+        ShowOnPlayerCheckButton:SetPoint("LEFT", BrowseShowOnCharacterText or BrowseSearchButton, "RIGHT", 6, 0)
+      end
       SkinButton(BrowseCloseButton)
       SkinButton(BrowseBuyoutButton)
       BrowseBuyoutButton:ClearAllPoints()

@@ -331,9 +331,22 @@ do
 
   function pfUI.api.EnableModelControls(frame)
     if not frame or state[frame] then return end
-    -- 1.14: a model with Blizzard's own controls (Model_OnLoad: drag turns, wheel zooms, right
-    -- drag pans) keeps them alone; pfUI's on top would turn it twice and fight over the camera
-    if pfUI_Compat114 and frame:GetScript("OnMouseDown") then return end
+    -- 1.14: a model with Blizzard's own controls keeps them (pfUI's on top would turn it twice and
+    -- fight over the camera). Blizzard's character and inspect models turn with a drag but have no
+    -- wheel zoom on 1.14.2 (no OnMouseWheel): only pfUI's zoom is added to those (reported in game:
+    -- zoom was gone since build 49)
+    if pfUI_Compat114 and frame:GetScript("OnMouseDown") then
+      if frame:GetScript("OnMouseWheel") then return end
+      state[frame] = { zoom = 0, rotation = 0 }
+      frame:EnableMouseWheel(true)
+      frame:HookScript("OnMouseWheel", pfScript("OnMouseWheel", OnMouseWheel))
+      frame:HookScript("OnShow", pfScript("OnShow", function()
+        local s = state[this]
+        s.zoom = 0
+        this:SetPortraitZoom(0)
+      end))
+      return
+    end
     state[frame] = { zoom = 0, rotation = 0 }
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
@@ -958,11 +971,22 @@ function pfUI.api.SkinScrollbar(frame, always)
     frame.bg:ClearAllPoints()
     frame.bg:SetPoint("TOP", frame, "TOP", 0, 0)
     frame.bg:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
-    frame.bg:SetWidth(9)
-    frame.thumb:SetWidth(7)
+    -- (General > Appearance > Scroll Bar Width: the thumb's width; the track is a border wider. Read
+    -- when the bar is skinned)
+    local width = tonumber(pfUI_config.appearance.scrollbar and pfUI_config.appearance.scrollbar.width) or 12
+    frame.bg:SetWidth(width + 2)
+    frame.thumb:SetWidth(width)
     local r, g, b = pfUI.api.GetHighlightColor()
     frame.thumb:SetColorTexture(r, g, b, .8)
     pfUI.api.SmoothScroll(parent, frame)
+    -- the window's own track art drawn on the scroll frame itself, beside the bar (the quest, gossip,
+    -- macro windows: $parentTop / Middle / Bottom, UI-Character-ScrollBar; some by key): hidden, as
+    -- pfUI's track is the bar now (alpha only: Blizzard may set the textures again)
+    local pname = parent and parent.GetName and parent:GetName()
+    for _, key in ipairs({ "Top", "Middle", "Bottom", "ScrollBarTop", "ScrollBarMiddle", "ScrollBarBottom", "ScrollBarBackground" }) do
+      local tex = (pname and _G[pname .. key]) or (parent and rawget(parent, key))
+      if type(tex) == "table" and tex.GetObjectType and tex:GetObjectType() == "Texture" then tex:SetAlpha(0) end
+    end
   end
 
   -- always show parent frame

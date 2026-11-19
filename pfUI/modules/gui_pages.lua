@@ -1262,6 +1262,8 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     p:Color(T["Background Color"], C.appearance.border, "background")
     p:Color(T["Border Color"], C.appearance.border, "color")
     p:Dropdown(T["Highlight Color"], C.appearance.border, "highlight", function() return { "text:" .. T["Button Text (Gold)"], "class:" .. T["Class Color"] } end)
+    -- (the scroll bars of game windows; read when a window is skinned: a reload)
+    p:Number(T["Scroll Bar Width"], C.appearance.scrollbar, "width", nil, { min = 4, max = 20, step = 1 })
 
     p:Header(T["Shadow"])
     p:Checkbox(T["Enable Frame Shadow"], C.appearance.border, "shadow")
