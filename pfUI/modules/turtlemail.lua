@@ -355,17 +355,19 @@ pfUI:RegisterModule("turtlemail", function ()
     if f:IsShown() then f:Hide() else f:Show() end
   end
 
-  -- the Log button sits next to Open All
+  -- the Log button sits at the top of the inbox, left of the close button (beside Open All it
+  -- covered the Next page button)
   function tm.CreateButton()
     if tm.button or not InboxFrame then return end
     local b = CreateFrame("Button", "pfMailLogButton", InboxFrame, "UIPanelButtonTemplate")
     tm.button = b
-    b:SetWidth(50)
-    b:SetHeight(OpenAllMail and OpenAllMail:GetHeight() or 22)
-    if OpenAllMail then
-      b:SetPoint("LEFT", OpenAllMail, "RIGHT", 6, 0)
+    b:SetWidth(46)
+    b:SetHeight(18)
+    local close = MailFrameCloseButton or (MailFrame and MailFrame.CloseButton)
+    if close then
+      b:SetPoint("RIGHT", close, "LEFT", -6, 0)
     else
-      b:SetPoint("BOTTOMRIGHT", InboxFrame, "BOTTOMRIGHT", -40, 100)
+      b:SetPoint("TOPRIGHT", MailFrame, "TOPRIGHT", -36, -6)
     end
     b:SetText(T["Log"])
     SkinButton(b)

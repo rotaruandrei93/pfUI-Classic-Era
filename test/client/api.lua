@@ -283,7 +283,7 @@ G.GetAddOnMetadata = function(a, f)
 end
 G.IsAddOnLoaded = function(a) local x = mock.addonByName[type(a) == "number" and mock.addonList[a] and mock.addonList[a].name or a]; return x and x.loaded or false, x and x.loaded or false end
 G.IsAddOnLoadOnDemand = function(a) local x = mock.addonByName[a]; return x and x.lod or false end
-G.GetAddOnEnableState = function() return 2 end
+G.GetAddOnEnableState = function(_, a) return mock.addonByName[a] and 2 or 0 end -- an addon that is not installed is off
 G.LoadAddOn = function(a) return mock.LoadBlizzardAddOn(a) end
 G.UIParentLoadAddOn = function(a) return mock.LoadBlizzardAddOn(a) end
 G.EnableAddOn = function() end; G.DisableAddOn = function() end

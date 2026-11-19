@@ -471,7 +471,7 @@ function M.arrow_button(parent, direction)
         holder:SetPoint('CENTER', btn, 'CENTER', 0, 0)
         tex = holder:CreateTexture(nil, 'OVERLAY')
         tex:SetAllPoints(holder)
-        tex:SetTexture([[Interface\AddOns\aux-addon\textures\arrow_]] .. direction)
+        tex:SetTexture([[Interface\AddOns\pfUI\modules\auxah\textures\arrow_]] .. direction)
         tint(true)
     end
     if pcall(build) then

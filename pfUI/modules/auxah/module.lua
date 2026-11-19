@@ -1,4 +1,5 @@
 -- aux (shirsig; the ClassicAPI fork by rotaruandrei93), the auction house replacement, as a pfUI module
+-- (folder auxah: Windows cannot open a file or folder named "aux")
 -- for the 1.14 client. The files beside this one are aux's own, with these changes:
 --  * Lua 5.0 loops (for k, v in t) written with pairs (tools/lua50.py), script handlers wrapped with
 --    pfScript (tools/wrapscripts.py), and aux's module system under pfUI_aux_module /

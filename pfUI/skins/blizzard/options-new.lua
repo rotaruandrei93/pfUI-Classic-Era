@@ -148,7 +148,7 @@ pfUI:RegisterSkin("Options - New", function ()
     end
 
     -- checkboxes and dropdowns
-    for _, child in {OptionsFrameContentScrollFrameChild:GetChildren()} do
+    for _, child in pairs({OptionsFrameContentScrollFrameChild:GetChildren()}) do
       if child.control then
         local ctype = child.control:GetFrameType()
 

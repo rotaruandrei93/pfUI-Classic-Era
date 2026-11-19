@@ -179,7 +179,7 @@ local methods = {
 	    local tex = col:CreateTexture()
 	    tex:SetAllPoints()
         if not gui.blizzard_skin() then
-            tex:SetTexture([[Interface\AddOns\aux-AddOn\WorldStateFinalScore-Highlight]])
+            tex:SetTexture([[Interface\AddOns\pfUI\modules\auxah\textures\WorldStateFinalScore-Highlight]])
             tex:SetTexCoord(.017, 1, .083, .909)
             tex:SetAlpha(.5)
             if gui.is_pfui() then

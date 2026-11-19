@@ -7,7 +7,7 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
     local ktm_scale = 1
     local function GetKtmWidthDiff(view, match_size)
       local default_width = 0
-      for column, header in view.head do
+      for column, header in pairs(view.head) do
         if (header.vis()) then
           default_width = default_width + header.width
         else
@@ -18,7 +18,7 @@ pfUI:RegisterModule("thirdparty-vanilla", function()
     end
 
     local function SetKtmWidth(view, diff_width)
-      for column, header in view.head do
+      for column, header in pairs(view.head) do
         header.width = round(round(header.width * diff_width) / ktm_scale)
       end
     end

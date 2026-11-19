@@ -17,8 +17,10 @@ pfUI:RegisterSkin("Game Menu", function ()
   pfUIButton:SetPoint("TOP", 0, -10)
   pfUIButton:SetText(T["|cff33ffccpf|cffffffffUI|cffcccccc Config"])
   pfUIButton:SetScript("OnClick", pfScript("OnClick", function()
-    pfUI.gui:Show()
+    -- the menu goes first: the settings window builds its first page when it opens
     HideUIPanel(GameMenuFrame)
+    pfUI.gui:Show()
+    pfUI.gui:Raise()
   end))
 
   if not AddGameMenuButton(pfUIButton, true) then

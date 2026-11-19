@@ -11,7 +11,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from wrapscripts import tokens
 
-KEEP = {"pairs", "ipairs", "next", "gfind", "gmatch", "inventory"}  # inventory: aux's bag iterator
+KEEP = {"pairs", "ipairs", "next", "gfind", "gmatch", "inventory", "SortedPairs"}  # inventory, SortedPairs: iterators of aux and pfQuest
 
 
 def rewrite(s):
@@ -40,7 +40,7 @@ def rewrite(s):
                 expr = toks[j + 1:k]
                 names = {t[1] for t in expr if t[0] == 'name'}
                 # string.gfind / str:gmatch etc.
-                if expr and not (names & KEEP):
+                if expr and not (names & KEEP) and not any(n.startswith('Enumerate') for n in names):
                     edits.append((expr[0][2], expr[-1][3], 'pairs(' + s[expr[0][2]:expr[-1][3]] + ')'))
                 i = k
                 continue

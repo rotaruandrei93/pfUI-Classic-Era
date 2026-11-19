@@ -28,6 +28,13 @@ python3 tools/wrapscripts.py --check $(find pfUI -name '*.lua' -not -path 'pfUI/
 # WoW's Lua has no implicit `arg` in vararg functions (desktop Lua 5.1 still has it: the mock can't see it)
 python3 tools/argcheck.py $(find pfUI -name '*.lua') \
   && echo "   no vararg function reads the Lua 5.0 implicit arg table" || fail=1
+# Windows cannot read a file or folder named like a device (aux, con, nul, prn, com1, lpt1, ...),
+# with or without an extension: the game then finds it empty
+bad=$(find pfUI | awk -F/ '{print $NF}' | grep -iE '^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$')
+if [ -n "$bad" ]; then echo "   names Windows cannot read: $bad"; fail=1; else echo "   no file or folder named like a Windows device"; fi
+# Lua 5.0 loops over a table given directly (for k, v in t) stop the code on 5.1
+python3 tools/lua50.py --check $(find pfUI -name '*.lua' -not -path '*/db/*') \
+  && echo "   no Lua 5.0 table loops" || fail=1
 
 [ "${1:-}" = "quick" ] && exit $fail
 

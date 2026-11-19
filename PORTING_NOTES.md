@@ -3,7 +3,25 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 72 (this build)
+## Build 73 (this build)
+
+- aux did not load on Windows ("aux.xml: no element found"): Windows cannot open a file or folder named "aux" (an old
+  device name, like con or nul), so the game read it as empty. Its folder is modules/auxah now, and the test suite
+  fails on such names from now on. aux's highlight and arrow pictures point to pfUI's folder too.
+- Settings opened from the Escape menu stayed behind the menu: the menu now closes before the settings open.
+- Mailbox: the Log button covered the inbox's Next button; it sits at the top, beside the close button.
+- Two old Lua 5.0 loops that would stop with an error if they ran (the Blizzard options window's skin, a 1.12 addon's
+  skin) are fixed; the suite checks every file for them.
+
+### Checks in build 73 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 73
+1. No Lua warning at login; the auction house opens in aux.
+2. Escape -> pfUI Config: the menu closes, the settings show.
+3. Mailbox: Log button at the top.
+
+## Build 72
 
 - aux (the auction house replacement, from your aux-addon-ClassicAPI-HearthDB) built in as a pfUI module. It opens
   instead of Blizzard's auction window: search, post, auctions and bids tabs, price history, tooltips with auction
