@@ -515,7 +515,9 @@ pfUI:RegisterModule("unlock", function ()
 
     SetDockToFrame(nil)
     pfUI.unlock:Hide()
-    pfUI.gui:Show()
+    -- (back to pfUI's settings only when unlock mode was opened from there: not after Ctrl+Shift+U)
+    -- (the flag stays until unlock mode is opened again: this can run more than once per close)
+    if not pfUI.unlock.fromKey then pfUI.gui:Show() end
   end))
 
   -- dock frame
@@ -870,6 +872,7 @@ pfUI:RegisterModule("unlock", function ()
       DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI: " .. T["Unlock mode opens after combat"])
       return
     end
+    if not self:IsShown() then self.fromKey = true end
     self:SetShown(not self:IsShown())
   end
   _G.BINDING_HEADER_PFUNLOCK = T["pfUI: Unlock Mode"]

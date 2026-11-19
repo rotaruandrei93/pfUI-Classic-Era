@@ -1104,7 +1104,7 @@ pfUI:RegisterModule("gui", function ()
   pfUI.gui.unlock:SetHeight(25)
   pfUI.gui.unlock:SetText(T["Unlock"])
   pfUI.gui.unlock:SetScript("OnClick", pfScript("OnClick", function()
-    if pfUI.unlock then pfUI.unlock:Show() end
+    if pfUI.unlock then pfUI.unlock.fromKey = nil; pfUI.unlock:Show() end
   end))
   SkinButton(pfUI.gui.unlock)
 

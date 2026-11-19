@@ -315,7 +315,8 @@ do
       ", in range " .. tostring(CheckInteractDistance(unit, 1)))
     C_Timer.After(3, function()
       if started and InspectFrame and not InspectFrame:IsShown() then
-        note("the window did not open within 3 seconds")
+        note("the window did not open within 3 seconds; window unit " .. tostring(InspectFrame.unit) ..
+          ", the server's INSPECT_READY " .. (compat.inspectReadyAt and compat.inspectReadyAt >= (started or 0) and "came" or "did not come"))
         -- (the last game error, if one came meanwhile: an error in Blizzard's inspect code)
         local last = compat.lastGameError
         if last and last.time and last.time >= (started or 0) - .1 then note("game error: " .. tostring(last.text)) end
@@ -335,6 +336,7 @@ do
     if event == "ADDON_LOADED" then
       if a == "Blizzard_InspectUI" then HookWindow() end
     elseif event == "INSPECT_READY" then
+      compat.inspectReadyAt = GetTime()
       local unit = InspectFrame and InspectFrame.unit
       note(format("INSPECT_READY %s; window unit %s, its guid %s, shown %s", tostring(a), tostring(unit),
         tostring(unit and UnitGUID(unit)), tostring(InspectFrame and InspectFrame:IsShown())))

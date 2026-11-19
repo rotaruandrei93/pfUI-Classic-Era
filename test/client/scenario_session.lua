@@ -1818,8 +1818,10 @@ do
     local redone = G.pfUI_config.position[name] and G.pfUI_config.position[name].xpos
     check(moved == 321 and undone == before and redone == 321,
       ("unlock: a move is undone and redone (%s, %s, %s, %s)"):format(tostring(before), tostring(moved), tostring(undone), tostring(redone)))
-    step("unlock: undo back, close", function() u:Undo(); u:Toggle() end)
+    -- (closed with Escape: the game hides it)
+    step("unlock: undo back, close", function() u:Undo(); u:Hide() end)
     check(not u:IsShown(), "unlock: the key binding closes it again")
+    check(not G.pfUI.gui:IsShown(), "unlock: closed again, it does not open pfUI's settings when it was opened by its key")
   end
 end
 

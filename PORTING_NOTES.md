@@ -9,6 +9,11 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   on 1.14 the cursor is one of them: only the border pieces are cleared now).
 - Chat history: slash commands (/pfcompat inspect ...) and emotes are kept and shared too (the game adds them to a
   box's history by another route than chat lines). Tested.
+- Unlock mode opened with Ctrl+Shift+U (or /unlock) no longer opens pfUI's settings when it closes (Escape too); from
+  the settings' Unlock button it goes back to them as before. Tested.
+- Inspect: for some players (your video: Sarvok) the game sends the request and the server's answer (INSPECT_READY)
+  never comes; the 1.14 window opens only on that answer. Others (Resipepy) open. The trace's last line now says
+  whether the answer came.
 - Auction house paging stuck on page 2: the same with Blizzard's own UI (your test), so the server's answer; not
   pfUI.
 
