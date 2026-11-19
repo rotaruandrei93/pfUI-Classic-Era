@@ -1853,6 +1853,10 @@ do
     local kept = G.pfUI_cache.chathistory
     check(h2[#h2] == "/s hello there" and kept[#kept] == "/s hello there",
       ("chat history: a line sent in one box is in the others and kept (%s, %s)"):format(tostring(h2[#h2]), tostring(kept[#kept])))
+    -- a slash command: the game adds it to the box itself, by another route
+    step("chat history: a slash command", function() b1:AddHistoryLine("/pfcompat inspect") end)
+    local h3 = mock.History(b2)
+    check(h3[#h3] == "/pfcompat inspect" and kept[#kept] == "/pfcompat inspect", "chat history: slash commands are kept and shared too")
     b1:SetText("")
   end
 end

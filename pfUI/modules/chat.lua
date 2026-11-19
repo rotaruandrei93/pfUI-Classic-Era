@@ -669,9 +669,18 @@ pfUI:RegisterModule("chat", function ()
 
     -- Blizzard's art first, pfUI's backdrop second: on 1.14 the backdrop's textures are regions
     -- of the box too, and clearing the regions afterwards would clear them as well
+    -- (1.14: the box's border pieces by name only -- left / mid / right and their focus versions.
+    -- Clearing every texture of the box also took the typing cursor, which is one of them there)
+    local name = box:GetName()
+    if pfUI_Compat114 then
+      for _, piece in ipairs({ "Left", "Mid", "Right", "FocusLeft", "FocusMid", "FocusRight" }) do
+        KillTexture(name and _G[name .. piece])
+      end
+      for _, key in ipairs({ "focusLeft", "focusMid", "focusRight" }) do KillTexture(rawget(box, key)) end
+    end
     for _, v in ipairs({ box:GetRegions() }) do
-      -- every texture piece of the Blizzard box (left/mid/right and their focus versions)
-      if v.SetTexture then KillTexture(v) end
+      -- 1.12: every texture piece of the Blizzard box (left/mid/right and their focus versions)
+      if v.SetTexture and not pfUI_Compat114 then KillTexture(v) end
       if v.SetFont then
         v:SetFont(pfUI.font_default, C.global.font_size + 1, "OUTLINE")
       end
@@ -706,33 +715,39 @@ pfUI:RegisterModule("chat", function ()
       if _G.ChatFrameEditBox and ChatFrameEditBox.AddHistoryLine then table.insert(boxes, ChatFrameEditBox) end
       return boxes
     end
+    local spreading
     local function Fill(box)
       if box.pfHistoryFilled then return end
       box.pfHistoryFilled = true
+      local was = spreading
+      spreading = true
       for _, line in ipairs(history) do box:AddHistoryLine(line) end
+      spreading = was
     end
-    for _, box in ipairs(Boxes()) do Fill(box) end
-    hooksecurefunc("ChatEdit_AddHistory", function(editBox)
-      -- (the line as the game adds it to this box: the channel's slash command and the text)
-      local line
-      local text = editBox and editBox.GetText and editBox:GetText() or ""
-      local chatType = editBox and editBox:GetAttribute("chatType")
-      local header = chatType and _G["SLASH_" .. chatType .. "1"]
-      line = (header and (header .. " ") or "") .. text
-      if chatType == "WHISPER" then
-        line = (header or "/w") .. " " .. tostring(editBox:GetAttribute("tellTarget")) .. " " .. text
-      elseif chatType == "CHANNEL" then
-        line = "/" .. tostring(ChatEdit_GetChannelTarget(editBox)) .. " " .. text
-      end
-      line = strtrim(line)
-      if line == "" then return end
-      table.insert(history, line)
-      while #history > 32 do table.remove(history, 1) end
-      for _, box in ipairs(Boxes()) do
-        Fill(box)
-        if box ~= editBox then box:AddHistoryLine(line) end
-      end
-    end)
+    -- (every line the game adds to a box's history -- chat lines, slash commands, emotes, each by
+    -- its own route -- is kept and given to the other boxes)
+    local function Watch(box)
+      if box.pfHistoryHooked then return end
+      box.pfHistoryHooked = true
+      Fill(box)
+      hooksecurefunc(box, "AddHistoryLine", function(self, line)
+        if spreading or type(line) ~= "string" then return end
+        line = strtrim(line)
+        if line == "" then return end
+        if history[#history] ~= line then
+          table.insert(history, line)
+          while #history > 32 do table.remove(history, 1) end
+        end
+        spreading = true
+        for _, other in ipairs(Boxes()) do
+          Fill(other)
+          if other ~= self then other:AddHistoryLine(line) end
+        end
+        spreading = nil
+      end)
+    end
+    for _, box in ipairs(Boxes()) do Watch(box) end
+    pfUI.chat.WatchHistory = Watch
   end
 
   SkinEditBox(ChatFrameEditBox)

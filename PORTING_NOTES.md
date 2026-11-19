@@ -3,7 +3,22 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 69 (this build)
+## Build 70 (this build)
+
+- Chat: the typing cursor shows again (pfUI cleared every texture of the chat box to remove Blizzard's border, and
+  on 1.14 the cursor is one of them: only the border pieces are cleared now).
+- Chat history: slash commands (/pfcompat inspect ...) and emotes are kept and shared too (the game adds them to a
+  box's history by another route than chat lines). Tested.
+- Auction house paging stuck on page 2: the same with Blizzard's own UI (your test), so the server's answer; not
+  pfUI.
+
+### Checks in build 70 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 70
+1. Chat box: the cursor blinks; up arrow brings back /pfcompat inspect and other commands, also after /reload.
+
+## Build 69
 
 - Unit frames: "Display Overheal" applies at once. The heal preview kept its last drawing until the heal amount
   changed, so 0% seemed to do nothing (the green block past a full health bar, on the portrait). Tested.
