@@ -29,7 +29,11 @@ TrinketMenu (Gello, Torio; jrc13245's 3.5) rebuilt as the pfUI module `trinketme
 - Next: AutoMarker, Outfitter (replacing the equipment manager), one per build.
 
 ### Checks in build 54 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 129/129 checks (new: secure item buttons for slots 13 / 14, a
+swap at once out of combat and after combat in combat, the menu with the bags' trinkets, the auto queue: next ready
+trinket on cooldown, a ready one stays, Priority, Pause Queue; the queue window); 0 pfUI errors, 14 documented
+exceptions and 0 not-allowed taint, 0 protected frame changes in combat, 0 layout findings in the default session,
+all six profiles and with every option on (the menu test sets "only with Shift" itself).
 
 ### In-game checklist for build 54
 1. The trinket bar shows your two trinkets; clicking one uses it (also in combat); bind keys in Key Bindings.

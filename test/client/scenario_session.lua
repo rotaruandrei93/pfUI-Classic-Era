@@ -1038,7 +1038,11 @@ do
       "trinketmenu: the waiting swap happens when combat ends")
 
     -- the menu lists the bags' trinkets
+    -- (with "only with Shift held" on, as in the every-option run, it opens with Shift)
+    local onShift = G.pfUI_config.trinketmenu.menuonshift
+    G.pfUI_config.trinketmenu.menuonshift = "0"
     step("trinketmenu: open the menu", function() tm.menu:Open() end)
+    G.pfUI_config.trinketmenu.menuonshift = onShift
     local shown = 0
     for _, item in ipairs(tm.menu.items) do if item:IsShown() then shown = shown + 1 end end
     check(tm.menu:IsShown() and shown == 2, "trinketmenu: the menu shows the 2 trinkets in the bags (" .. shown .. ")")
