@@ -31,6 +31,12 @@ gossip, quest log, book and letter windows, on by default, in General > Appearan
 for their 1.12 versions, so some may not fit their 1.14 versions: a failing skin says so in chat and can be switched
 off). Also ten Chinese-capable fonts. Do not install those addons separately any more.
 
+Built in since build 52 (Character > Enchants & Stats): Better Character Panel (the enchant of each item beside its
+slot on the character and inspect windows, the weapon's temporary enchant, a red mark on items that could be
+enchanted but are not) and Better Character Stats (a stats panel beside the character window: hit, crit, spell power
+by school, mana regeneration, avoidance and the numbers against a level 63 boss). Rebuilt on the 1.14 client's own
+functions: Nampower is not needed. Do not install those two addons separately.
+
 The port follows upstream pfUI: its new features come in with each merge (the latest brought the redesigned config
 window with live previews of unit frames, raid grids and nameplates, and cast bars on party and raid frames).
 
@@ -144,6 +150,11 @@ Built in from pfUI's extra addons:
 - [pfUI-addonskinner](https://github.com/vakos1/pfUI-addonskinner) by dein0s, RoadBlock and jrc13245, in Roby_Brok's
   OctoWoW fork.
 
-pfUI-eliteoverlay and pfUI-addonskinner come without a license file; they are included with credit to their
+- [Better Character Panel](https://github.com/rotaruandrei93/BetterCharacterPanel) by Walter Bennet and
+  rotaruandrei93 (public domain): its enchant database and translations.
+- [Better Character Stats](https://github.com/USS-Enterprise-Guild/BetterCharacterStats) by moh, Bennylava, Lexie,
+  Spit, Pepopo and MarcelineVQ (USS Enterprise edition): its stats and formulas.
+
+pfUI-eliteoverlay, pfUI-addonskinner and Better Character Stats come without a license file; they are included with credit to their
 authors. The fonts keep their own licenses (most of CustomMedia's are open fonts; Microsoft YaHei, ZhunYuan, FZ
 BeiWei KaiShu, Verdana and ITC Quorum are commercial fonts) and are included as provided.

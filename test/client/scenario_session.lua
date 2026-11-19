@@ -873,6 +873,74 @@ do
     check(rawget(G.ShopFrame, "backdrop") ~= nil, "shop: a ShopFrame made after login is skinned")
   end
 end
+-- ---------------------------------------------------------------- character panel (enchants and stats)
+-- (Better Character Panel / Better Character Stats, built into pfUI for 1.14)
+do
+  local cp = G.pfUI.charpanel
+  check(cp and cp.EnchantTexts and G.pfUI.charpanel_data and G.pfUI.charpanel_data.PermanentEnchants[15],
+    "charpanel: module and enchant database loaded")
+  if cp and cp.EnchantTexts then
+    local data = G.pfUI.charpanel_data
+    -- a plate chest, epic, item level 60; enchant 15 (Light Armor Kit) or none
+    local link, info = G.GetInventoryItemLink, G.GetItemInfo
+    local weapon = G.GetWeaponEnchantInfo
+    local chest = "|cffa335ee|Hitem:16905:15:0:0|h[Chest]|h|r"
+    G.GetInventoryItemLink = function(unit, slot)
+      if slot == 5 then return chest end
+      if slot == 16 then return "|cffa335ee|Hitem:19019:0:0:0|h[Sword]|h|r" end
+    end
+    G.GetItemInfo = function(l)
+      if type(l) ~= "string" then return nil end
+      if l:find("item:16905") then return "Chest", l, 4, 66, 60, "Armor", "Plate", 1, "INVTYPE_CHEST", 0, 0, 4, 4 end
+      if l:find("item:19019") then return "Sword", l, 5, 80, 60, "Weapon", "One-Handed Swords", 1, "INVTYPE_WEAPONMAINHAND", 0, 0, 2, 7 end
+    end
+    G.GetWeaponEnchantInfo = function() return true, 600000, 0, 1, false, 0, 0, nil end
+    local perm = cp.EnchantTexts("player", 5)
+    check(perm:find(data.PermanentEnchants[15][2], 1, true), "charpanel: the chest's enchant is named (" .. perm .. ")")
+    chest = "|cffa335ee|Hitem:16905:0:0:0|h[Chest]|h|r"
+    local _, _, missing = cp.EnchantTexts("player", 5)
+    check(missing, "charpanel: an epic chest without enchant is marked")
+    G.pfUI_config.charpanel.missing_quality = "5"
+    _, _, missing = cp.EnchantTexts("player", 5)
+    G.pfUI_config.charpanel.missing_quality = "3"
+    check(not missing, "charpanel: below the minimum quality it is not marked")
+    local _, temp = cp.EnchantTexts("player", 16)
+    check(temp:find(data.TemporaryEnchants[1][2], 1, true), "charpanel: the weapon's temporary enchant is named (" .. temp .. ")")
+
+    -- the character window: the texts beside the slot, the stats panel beside the window
+    local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+    chest = "|cffa335ee|Hitem:16905:15:0:0|h[Chest]|h|r"
+    step("charpanel: open the character window", function()
+      G.CharacterFrame:Hide(); G.CharacterFrame:Show(); G.PaperDollFrame:Show()
+    end)
+    local o = cp.overlays[G.CharacterChestSlot]
+    do local n = 0; for k in pairs(cp.overlays) do n = n + 1 end
+      G.PaperDollFrame:Hide(); G.PaperDollFrame:Show()
+      local k2 = 0; for k in pairs(cp.overlays) do k2 = k2 + 1 end
+      io.stderr:write("DBG after pd hide/show k2=" .. k2 .. " script=" .. tostring(G.PaperDollFrame:GetScript("OnShow")) .. "\n")
+      local ok, err = pcall(cp.RefreshVisible); local m = 0; for k in pairs(cp.overlays) do m = m + 1 end
+      io.stderr:write("DBG after refresh ok=" .. tostring(ok) .. " err=" .. tostring(err) .. " m=" .. m .. " pdvis=" .. tostring(G.PaperDollFrame:IsVisible()) .. " pdshown=" .. tostring(G.PaperDollFrame:IsShown()) .. "\n")
+      io.stderr:write("DBG n=" .. n .. " o=" .. tostring(o) .. " text=" .. tostring(o and o.perm:GetText()) .. " cf=" .. tostring(G.CharacterFrame:IsVisible()) .. " link=" .. tostring(G.GetInventoryItemLink("player", 5)) .. " en=" .. tostring(G.pfUI_config.charpanel.enchants) .. "\n") end
+    check(o and o.perm:GetText() and o.perm:GetText():find(data.PermanentEnchants[15][2], 1, true),
+      "charpanel: the chest slot shows its enchant")
+    local panel = cp.panel
+    check(panel and panel:IsVisible(), "charpanel: the stats panel shows with the character window")
+    if panel then
+      step("charpanel: update the stats", function() cp.Update() end)
+      local rows = 0
+      for _, card in ipairs({ panel:GetChildren() }) do rows = rows + 1 end
+      check(rows > 0, "charpanel: the panel has its parts")
+    end
+    local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+    check(after == errs, "charpanel: no error while showing enchants and stats")
+    if G.CharacterAttributesFrame then
+      check(not G.CharacterAttributesFrame:IsVisible(), "charpanel: the game's stat boxes are hidden (the panel has them)")
+    end
+    step("charpanel: close the character window", function() G.CharacterFrame:Hide() end)
+    G.GetInventoryItemLink, G.GetItemInfo, G.GetWeaponEnchantInfo = link, info, weapon
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
