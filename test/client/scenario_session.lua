@@ -1238,14 +1238,15 @@ do
   check(th and th.ReadPacket and th.Sorted, "threat: module loaded")
   if th and th.ReadPacket then
     local me = G.UnitName("player")
-    step("threat: a Turtle WoW answer", function() th.ReadPacket("TWTv4=Tanky:1:10000:100:1;" .. me .. ":0:9000:90:1;Mage:0:2000:20:0") end)
+    -- (no step: a step lets time pass, and out of combat the meter clears itself)
+    mock.safecall("threat: a Turtle WoW answer", function() th.ReadPacket("TWTv4=Tanky:1:10000:100:1;" .. me .. ":0:9000:90:1;Mage:0:2000:20:0") end)
     check(th.source == "server" and th.list.Tanky and th.list.Tanky.tank and th.list[me].perc == 90, "threat: the server's threat lines are read")
     local rows = th.Sorted()
     local aggro
     for _, r in ipairs(rows) do if r.d.aggro then aggro = r end end
     check(aggro and aggro.d.threat == 11000 and rows[1] == aggro, "threat: the aggro line is 110% of the tank in melee range, on top")
     th.frame:Show()
-    step("threat: bars", function() th.Refresh() end)
+    mock.safecall("threat: bars", function() th.Refresh() end)
     check(th.frame.bars[1]:IsShown() and th.frame.bars[4]:IsShown() and not th.frame.bars[5]:IsShown(), "threat: one bar per player and the aggro line")
     check(th.warned, "threat: a warning at 90% (over 85%)")
     th.list, th.warned = {}, nil
