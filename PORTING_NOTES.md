@@ -23,7 +23,10 @@ the width it uses is tested).
   Blizzard's own code for 1.14 to compare with).
 
 ### Checks in build 59 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 161/161 checks (new: the window manager's width for the
+character window covers the stats panel while it shows, the game's own width on the other tabs); 0 pfUI errors, 14
+documented exceptions and 0 not-allowed taint, 0 layout findings in the default session, all six profiles and with
+every option on.
 
 ### In-game checklist for build 59
 1. Open the character window, then the spellbook (or talents): the spellbook opens right of the stats panel.

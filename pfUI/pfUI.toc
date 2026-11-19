@@ -3,7 +3,7 @@
 ## Author: Shagu - modified by me0wg4ming & brues
 ## Notes: A complete user interface replacement.
 ## Notes-ruRU: Полная замена пользовательского интерфейса.
-## Version: 1.14-port build 58
+## Version: 1.14-port build 59
 ## SavedVariables: pfUI_profiles, pfUI_addon_profiles, pfUI_cache, pfUI_combatlog, pfUI_automarker
 ## SavedVariablesPerCharacter: pfUI_config, pfUI_init, pfUI_playerDB, pfUI_eqmgr, pfUI_totems, pfUI_trinketmenu, pfUI_outfitter
 ## X-Website: https://github.com/brues-code/pfUI
