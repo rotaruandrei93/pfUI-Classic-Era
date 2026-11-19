@@ -139,9 +139,13 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       if pfUI_Compat114 then
         local H = 22
         for _, box in ipairs({ BrowseName, BrowseMinLevel, BrowseMaxLevel }) do box:SetHeight(H) end
-        -- (the drop down's box is its frame less 1 px at the top and 6 at the bottom, 15 in from
-        -- the sides: a frame of H + 7 gives a box of H, placed so its top meets the name box's)
-        BrowseDropDown:SetHeight(H + 7)
+        -- (pfUI's box of the drop down is H high from 1 px under the frame's top, 15 in from the
+        -- sides: the frame itself keeps Blizzard's height, which UIDropDownMenu_Initialize sets
+        -- again on every show; placed so the box's top meets the name box's)
+        BrowseDropDown.backdrop:ClearAllPoints()
+        BrowseDropDown.backdrop:SetPoint("TOPLEFT", BrowseDropDown, "TOPLEFT", 15, -1)
+        BrowseDropDown.backdrop:SetPoint("TOPRIGHT", BrowseDropDown, "TOPRIGHT", -15, -1)
+        BrowseDropDown.backdrop:SetHeight(H)
         BrowseDropDown:ClearAllPoints()
         BrowseDropDown:SetPoint("TOPLEFT", BrowseMaxLevel, "TOPRIGHT", 20 - 15, 1)
         local function Check(check, size) if check then check:SetSize(size, size) end end

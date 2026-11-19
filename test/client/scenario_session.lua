@@ -1489,8 +1489,9 @@ end
 do
   if G.BrowseName and G.BrowseSearchButton and G.BrowseDropDown and rawget(G.BrowseDropDown, "backdrop") then
     local h = G.BrowseName:GetHeight()
-    check(h == G.BrowseSearchButton:GetHeight() and math.abs(G.BrowseDropDown:GetHeight() - 7 - h) < .5,
-      ("auction: the search row has one height (%s, %s, %s)"):format(tostring(h), tostring(G.BrowseSearchButton:GetHeight()), tostring(G.BrowseDropDown:GetHeight() - 7)))
+    local box = G.BrowseDropDown.backdrop:GetHeight()
+    check(h == G.BrowseSearchButton:GetHeight() and math.abs(box - h) < .5,
+      ("auction: the search row has one height (%s, %s, %s)"):format(tostring(h), tostring(G.BrowseSearchButton:GetHeight()), tostring(box)))
   end
 end
 
