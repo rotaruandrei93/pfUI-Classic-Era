@@ -34,7 +34,11 @@ down while Outfitter is on):
   off).
 
 ### Checks in build 56 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 149/149 checks (new: special outfits made, a new outfit from what
+is worn, wearing from the bags, only the weapon in combat and the rest after, the riding outfit and the gloves worn
+before coming back, Boss / Level 63 by target, the panel with the stats panel aside, the equipment manager standing
+down); 0 pfUI errors, 14 documented exceptions and 0 not-allowed taint, 0 layout findings in the default session,
+all six profiles and with every option on (the Outfits button first sat 4 px past the window's right edge: moved in).
 
 ### In-game checklist for build 56
 1. Character window > Outfits: New with a name (from what you wear); change some gear, New again; tick each to swap.

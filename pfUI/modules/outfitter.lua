@@ -420,7 +420,7 @@ pfUI:RegisterModule("outfitter", function ()
   toggle:SetSize(64, 18)
   SkinButton(toggle)
   toggle:SetText(T["Outfits"])
-  toggle:SetPoint("TOPRIGHT", CharacterFrame.backdrop or CharacterFrame, "TOPRIGHT", -26, -26)
+  toggle:SetPoint("TOPRIGHT", CharacterFrame.backdrop or CharacterFrame, "TOPRIGHT", -34, -26)
   toggle:SetScript("OnClick", pfScript("OnClick", function() panel:SetShown(not panel:IsShown()) end))
   of.toggle = toggle
 
