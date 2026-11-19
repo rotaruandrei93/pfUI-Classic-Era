@@ -220,9 +220,10 @@ pfUI:RegisterModule("map", function ()
 
     -- 1.14: the yellow outline of the area under the cursor (the game's MapHighlight pin). On the
     -- RavenCraft / CapyCraft client Kalimdor's outline on the world map is drawn beside it (the same
-    -- without pfUI: the game's own data). On the world map it is hidden; Map > "Outline The Area
-    -- Under The Cursor" turns all of them off. The pin itself is left alone, its texture is hidden
-    -- after each of the game's refreshes.
+    -- without pfUI: the game's own data); it is moved onto Kalimdor's area after each of the game's
+    -- refreshes. Map > "Outline The Area Under The Cursor" turns all outlines off. The pin itself is
+    -- left alone: only its texture is placed or hidden.
+    local KALIMDOR = 1414 -- (Kalimdor's map ID on the Classic Era client)
     if pfUI_Compat114 and WorldMapFrame.EnumeratePinsByTemplate and not pfUI.map.outlineHooked then
       for pin in WorldMapFrame:EnumeratePinsByTemplate("MapHighlightPinTemplate") do
         if pin.Refresh and pin.HighlightTexture then
@@ -236,7 +237,25 @@ pfUI:RegisterModule("map", function ()
             local id = map and map.GetMapID and map:GetMapID()
             local info = id and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
             local world = Enum and Enum.UIMapType and info and (info.mapType == Enum.UIMapType.World or info.mapType == Enum.UIMapType.Cosmic)
-            if world then self.HighlightTexture:Hide() end
+            if not world then return end
+            -- Kalimdor's outline is placed by the game beside Kalimdor: it goes onto the area the
+            -- game gives for Kalimdor on this map (GetMapRectOnMap: the data its zones and the
+            -- player arrow are placed by). Eastern Kingdoms' is right and stays as the game drew it.
+            local tex = self.HighlightTexture
+            if not tex:IsShown() then return end
+            local x, y = map.GetNormalizedCursorPosition and map:GetNormalizedCursorPosition()
+            local under = x and C_Map.GetMapInfoAtPosition and C_Map.GetMapInfoAtPosition(id, x, y)
+            if not under or under.mapID ~= KALIMDOR then return end
+            local minX, maxX, minY, maxY
+            if C_Map.GetMapRectOnMap then minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(under.mapID, id) end
+            local w, h = self:GetWidth(), self:GetHeight()
+            if minX and maxX and minY and maxY and maxX > minX and maxY > minY and w > 0 and h > 0 then
+              tex:ClearAllPoints()
+              tex:SetPoint("TOPLEFT", self, "TOPLEFT", minX * w, -minY * h)
+              tex:SetSize((maxX - minX) * w, (maxY - minY) * h)
+            else
+              tex:Hide()
+            end
           end)
         end
       end

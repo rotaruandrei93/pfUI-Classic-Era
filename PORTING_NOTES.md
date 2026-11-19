@@ -3,7 +3,22 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 64 (this build)
+## Build 65 (this build)
+
+- World map: Kalimdor's outline is placed onto Kalimdor instead of hidden. The game draws it beside Kalimdor (also
+  without pfUI); after each time the game places it, pfUI moves it onto the area the game gives for Kalimdor on the
+  world map (C_Map.GetMapRectOnMap: the data its zones and the player arrow are placed by). Eastern Kingdoms' outline
+  is right and stays as the game draws it; the zone outlines too. Not testable offline (the mock has no map data):
+  to be checked in the game. If the area data is missing, the outline is hidden as in build 64.
+
+### Checks in build 65 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 65
+1. World map: hover Kalimdor: its outline on Kalimdor, the size of Kalimdor; hover Eastern Kingdoms: as before.
+2. Build 64's checklist below.
+
+## Build 64
 
 - Outfitter: a click on an outfit's name does what its tick does (puts the outfit on, or takes it off) and selects it,
   so its slot ticks show on the character; taken off, it is unselected. (Your "clicking on an option text also
