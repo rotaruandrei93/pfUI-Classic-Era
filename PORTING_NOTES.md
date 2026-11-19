@@ -18,7 +18,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   to a full last row.
 
 ### Checks in build 69 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 238 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 137 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 69
 1. Display Overheal 0%: no green block past a full bar while healing.
