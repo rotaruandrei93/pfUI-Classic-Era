@@ -1495,6 +1495,25 @@ do
   end
 end
 
+-- the trinket bar looks like the action bars: their slot background and white glow on mouse-over
+do
+  local tm = G.pfUI.trinketmenu
+  local b = tm and tm.buttons and tm.buttons[0]
+  if b and b.glow then
+    local bg = G.pfUI_config.bars.slotbg_texture
+    G.pfUI_config.bars.slotbg_texture = "eagle"
+    step("trinket: background setting", function() G.pfUI.slotbackground.UpdateConfig() end)
+    check(rawget(b, "pfSlotBackground") and b.pfSlotBackground:IsShown() and tostring(b.pfSlotBackground:GetTexture()):find("eagle"),
+      "trinket: the action bars' slot background")
+    G.pfUI_config.bars.slotbg_texture = bg
+    G.pfUI.slotbackground.UpdateConfig()
+    step("trinket: hover", function() b:GetScript("OnEnter")(b) end)
+    local lit = b.glow:IsShown()
+    step("trinket: leave", function() b:GetScript("OnLeave")(b) end)
+    check(lit and not b.glow:IsShown(), "trinket: the action bars' glow on mouse-over")
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

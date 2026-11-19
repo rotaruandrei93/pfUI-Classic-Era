@@ -163,6 +163,20 @@ pfUI:RegisterModule("trinketmenu", function ()
   local buttons = {}
   tm.buttons = buttons
 
+  -- the action bars' look: their slot background (Actionbar > General) and their white glow on
+  -- mouse-over
+  local glowBackdrop = { edgeFile = pfUI.media["img:glow"], edgeSize = 8 }
+  local function ActionLook(b)
+    if pfUI.slotbackground and pfUI.slotbackground.ApplyBar then pfUI.slotbackground.ApplyBar(b) end
+    b.glow = CreateFrame("Frame", nil, b, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    b.glow:SetBackdrop(glowBackdrop)
+    b.glow:SetBackdropBorderColor(1, 1, 1, .8)
+    b.glow:SetAllPoints()
+    b.glow:Hide()
+    b:HookScript("OnEnter", pfScript("OnEnter", function(self) self.glow:Show() end))
+    b:HookScript("OnLeave", pfScript("OnLeave", function(self) self.glow:Hide() end))
+  end
+
   local function Tooltip(self, setter, ...)
     if C.trinketmenu.tooltips ~= "1" then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -208,6 +222,7 @@ pfUI:RegisterModule("trinketmenu", function ()
       if menu then menu:Open() end
     end))
     b:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+    ActionLook(b)
     buttons[which] = b
   end
 
@@ -242,6 +257,7 @@ pfUI:RegisterModule("trinketmenu", function ()
       if self.trinket then Tooltip(self, "SetBagItem", self.trinket.bag, self.trinket.slot) end
     end))
     b:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+    ActionLook(b)
     menu.items[i] = b
     return b
   end
@@ -325,6 +341,8 @@ pfUI:RegisterModule("trinketmenu", function ()
       local texture = GetInventoryItemTexture("player", inv)
       b.icon:SetTexture(texture or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Trinket")
       b.icon:SetDesaturated(not texture)
+      -- (an empty slot shows the action bars' background, as an empty action button does)
+      b.icon:SetShown(texture ~= nil or (C.bars.slotbg_texture or "none") == "none")
       local start, duration = GetInventoryItemCooldown("player", inv)
       b.cd:SetCooldown(start or 0, duration or 0)
       -- notice when a used trinket is ready again

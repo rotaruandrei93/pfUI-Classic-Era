@@ -48,9 +48,19 @@ pfUI:RegisterModule("slotbackground", function ()
   end
 
   pfUI.slotbackground = CreateFrame("Frame")
+  -- other button rows of pfUI that look like the action bars (the trinket bar): the action bars'
+  -- background, now and when the setting changes
+  local extra = setmetatable({}, { __mode = "k" })
+  function pfUI.slotbackground.ApplyBar(button)
+    if not button then return end
+    extra[button] = true
+    local r, g, b, a = GetStringColor(C.bars.slotbg_color)
+    Apply(button, textures[C.bars.slotbg_texture], r, g, b, a)
+  end
   pfUI.slotbackground.UpdateConfig = function()
     UpdateBars()
     UpdateBags()
+    for button in pairs(extra) do pfUI.slotbackground.ApplyBar(button) end
   end
 
   -- bag and bank slots are made when a bag first opens or grows: they get the background then
