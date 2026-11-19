@@ -1082,6 +1082,19 @@ do
     step("trinketmenu: queue window", function() tm:OpenQueue(0) end)
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
     check(G.pfTrinketMenuQueue and G.pfTrinketMenuQueue:IsShown() and after == errs, "trinketmenu: the queue window opens")
+    do
+      local w = G.pfTrinketMenuQueue
+      local strata = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+      check(strata[w:GetFrameStrata()] > strata[G.pfUI.gui:GetFrameStrata()], "trinketmenu: the queue window opens above pfUI's settings")
+      -- the lines under the list: list, Priority, Pause Queue, Profile label, profile box, top to bottom without overlap
+      local order = { w.list, w.priority, w.keep, w.profile.label, w.profile }
+      local ok = true
+      for i = 1, #order - 1 do
+        local lo, hi = order[i]:GetBottom(), order[i + 1]:GetTop()
+        if not lo or not hi or hi > lo + .5 then ok = false end
+      end
+      check(ok, "trinketmenu: the queue window's lines under the list do not overlap")
+    end
     G.pfTrinketMenuQueue:Hide()
 
     db.sort[0], db.enabled[0], db.stats[1001], db.stats[2001] = {}, nil, nil, nil
@@ -1536,6 +1549,10 @@ do
     step("trinket: background setting", function() G.pfUI.slotbackground.UpdateConfig() end)
     check(rawget(b, "pfSlotBackground") and b.pfSlotBackground:IsShown() and tostring(b.pfSlotBackground:GetTexture()):find("eagle"),
       "trinket: the action bars' slot background")
+    -- (not under a box of the button's own: the box is a frame below it, as on the action bars)
+    local own = b.GetBackdrop and b:GetBackdrop()
+    local box = rawget(b, "backdrop")
+    check(not own and box and box:GetFrameLevel() < b:GetFrameLevel(), "trinket: the slot background is not covered by the button's box")
     G.pfUI_config.bars.slotbg_texture = bg
     G.pfUI.slotbackground.UpdateConfig()
     step("trinket: hover", function() b:GetScript("OnEnter")(b) end)

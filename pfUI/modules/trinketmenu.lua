@@ -193,7 +193,7 @@ pfUI:RegisterModule("trinketmenu", function ()
     b:SetAttribute("item", tostring(SLOTS[which]))
     b:SetAttribute("alt-type1", "")
     b:SetAttribute("alt-type2", "")
-    CreateBackdrop(b, nil, true)
+    CreateBackdrop(b) -- (as the action bars: the box on its own frame below, so the slot background shows)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     SetAllPointsOffset(b.icon, b, 2)
     b.icon:SetTexCoord(.08, .92, .08, .92)
@@ -240,7 +240,7 @@ pfUI:RegisterModule("trinketmenu", function ()
     if b then return b end
     b = CreateFrame("Button", nil, menu)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    CreateBackdrop(b, nil, true)
+    CreateBackdrop(b)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     SetAllPointsOffset(b.icon, b, 2)
     b.icon:SetTexCoord(.08, .92, .08, .92)
@@ -440,9 +440,11 @@ pfUI:RegisterModule("trinketmenu", function ()
     which = which or (win and win.which) or 0
     if not win then
       win = CreateFrame("Frame", "pfTrinketMenuQueue", UIParent)
-      win:SetSize(320, 420)
+      win:SetSize(320, 440)
       win:SetPoint("CENTER")
-      win:SetFrameStrata("DIALOG")
+      -- (opened from pfUI's settings, which are on the DIALOG layer: one layer above them)
+      win:SetFrameStrata("FULLSCREEN_DIALOG")
+      win:SetToplevel(true)
       CreateBackdrop(win, nil, nil, .9)
       CreateBackdropShadow(win)
       EnableMovable(win)
@@ -464,10 +466,10 @@ pfUI:RegisterModule("trinketmenu", function ()
         tab:SetScript("OnClick", pfScript("OnClick", function() tm:OpenQueue(i - 1) end))
         win.tabs[i - 1] = tab
       end
-      local function Check(label, y, get, set)
+      local function Check(label, y, get, set, point)
         local cb = CreateFrame("CheckButton", nil, win, "UICheckButtonTemplate")
         cb:SetSize(20, 20)
-        cb:SetPoint("TOPLEFT", win, "TOPLEFT", 10, y)
+        cb:SetPoint(point or "TOPLEFT", win, point or "TOPLEFT", 10, y)
         SkinCheckbox(cb, 16)
         cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontWhite")
         cb.text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
@@ -489,7 +491,7 @@ pfUI:RegisterModule("trinketmenu", function ()
       win.rows = {}
       win.list = CreateFrame("Frame", nil, win)
       win.list:SetPoint("TOPLEFT", win, "TOPLEFT", 10, -104)
-      win.list:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -10, 70)
+      win.list:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -10, 98)
       CreateBackdrop(win.list, nil, true, .5)
       win.offset = 0
       win.list:EnableMouseWheel(true)
@@ -497,14 +499,14 @@ pfUI:RegisterModule("trinketmenu", function ()
         win.offset = math.max(0, win.offset - delta)
         tm:OpenQueue()
       end))
-      -- the selected trinket's flags
-      win.priority = Check(T["Priority"], -356, function() return win.selected and db.stats[win.selected] and db.stats[win.selected].priority end,
-        function(v) if win.selected then db.stats[win.selected] = db.stats[win.selected] or {}; db.stats[win.selected].priority = v end end)
-      win.keep = Check(T["Pause Queue"], -378, function() return win.selected and db.stats[win.selected] and db.stats[win.selected].keep end,
-        function(v) if win.selected then db.stats[win.selected] = db.stats[win.selected] or {}; db.stats[win.selected].keep = v end end)
+      -- the selected trinket's flags, under the list; the profile line under them
+      win.priority = Check(T["Priority"], 72, function() return win.selected and db.stats[win.selected] and db.stats[win.selected].priority end,
+        function(v) if win.selected then db.stats[win.selected] = db.stats[win.selected] or {}; db.stats[win.selected].priority = v end end, "BOTTOMLEFT")
+      win.keep = Check(T["Pause Queue"], 50, function() return win.selected and db.stats[win.selected] and db.stats[win.selected].keep end,
+        function(v) if win.selected then db.stats[win.selected] = db.stats[win.selected] or {}; db.stats[win.selected].keep = v end end, "BOTTOMLEFT")
       win.delay = CreateFrame("EditBox", nil, win)
       win.delay:SetSize(40, 18)
-      win.delay:SetPoint("TOPLEFT", win, "TOPLEFT", 200, -358)
+      win.delay:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -12, 73)
       win.delay:SetAutoFocus(false)
       win.delay:SetNumeric(true)
       win.delay:SetFontObject(GameFontWhite)
@@ -636,6 +638,7 @@ pfUI:RegisterModule("trinketmenu", function ()
     win.delay:SetText(s and s.delay and tostring(s.delay) or "")
     for _, w in ipairs({ win.priority, win.keep, win.delay }) do w:SetAlpha(win.selected and 1 or .4) end
     win:Show()
+    win:Raise()
   end
 
   _G.SLASH_PFTRINKETMENU1, _G.SLASH_PFTRINKETMENU2 = "/trinketmenu", "/tm"

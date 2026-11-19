@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **61**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **62**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_61.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_62.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -81,10 +81,10 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 61: Inspect does not open for some players with pfUI (if it happens, the chat asks for the text
+Still open in build 62: Inspect does not open for some players with pfUI (if it happens, the chat asks for the text
 of /pfcompat inspect, which shows where it stopped), and whether RavenCraft / CapyCraft keep Turtle WoW's spawn
 numbers, which AutoMarker's built-in packs depend on (/am get on a raid trash mob names its pack if they do). To be
-confirmed in game: build 61's fixes (outfits laid out as on 1.12, keybind mode highlight, stats panel inside the character window, scroll bar width, trinket bar look, world map size and its zone outline, model zoom, auction search row), the spellbook / talents opening beside the stats panel (build 59), the Turtle WoW content (build
+confirmed in game: build 62's fixes (trinket queue window in front and its lines apart, trinket bar background), build 61's fixes (outfits laid out as on 1.12, keybind mode highlight, stats panel inside the character window, scroll bar width, trinket bar look, world map size and its zone outline, model zoom, auction search row), the spellbook / talents opening beside the stats panel (build 59), the Turtle WoW content (build
 57), outfits (build 56), the auto marker (build 55), the trinket bar (build 54), proc alerts (build 53), the
 character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular),
 build 51's fixes (world map outline and error, keybind mode, settings search, macro window, smooth scrolling,
@@ -98,6 +98,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **62**: trinket queue window in front of pfUI settings, its lines no longer overlap; trinket bar shows the action bars' slot background.
 - **61**: your build 60 report: outfits laid out as Outfitter on 1.12, keybind mode highlight, stats / outfits inside the character window, wider scroll bars without Blizzard's art, trinket bar look, smaller world map, model zoom, auction search row, Friends / Who / clock fixes.
 - **60**: the Outfits button moved clear of the close button; the offline layout check sees pfUI's own buttons again.
 - **59**: a second window (spellbook, talents, ...) opens right of the stats / outfits panel, not under it.

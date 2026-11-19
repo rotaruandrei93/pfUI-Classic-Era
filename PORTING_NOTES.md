@@ -3,7 +3,33 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 61 (this build)
+## Build 62 (this build)
+
+### Trinket queue window and trinket bar look
+- The Trinket Auto Queue window (opened from pfUI's settings) opened on the same layer as the settings window and
+  could end up behind it. It opens one layer above now and comes to the front.
+- In that window, the Priority and Pause Queue lines and the Profile label sat on top of each other. They are now
+  stacked under the list (Priority with Delay on the right, Pause Queue, then Profile) and the window is a little
+  taller.
+- Trinket bar and its menu: the action bars' slot background (the eagle) was covered by the button's own dark box.
+  The box now sits on its own frame below the button, as on the action bars, so the picture shows. Build 61's test
+  only looked for the picture, not whether something covered it; it checks that too now.
+
+### Open (need the game)
+- Inspect: the text of /pfcompat inspect after a failed inspect.
+- Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
+  trash mob.
+- Spell hit in the stats panel against the gear's spell hit.
+
+### Checks in build 62 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 62
+1. pfUI settings > Actionbar > Trinkets > Edit The Auto Queue: the window in front, its lines apart.
+2. Trinket bar and its menu with the eagle (or your chosen) background, empty slots too.
+3. Build 61's checklist below.
+
+## Build 61
 
 Your build 60 report, three batches.
 
