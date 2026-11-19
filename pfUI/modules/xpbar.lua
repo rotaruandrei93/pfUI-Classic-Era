@@ -4,10 +4,9 @@ pfUI:RegisterModule("xpbar", function ()
   -- Rested-XP gain tracking constants
   local REST_WINDOW = 300    -- seconds of sliding-window samples for rate calc
 
-  local REST_CAP_MUL = 1.5   -- target rested cap = UnitXPMax * 1.5
-  if TURTLE_WOW_VERSION then
-    REST_CAP_MUL = 1.13
-  end
+  -- target rested cap = UnitXPMax * 1.5; Turtle WoW's (also on RavenCraft / CapyCraft) is 1.13
+  -- (read when used: the automatic check also looks for Turtle WoW's windows, made after login)
+  local function RestCapMul() return IsTurtleServer() and 1.13 or 1.5 end
 
   -- Resolve the faction to display: the explicitly remembered one (last to
   -- gain rep) if set, else the player's watched faction. Returns the same
@@ -134,7 +133,7 @@ local function OnEnter(self)
       --   table.insert(lines, { "|cffff8800Report to TWoW if you want a proper display." })
       -- end
 
-      -- Rested gain rate + time to UnitXPMax * REST_CAP_MUL, when sampled
+      -- Rested gain rate + time to UnitXPMax * RestCapMul(), when sampled
       -- UPDATE_EXHAUSTION events span a meaningful interval (e.g., resting
       -- under a Turtle WoW tent generates a fast continuous stream).
       local samples = data.rest_samples
@@ -148,7 +147,7 @@ local function OnEnter(self)
           local rate_per_min = floor(rate_per_sec * 60)
           table.insert(lines, { T["Rested Gain"], "|cff5555ff+" .. rate_per_min .. " " .. T["/ min"] })
 
-          local cap = xpmax * REST_CAP_MUL
+          local cap = xpmax * RestCapMul()
           if exh < cap then
             local sec = (cap - exh) / rate_per_sec
             table.insert(lines, { T["Time to Rested Cap"], "|cffffffff" .. SecondsToTime(sec) })

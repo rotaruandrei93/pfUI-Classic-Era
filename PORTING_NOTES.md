@@ -3,7 +3,47 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 56 (this build)
+## Build 57 (this build)
+
+### Turtle WoW content on RavenCraft and CapyCraft
+Builds 52 to 55 took Turtle WoW's content for something the 1.14 servers do not have; RavenCraft and CapyCraft
+(Capybara Paradise) are Turtle WoW servers for the 1.14 client, so it is all used now:
+- **`pfUI.api.IsTurtleServer()`**: one check for Turtle WoW's content. General > Interface > Server > Turtle WoW
+  Content: automatic (the realm's name: Turtle WoW's realms, RavenCraft, CapyCraft / Capybara, Mysteries of Azeroth;
+  or Turtle WoW's own windows: its shop, transmog, radio), always, never.
+- **Auto marker**: AutoMarker's own packs (1,808 mobs of Turtle WoW's raids and dungeons, 365 packs in order) are
+  built in (`automarker_data.lua`, made by `tools/automarker_data.lua`). A Turtle WoW GUID is 0xF130 + creature ID +
+  spawn number; a 1.14 GUID is Creature-0-server-instance-zone-creature-spawn: mobs are known by creature ID and
+  spawn number (its low 24 bits), which both carry, and packs made with /am are kept that way too (the instance
+  part changes with every instance). The encounter rules that knew mobs by GUID pattern now know them by creature
+  ID: Domo's adds, Gnarlmoon's owls, Incantagos' seekers and affinities, Sanv Tas'dal's rift stalkers and
+  netherwalkers, Rupturan's fragments, exiles and dirt mounds, Mephistroth's doomguards, Onyxia's hatchers, the
+  Timbermaw Hold adds and Rotgrowl's kodiak, the Plague Gargoyles' packs on aggro, Buru's eggs (the mark of an egg
+  that dies, from the combat log's raid flags, goes to the egg that comes back), Solnius' adds by priority, Lord
+  Victor Nefarius. Left out: Echo of Medivh and the Queen in Karazhan (they needed SuperWoW's cast events).
+  /am get shows the target's creature:spawn key and GUID, to compare with AutoMarker's packs.
+- **Character panel**: Turtle WoW's own enchants count for missing enchant marks on a Turtle WoW server; its
+  phases are taken as all open on Turtle WoW servers other than Turtle WoW's realms; the boss miss and glancing
+  rows use Better Character Stats' Turtle WoW formulas there.
+- **Proc alerts**: nothing to change: the Turtle WoW procs (Hot Streak, Arcane Rupture, Astral Boon, ...) were
+  already in; they simply come on these servers.
+- **Experience bar**: Turtle WoW's rested XP cap (1.13 levels instead of 1.5) on a Turtle WoW server.
+
+### Open
+- Inspect does not open for some players with pfUI (reported in build 50; waiting for a test with the Inspect skin
+  off).
+- Whether these servers keep Turtle WoW's spawn numbers (AutoMarker's packs depend on it): /am get on a mob of a
+  pack, compared with automarker_data.lua.
+
+### Checks in build 57 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 57
+1. In Molten Core (or any raid of AutoMarker's lists) target a trash mob, /am get: it names a pack; Shift+Ctrl over
+   it marks the pack. If it says "in no pack", send the line /am get prints.
+2. Character panel: a Turtle WoW-only enchant slot (Karazhan head, ...) marked when missing.
+
+## Build 56
 
 ### New: Outfits (Outfitter built in, in place of the equipment manager)
 pfUI's equipment manager is built on the game's equipment sets (C_EquipmentSet), which the 1.14 Classic Era client

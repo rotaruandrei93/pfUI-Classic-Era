@@ -95,8 +95,10 @@ pfUI:RegisterModule("charpanel", function ()
     local key = slot .. ":" .. item.itemId
     if missingCache[key] ~= nil then return missingCache[key] end
 
+    -- Turtle WoW's own enchants count on a Turtle WoW server (IsTurtleServer); its phases are known
+    -- for Turtle WoW's realms, and taken as all open on the other Turtle WoW servers
+    local turtle = IsTurtleServer()
     local phases = realmPhases[GetRealmName() or ""]
-    -- (Turtle WoW's own enchants: the 1.14 client is not Turtle WoW's)
     local subclass = item.subclass
     -- (the database shares one number range for weapons and armour: armour types are +100)
     if item.class == 4 and subclass then subclass = subclass + 100 end
@@ -106,7 +108,8 @@ pfUI:RegisterModule("charpanel", function ()
     for _, list in ipairs(rules) do
       for _, rule in pairs(list) do
         local types, levelReq, phase, turtleOnly = rule[1], rule[2], rule[3], rule[4]
-        if not turtleOnly and (not phase or (phases and phases[phase])) and level >= (levelReq or 0) then
+        local phaseOpen = not phase or (phases and phases[phase]) or (turtle and not phases)
+        if (not turtleOnly or turtle) and phaseOpen and level >= (levelReq or 0) then
           local typeOk = not types or #types == 0
           if not typeOk then
             for _, t in ipairs(types) do
@@ -318,16 +321,27 @@ pfUI:RegisterModule("charpanel", function ()
     return equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONOFFHAND"
   end
 
-  -- [ against a level 63 boss ] (Better Character Stats' formulas for the 1.12 game, not Turtle WoW's)
+  -- [ against a level 63 boss ] (Better Character Stats' formulas: Turtle WoW's on a Turtle WoW
+  -- server, the 1.12 game's elsewhere)
   local function MissChance(skill, dual)
     local diff = skill - 315
-    local miss = diff < -10 and 5 - diff * 0.2 or 5 - diff * 0.1
     local hit = GetHitModifier() or 0
-    if diff < -10 and hit > 0 then hit = hit - 1 end
-    miss = miss - hit + (dual and 19 or 0)
+    local miss
+    if IsTurtleServer() then
+      miss = 5 - diff * 0.2 - hit
+    else
+      miss = diff < -10 and 5 - diff * 0.2 or 5 - diff * 0.1
+      if diff < -10 and hit > 0 then hit = hit - 1 end
+      miss = miss - hit
+    end
+    miss = miss + (dual and 19 or 0)
     return math.max(0, math.min(miss, 60))
   end
   local function GlanceReduction(skill)
+    -- (Better Character Stats gives the damage a glancing blow keeps; shown here as the damage lost)
+    if IsTurtleServer() then
+      return math.max(0, 100 - (65 + (skill - 300) * 2))
+    end
     local diff = 315 - skill
     local low = math.max(math.min(1.3 - 0.05 * diff, 0.91), 0.01)
     local high = math.max(math.min(1.2 - 0.03 * diff, 0.99), 0.2)

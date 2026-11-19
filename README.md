@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **56**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **57**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_56.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_57.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -23,6 +23,10 @@ the 1.14 way: action bars, unit frames and the totem bar use secure buttons, so 
 the game's option windows, Key Bindings, the AddOn list, Looking For Group) get pfUI's look too, and the windows
 Blizzard rebuilt for 1.14 (mailbox, merchant, trade) are fitted to their new shape. The full module and skin
 checklist, with what is still open and what cannot work on 1.14, is in [PORTING_NOTES.md](PORTING_NOTES.md).
+
+Servers with Turtle WoW's content on the 1.14 client (RavenCraft, CapyCraft / Capybara Paradise) are known by their
+realm name or Turtle WoW's own windows (General > Interface > Turtle WoW Content: automatic, always, never): Turtle
+WoW's enchants and formulas in the character panel, its raids in the auto marker, its rested XP cap.
 
 Built in since build 47, with their settings in `/pfui`: pfUI-CustomMedia (about 80 fonts, 400 bar textures, 30
 gryphon pictures, button and bag slot backgrounds), pfUI-chatscrollbutton (a jump-to-bottom button in scrolled-up
@@ -46,8 +50,8 @@ your bags to swap in, and an auto queue that swaps in the next one when a trinke
 install it separately.
 
 Built in since build 55 (Combat > Auto Marker): AutoMarker (save a pack's raid marks once with /am, then mark the
-whole pack again with one key or Shift+Ctrl over one of its mobs; some encounters marked by themselves). On 1.14 it
-marks through visible nameplates and targets, and its Turtle WoW pack list does not apply. Do not install it
+whole pack again with one key or Shift+Ctrl over one of its mobs; its own packs for Turtle WoW's raids and dungeons;
+some encounters marked by themselves). On 1.14 it marks through visible nameplates and targets. Do not install it
 separately.
 
 Built in since build 56 (the Outfits button on the character window, Character > Outfits): Outfitter, in place of
@@ -77,8 +81,8 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 56: Inspect does not open for some players with pfUI (being narrowed down in game). To be confirmed in game: outfits
-(build 56), the auto marker (build 55), the trinket bar (build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
+Still open in build 57: Inspect does not open for some players with pfUI (being narrowed down in game). To be confirmed in game: the
+Turtle WoW packs of the auto marker (/am get on a raid mob, build 57), outfits (build 56), the auto marker (build 55), the trinket bar (build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
 smooth scrolling, auction house rarity box, server windows), build 49's and 50's fixes, the built-in extras
 (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under
 Wayland, not pfUI). Looks, real combat and group features are checked in the game.
@@ -89,6 +93,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **57**: Turtle WoW content on RavenCraft / CapyCraft: AutoMarker's Turtle packs and encounter rules, Turtle WoW's
+  enchants and formulas in the character panel, its rested XP cap; General > Interface > Turtle WoW Content.
 - **56**: Outfitter built in, in place of the equipment manager (Outfits on the character window): outfits, accessory
   outfits and special outfits worn by themselves (riding, city, forms, boss / trash targets).
 - **55**: AutoMarker built in (Combat > Auto Marker, /am): packs you make are marked again with one key.

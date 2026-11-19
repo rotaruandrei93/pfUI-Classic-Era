@@ -1124,7 +1124,8 @@ do
       local t = mobs.target; mobs.target = mobs.nameplate1; am.Command("add"); mobs.target = t
     end)
     local pack = am.db.packs[zone] and am.db.packs[zone].ogres
-    check(pack and pack[mobs.target.guid] == 8 and pack[mobs.nameplate1.guid] == 7, "automarker: the pack keeps each mob's mark")
+    -- (mobs kept by creature ID and spawn number: the instance part of a 1.14 GUID changes every run)
+    check(pack and pack["100:3"] == 8 and pack["100:2"] == 7, "automarker: the pack keeps each mob's mark, by creature and spawn")
     -- marks gone: marking the pack puts them back through the target and the nameplate
     mobs.target.mark, mobs.nameplate1.mark = nil, nil
     set = {}
@@ -1157,6 +1158,15 @@ do
     step("automarker: raid member", function() am.Command("mark") end)
     check(#set == 0, "automarker: a raid member without lead or assist sets no marks")
     G.IsInRaid = function() return false end
+    -- AutoMarker's own Turtle WoW packs: the Orgrimmar dummies (0xF13000C55326FDD0 = creature 50515,
+    -- spawn 0x26FDD0) in the 1.14 GUID form
+    zone = "Orgrimmar"
+    mobs = {
+      target = { guid = "Creature-0-5000-1-100-50515-000026FDD0", name = "Dummy" },
+      nameplate1 = { guid = "Creature-0-5000-1-100-50514-000026FDCE", name = "Dummy" },
+    }
+    step("automarker: AutoMarker's pack", function() am.Command("mark") end)
+    check(mobs.target.mark == 8 and mobs.nameplate1.mark == 6, "automarker: AutoMarker's Turtle WoW packs mark by creature and spawn")
     -- Razuvious' four understudies get AutoMarker's marks in GUID order once all four are seen
     zone = "Naxxramas"
     mobs = {}
@@ -1271,6 +1281,55 @@ do
     G.pfUI_outfitter.worn = {}
     G.pfUI_outfitter.restore = {}
   end
+end
+
+-- ---------------------------------------------------------------- Turtle WoW content (RavenCraft, CapyCraft, Turtle WoW)
+do
+  local api = G.pfUI.api
+  local setting = G.pfUI_config.global.turtle
+  G.pfUI_config.global.turtle = "1"
+  check(api.IsTurtleServer() == true, "turtle: 'always' says Turtle WoW content")
+  G.pfUI_config.global.turtle = "0"
+  check(api.IsTurtleServer() == false, "turtle: 'never' says none")
+  local realm = G.GetRealmName
+  G.GetRealmName = function() return "RavenCraft" end
+  G.pfUI_config.global.turtle = "auto"
+  check(api.IsTurtleServer() == true, "turtle: automatic knows RavenCraft by its name")
+  G.GetRealmName = realm
+  -- the character panel's boss miss: Turtle WoW's formula (5% - 0.2% per skill point - hit) on Turtle
+  local cp = G.pfUI.charpanel
+  if cp and cp.MissChance then
+    local hit = G.GetHitModifier
+    G.GetHitModifier = function() return 0 end
+    -- (skill 310: Turtle WoW 5 + 5 x 0.2 = 6%, the 1.12 game 5 + 5 x 0.1 = 5.5%)
+    G.pfUI_config.global.turtle = "1"
+    local turtle = cp.MissChance(310)
+    G.pfUI_config.global.turtle = "0"
+    local classic = cp.MissChance(310)
+    G.GetHitModifier = hit
+    check(math.abs(turtle - 6) < .01 and math.abs(classic - 5.5) < .01,
+      ("turtle: boss miss by the server's formula (%.2f / %.2f)"):format(turtle, classic))
+    -- a Turtle WoW-only head enchant counts as possible on a Turtle WoW server only
+    local data = G.pfUI.charpanel_data
+    local turtleOnly
+    for _, rule in pairs(data.HeadPermanentEnchants) do if rule[4] then turtleOnly = true end end
+    if turtleOnly then
+      local item = { itemId = 999001, permanentEnchantId = 0, quality = 4, level = 1, class = 4, subclass = 4, complete = true }
+      -- (only the Turtle WoW-only rules are kept for this check)
+      local saved = data.HeadPermanentEnchants
+      local keep, only = {}, {}
+      for k, rule in pairs(saved) do keep[k] = rule; if rule[4] then only[k] = rule end end
+      for k in pairs(keep) do if not only[k] then saved[k] = nil end end
+      G.pfUI_config.global.turtle = "1"
+      local onTurtle = cp.IsMissingEnchant(1, item)
+      item.itemId = 999002
+      G.pfUI_config.global.turtle = "0"
+      local elsewhere = cp.IsMissingEnchant(1, item)
+      for k, rule in pairs(keep) do saved[k] = rule end
+      check(onTurtle and not elsewhere, "turtle: Turtle WoW's own enchants count on a Turtle WoW server")
+    end
+  end
+  G.pfUI_config.global.turtle = setting
 end
 
 -- ---------------------------------------------------------------- report

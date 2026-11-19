@@ -1724,6 +1724,25 @@ function pfUI.api.AfterCombat(key, fn)
   end
 end
 
+-- [ IsTurtleServer ]
+-- Whether the server runs Turtle WoW's content (its raids, procs, enchants and formulas): Turtle
+-- WoW's own realms, and servers built on it for the 1.14 client (RavenCraft, CapyCraft / Capybara
+-- Paradise). General > Interface > "Turtle WoW Content": automatic (by the realm's name, or Turtle
+-- WoW's own windows: its shop, transmog and radio), always or never.
+-- return       [bool]        true on a Turtle WoW server
+local turtleRealms = { "nordanaar", "tel'abim", "ambershire", "eversong wilds", "ravencraft", "capycraft",
+  "capybara", "mysteries of azeroth", "turtle" }
+function pfUI.api.IsTurtleServer()
+  local setting = pfUI_config.global and pfUI_config.global.turtle or "auto"
+  if setting == "1" then return true end
+  if setting == "0" then return false end
+  local realm = strlower(GetRealmName() or "")
+  for _, name in ipairs(turtleRealms) do
+    if realm:find(name, 1, true) then return true end
+  end
+  return (_G.TURTLE_WOW_VERSION or _G.ShopFrame or _G.TransmogFrame or _G.EBC_Minimap) and true or false
+end
+
 -- [ HideBlizzard ]
 -- Hides a Blizzard frame for good without writing anything onto it: its events
 -- are dropped and it is parked under a hidden frame, so Blizzard's own Show()

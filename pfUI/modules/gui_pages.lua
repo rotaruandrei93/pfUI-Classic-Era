@@ -1222,6 +1222,10 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     end, nop)
     p:Checkbox(string.format(T["Pixel Perfect UI-Scale: %s (Overrides UI-Scale)"], round(PixelUtil.GetPixelToUIUnitFactor(), 2)), C.global, "pixelperfect")
 
+    p:Header(T["Server"])
+    -- (RavenCraft, CapyCraft and Turtle WoW's realms: their raids, procs, enchants and formulas)
+    p:Dropdown(T["Turtle WoW Content"], C.global, "turtle", {
+      "auto:" .. T["Automatic"], "1:" .. T["Always"], "0:" .. T["Never"] }, nop)
     p:Header(T["Numbers & Names"])
     p:Dropdown(T["Abbreviate Numbers"], C.unitframes, "abbrevnum", D.abbrevnum)
     p:Checkbox(T["Abbreviate Unit Names"], C.unitframes, "abbrevname")

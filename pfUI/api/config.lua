@@ -1020,6 +1020,8 @@ function pfUI:LoadConfig()
 
   pfUI:UpdateConfig("character",  "inventory",   "durability",       "1")
   pfUI:UpdateConfig("character",  "inventory",   "equipflyout",      "0")
+  -- Turtle WoW content on this server: auto (realm name, Turtle WoW's windows), 1 always, 0 never
+  pfUI:UpdateConfig("global",     nil,           "turtle",            "auto")
   -- outfits (from Outfitter)
   pfUI:UpdateConfig("outfitter",  nil,           "auto",              "1")
   pfUI:UpdateConfig("outfitter",  nil,           "target",            "1")
