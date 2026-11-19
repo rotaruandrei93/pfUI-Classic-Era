@@ -655,6 +655,28 @@ pfUI:RegisterModule("swingtimer", function ()
   if sw_showoh then EnableRangeCheck(OFFHAND) end
   if sw_showranged then EnableRangeCheck(RANGED) end
 
+  -- Flurry charges on the main hand bar (from SP_SwingTimer): warriors and shamans
+  if C.unitframes.swingtimerflurry == "1" then
+    local FLURRY = GetSpellInfo(12966)
+    mainhand.flurry = mainhand:CreateFontString(nil, "OVERLAY")
+    mainhand.flurry:SetFont(pfUI.font_default, sw_fontsize, "OUTLINE")
+    mainhand.flurry:SetPoint("LEFT", mainhand, "LEFT", 3, 0)
+    mainhand.flurry:SetTextColor(1, .8, .2, 1)
+    function pfUI.swingtimer.UpdateFlurry()
+      local charges
+      for i = 1, 40 do
+        local name, _, count = UnitBuff("player", i)
+        if not name then break end
+        if name == FLURRY then charges = (count and count > 0) and count or 1 break end
+      end
+      mainhand.flurry:SetText(charges and (FLURRY .. " " .. charges) or "")
+    end
+    local aura = CreateFrame("Frame")
+    aura:RegisterUnitEvent("UNIT_AURA", "player")
+    aura:SetScript("OnEvent", pfScript("OnEvent", function() pfUI.swingtimer.UpdateFlurry() end))
+    pfUI.swingtimer.UpdateFlurry()
+  end
+
   UpdateWeaponSpeeds()
   UpdateColors()
 end)

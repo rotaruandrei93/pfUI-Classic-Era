@@ -3,7 +3,49 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 70 (this build)
+## Build 71 (this build)
+
+Four of the addons asked for, rebuilt as pfUI modules for 1.14 (each switches off by itself when the original addon
+is loaded). Their settings: pfUI settings -> General -> Automation and Mailbox, Combat -> Threat Meter, Actionbar ->
+Action Sets.
+
+- Automation (from _LazyPig): talk skipped when an NPC has one thing to do (an innkeeper of your home inn goes
+  straight to the goods; hold Shift to talk); hold Alt to accept, hand in and repeat quests (the quest chosen with Alt
+  is chosen again next time, the reward too); invites accepted from guild / friends / everyone (not in or queued for a
+  battleground); summons; resurrection in instances when the healer is out of combat; duels declined (Shift allows);
+  battlegrounds: release spirit, leave when it ends, block shared quests, tell the group when queued, Need on
+  everything; loot rolls by rule (Zul'Gurub coins and bijous, Molten Core materials, Ahn'Qiraj scarabs and idols,
+  Corrupted Sand, Dream Shards, Naxxramas scraps, green items); world chat hidden in dungeons / raids /
+  battlegrounds / everywhere; repeated messages hidden for 70 seconds; green / blue roll messages hidden; Blessing
+  of Salvation and mana buffs removed out of combat; stand up and get off the mount when the game asks; farther
+  camera. Left out because 1.14 lets only Blizzard's buttons do them: stance changes, joining or queueing a
+  battleground by itself, trading and following by key, the Ctrl+Alt key combos. Left out because pfUI has them:
+  grey selling and repair, loot window at the cursor, right-click into mail / trade, stack splitting.
+- Mailbox (from TurtleMail): Auction House and returned letters marked in the inbox; right-click a letter to take its
+  gold and items and delete it when empty (never a COD letter, never another letter that moved into its place);
+  the gold collected at the mailbox shown under the inbox and in chat when leaving; a log of the mail sent and
+  received (Log button next to Open All, or /pfmail log). Opening all mail, 12 attachments and name completion are
+  the 1.14 mailbox's own.
+- Action sets (from SimpleActionSets): save the action bars (all or some of the 10 pages) as named sets and put them
+  back from the window (/sas) or a macro (/sas swap name). A set chosen in combat is put on when the fight ends.
+- Threat meter (from TWThreat): the group's threat on your target as bars with the "pull aggro" line (110% in melee
+  range, 130% at range) and a warning sound at 85% (settable). It reads the game's own threat, or asks the server
+  the way TWThreat did on Turtle WoW; whichever your server answers. Moved with unlock mode.
+- Swing timer (from SP_SwingTimer): pfUI's swing timer already had the off-hand and ranged toggles and the range
+  colour; it now also shows Flurry charges on the main-hand bar. SP_SwingTimer's Slam macro cannot work on 1.14
+  (spells cast by a /run script are blocked).
+- TurtleCalendar dropped as you asked. Next: aux, pfQuest, DPSMate.
+
+### Checks in build 71 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 71
+1. Gossip: an innkeeper of your home inn opens the shop; Shift keeps the talk. Alt at a quest giver.
+2. Mailbox: icons on AH / returned letters, right-click a letter, the Log button.
+3. /sas: save a set, change a bar, apply the set.
+4. Threat meter in a group fight: does it fill (and is it marked "(Turtle)")?
+
+## Build 70
 
 - Chat: the typing cursor shows again (pfUI cleared every texture of the chat box to remove Blizzard's border, and
   on 1.14 the cursor is one of them: only the border pieces are cleared now).

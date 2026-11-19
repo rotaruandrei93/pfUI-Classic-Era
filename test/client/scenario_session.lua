@@ -1037,6 +1037,222 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- automation (_LazyPig)
+do
+  local lp = G.pfUI.lazypig
+  check(lp and lp.Gossip and lp.SpamFilter, "lazypig: module loaded")
+  if lp and lp.Gossip then
+    local cfg = G.pfUI_config.lazypig
+    local saved = {}
+    local names = { "GetGossipOptions", "GetGossipActiveQuests", "GetGossipAvailableQuests", "SelectGossipOption",
+      "SelectGossipAvailableQuest", "SelectGossipActiveQuest", "GetBindLocation", "GetZoneText", "IsShiftKeyDown",
+      "IsAltKeyDown", "GetNumQuestChoices", "GetQuestReward", "AcceptGroup", "StaticPopup_Hide", "IsInGroup",
+      "GetLootRollItemLink", "GetLootRollItemInfo", "RollOnLoot", "ConfirmLootRoll", "IsInInstance" }
+    for _, n in ipairs(names) do saved[n] = G[n] end
+    local calls = {}
+    local function spy(n) G[n] = function(...) calls[n] = { ... }; calls[n].n = (calls[n] and calls[n].n or 0) + 1 end end
+    for _, n in ipairs({ "SelectGossipOption", "SelectGossipAvailableQuest", "SelectGossipActiveQuest", "GetQuestReward",
+      "AcceptGroup", "StaticPopup_Hide", "RollOnLoot", "ConfirmLootRoll" }) do spy(n) end
+    G.GetZoneText = function() return "Goldshire" end
+    G.GetBindLocation = function() return "Goldshire" end
+    G.GetGossipActiveQuests = function() end
+    G.GetGossipAvailableQuests = function() end
+    G.IsShiftKeyDown = function() return false end
+    G.IsAltKeyDown = function() return false end
+    G.IsInInstance = function() return false, "none" end
+
+    -- an innkeeper of the inn that is already home: straight to the goods
+    G.GetGossipOptions = function() return "Make this inn your home.", "binder", "Let me browse your goods.", "vendor" end
+    step("lazypig: innkeeper", function() lp.Gossip() end)
+    check(calls.SelectGossipOption and calls.SelectGossipOption[1] == 2, "lazypig: the vendor option is chosen when the inn is home already")
+    calls.SelectGossipOption = nil
+    G.IsShiftKeyDown = function() return true end
+    step("lazypig: innkeeper with Shift", function() lp.Gossip() end)
+    check(not calls.SelectGossipOption, "lazypig: Shift held keeps the talk")
+    G.IsShiftKeyDown = function() return false end
+    G.GetBindLocation = function() return "Elsewhere" end
+    step("lazypig: innkeeper of another inn", function() lp.Gossip() end)
+    check(not calls.SelectGossipOption, "lazypig: two real choices are left to the player")
+
+    -- Alt held: the remembered quest is chosen again, then accepted and handed in
+    G.GetGossipOptions = function() end
+    G.GetGossipAvailableQuests = function() return "First", 10, false, 0, false, false, false, "Second", 10, false, 0, true, false, false end
+    G.IsAltKeyDown = function() return true end
+    lp.record.title = "Second"
+    step("lazypig: Alt at a quest giver", function() lp.Gossip() end)
+    check(calls.SelectGossipAvailableQuest and calls.SelectGossipAvailableQuest[1] == 2, "lazypig: Alt picks the remembered quest")
+    lp.record.title = nil
+    G.GetGossipActiveQuests = function() return "Done", 10, false, true, false, false end
+    calls.SelectGossipAvailableQuest = nil
+    step("lazypig: Alt with a finished quest", function() lp.Gossip() end)
+    check(calls.SelectGossipActiveQuest and calls.SelectGossipActiveQuest[1] == 1 and not calls.SelectGossipAvailableQuest, "lazypig: Alt hands in a finished quest first")
+    G.GetNumQuestChoices = function() return 0 end
+    step("lazypig: Alt at the reward", function() lp.Quest("QUEST_COMPLETE") end)
+    check(calls.GetQuestReward, "lazypig: Alt takes the reward when there is no choice")
+    calls.GetQuestReward = nil
+    G.GetNumQuestChoices = function() return 3 end
+    step("lazypig: Alt at a reward choice", function() lp.Quest("QUEST_COMPLETE") end)
+    check(not calls.GetQuestReward, "lazypig: a reward choice is left to the player")
+    G.IsAltKeyDown = function() return false end
+
+    -- invites: friends yes, strangers no; the window closes once in the group
+    local isFriend = lp.IsFriend
+    lp.IsFriend = function(n) return n == "Buddy" end
+    step("lazypig: invite from a stranger", function() lp.Invite("Nobody") end)
+    check(not calls.AcceptGroup, "lazypig: a stranger's invite waits")
+    step("lazypig: invite from a friend", function() lp.Invite("Buddy") end)
+    check(calls.AcceptGroup, "lazypig: a friend's invite is accepted")
+    G.IsInGroup = function() return true end
+    step("lazypig: joined", function() lp:GetScript("OnEvent")(lp, "GROUP_ROSTER_UPDATE") end)
+    check(calls.StaticPopup_Hide and calls.StaticPopup_Hide[1] == "PARTY_INVITE", "lazypig: the invite window closes after joining")
+    lp.IsFriend = isFriend
+
+    -- loot: a Zul'Gurub coin is needed, a green item is left alone (off by default)
+    G.GetLootRollItemInfo = function() return nil, "x", 1, 2 end
+    G.GetLootRollItemLink = function() return "|cff1eff00|Hitem:19698::::::::60:::::|h[Zulian Coin]|h|r" end
+    step("lazypig: coin roll", function() lp.Roll(7) end)
+    check(calls.RollOnLoot and calls.RollOnLoot[1] == 7 and calls.RollOnLoot[2] == 1, "lazypig: Need on a Zul'Gurub coin")
+    step("lazypig: confirm the roll", function() lp.ConfirmRoll(7, 1) end)
+    check(calls.ConfirmLootRoll and calls.ConfirmLootRoll[1] == 7, "lazypig: its bind question is answered")
+    calls.RollOnLoot = nil
+    G.GetLootRollItemLink = function() return "|cff1eff00|Hitem:2000::::::::60:::::|h[Green]|h|r" end
+    step("lazypig: green roll", function() lp.Roll(8) end)
+    check(not calls.RollOnLoot, "lazypig: green items are left alone by default")
+
+    -- chat: repeats hidden, every window gets the same answer for one line; world chat muted
+    cfg.spam = "1"
+    local first = lp.SpamFilter(nil, "CHAT_MSG_SAY", "WTS stuff", "Spammer", "", "", "", "", 0, 0, "", 0, 101)
+    local again = lp.SpamFilter(nil, "CHAT_MSG_SAY", "WTS stuff", "Spammer", "", "", "", "", 0, 0, "", 0, 101)
+    local repeated = lp.SpamFilter(nil, "CHAT_MSG_SAY", "WTS stuff", "Spammer", "", "", "", "", 0, 0, "", 0, 102)
+    check(not first and not again and repeated, "lazypig: a repeated message is hidden, the first shows in every window")
+    cfg.spam = "0"
+    cfg.worldall = "1"
+    check(lp.ChannelFilter(nil, "CHAT_MSG_CHANNEL", "hi", "Someone", "", "1. World", "", "", 0, 1, "World") and
+      not lp.ChannelFilter(nil, "CHAT_MSG_CHANNEL", "hi", "Someone", "", "2. Trade", "", "", 0, 2, "Trade"), "lazypig: world chat muted, other channels not")
+    cfg.worldall = "0"
+
+    for _, n in ipairs(names) do G[n] = saved[n] end
+  end
+end
+
+-- ---------------------------------------------------------------- mailbox (TurtleMail)
+do
+  local tm = G.pfUI.turtlemail
+  check(tm and tm.Take and tm.Step, "turtlemail: module loaded")
+  if tm and tm.Take then
+    check(tm.AuctionKind(string.format(G.AUCTION_SOLD_MAIL_SUBJECT, "Linen Cloth")) == "sold", "turtlemail: an Auction House letter is known by its subject")
+    check(not tm.AuctionKind("Hello there"), "turtlemail: a player's letter is not")
+    local saved = {}
+    local names = { "GetInboxHeaderInfo", "GetInboxItemLink", "DeleteInboxItem", "InboxItemCanDelete" }
+    for _, n in ipairs(names) do saved[n] = G[n] end
+    local mail = { sender = "Bob", subject = "Hi", money = 500, cod = 0, days = 20, link = "|cffffffff|Hitem:2589::::::::60:::::|h[Linen Cloth]|h|r" }
+    G.GetInboxHeaderInfo = function(i)
+      if i == 1 and mail.sender then
+        return nil, nil, mail.sender, mail.subject, mail.money, mail.cod, mail.days, mail.link and 1 or 0, true, false
+      end
+    end
+    G.GetInboxItemLink = function(i, j) if i == 1 and j == 1 then return mail.link end end
+    G.InboxItemCanDelete = function() return true end
+    local deleted
+    G.DeleteInboxItem = function(i) deleted = i end
+    local log = tm.Log().received
+    local before = table.getn(log)
+    step("turtlemail: right-click a letter", function() tm.Take(1); tm.Step() end)
+    check(table.getn(log) == before + 1 and log[table.getn(log)].money == 500, "turtlemail: its gold is taken and logged")
+    mail.money = 0
+    step("turtlemail: next step", function() tm.Step() end)
+    check(log[table.getn(log)].item == mail.link, "turtlemail: then its item, logged")
+    mail.link = nil
+    step("turtlemail: last step", function() tm.Step() end)
+    check(deleted == 1 and not tm.taking, "turtlemail: then the empty letter is deleted")
+
+    -- the game deleted the letter by itself and another one moved up: nothing more happens to it
+    mail.money, mail.link, deleted = 300, nil, nil
+    step("turtlemail: another letter", function() tm.Take(1) end)
+    mail.subject = "Another"
+    step("turtlemail: letter changed", function() tm.Step() end)
+    check(not tm.taking and not deleted, "turtlemail: a different letter at that place is left alone")
+    mail.cod = 100
+    mail.subject = "COD"
+    step("turtlemail: a COD letter", function() tm.Take(1) end)
+    check(not tm.taking, "turtlemail: a COD letter is not taken")
+
+    step("turtlemail: the log window", function() tm.ToggleLog() end)
+    check(G.pfMailLog and G.pfMailLog:IsShown() and G.pfMailLog.rows[1]:IsShown(), "turtlemail: the log shows the letters")
+    step("turtlemail: close the log", function() tm.ToggleLog() end)
+    for _, n in ipairs(names) do G[n] = saved[n] end
+  end
+end
+
+-- ---------------------------------------------------------------- action sets (SimpleActionSets)
+do
+  local as = G.pfUI.actionsets
+  check(as and as.Save and as.Apply, "actionsets: module loaded")
+  if as and as.Save then
+    local saved = {}
+    local names = { "GetActionInfo", "PickupSpell", "PickupAction", "PlaceAction", "ClearCursor", "IsSpellKnown",
+      "CursorHasSpell", "CursorHasMacro", "CursorHasItem", "GetSpellInfo", "InCombatLockdown" }
+    for _, n in ipairs(names) do saved[n] = G[n] end
+    local bars = { [1] = { "spell", 133 }, [2] = { "spell", 116 } } -- slot -> action
+    local cursor
+    G.GetActionInfo = function(slot) local a = bars[slot] if a then return a[1], a[2] end end
+    G.GetSpellInfo = function(id) return "Spell" .. tostring(id) end
+    G.IsSpellKnown = function(id) return id ~= 999 end
+    G.PickupSpell = function(id) cursor = { "spell", id } end
+    G.PickupAction = function(slot) cursor = bars[slot]; bars[slot] = nil end
+    G.PlaceAction = function(slot) bars[slot] = cursor; cursor = nil end
+    G.ClearCursor = function() cursor = nil end
+    G.CursorHasSpell = function() return cursor and cursor[1] == "spell" end
+    G.CursorHasMacro = function() return false end
+    G.CursorHasItem = function() return false end
+    G.InCombatLockdown = function() return false end
+
+    step("actionsets: save", function() as.Save("pvp", { [1] = true }) end)
+    check(as.DB().pvp and as.DB().pvp.slots[1].id == 133 and as.DB().pvp.slots[3] == false, "actionsets: the first bar is saved, empty buttons too")
+    bars[1] = { "spell", 5 }; bars[3] = { "spell", 6 }; bars[13] = { "spell", 7 }
+    step("actionsets: apply", function() as.Apply("pvp") end)
+    check(bars[1] and bars[1][2] == 133 and bars[2][2] == 116 and not bars[3], "actionsets: the saved buttons are put back, an empty one is emptied")
+    check(bars[13] and bars[13][2] == 7, "actionsets: bars not in the set are left alone")
+    as.DB().pvp.slots[4] = { kind = "spell", id = 999 }
+    step("actionsets: unknown spell", function() as.Apply("pvp") end)
+    check(not bars[4], "actionsets: a spell not known is skipped")
+    G.InCombatLockdown = function() return true end
+    bars[1] = { "spell", 5 }
+    step("actionsets: in combat", function() as.Apply("pvp") end)
+    check(bars[1][2] == 5, "actionsets: nothing changes in combat")
+    G.InCombatLockdown = function() return false end
+    step("actionsets: combat ends", function() mock.FireEvent("PLAYER_REGEN_ENABLED") end)
+    check(bars[1][2] == 133, "actionsets: the set is put on after the fight")
+    step("actionsets: window", function() as.Toggle() end)
+    check(G.pfActionSetsFrame and G.pfActionSetsFrame:IsShown() and G.pfActionSetsFrame.rows[1]:IsShown(), "actionsets: the window lists the sets")
+    step("actionsets: close", function() as.Toggle() end)
+    step("actionsets: delete", function() as.Delete("pvp") end)
+    check(not as.DB().pvp, "actionsets: a set can be deleted")
+    for _, n in ipairs(names) do G[n] = saved[n] end
+  end
+end
+
+-- ---------------------------------------------------------------- threat meter (TWThreat)
+do
+  local th = G.pfUI.threat
+  check(th and th.ReadPacket and th.Sorted, "threat: module loaded")
+  if th and th.ReadPacket then
+    local me = G.UnitName("player")
+    step("threat: a Turtle WoW answer", function() th.ReadPacket("TWTv4=Tanky:1:10000:100:1;" .. me .. ":0:9000:90:1;Mage:0:2000:20:0") end)
+    check(th.source == "server" and th.list.Tanky and th.list.Tanky.tank and th.list[me].perc == 90, "threat: the server's threat lines are read")
+    local rows = th.Sorted()
+    local aggro
+    for _, r in ipairs(rows) do if r.d.aggro then aggro = r end end
+    check(aggro and aggro.d.threat == 11000 and rows[1] == aggro, "threat: the aggro line is 110% of the tank in melee range, on top")
+    th.frame:Show()
+    step("threat: bars", function() th.Refresh() end)
+    check(th.frame.bars[1]:IsShown() and th.frame.bars[4]:IsShown() and not th.frame.bars[5]:IsShown(), "threat: one bar per player and the aggro line")
+    check(th.warned, "threat: a warning at 90% (over 85%)")
+    th.list, th.warned = {}, nil
+    th.frame:Hide()
+  end
+end
+
 -- ---------------------------------------------------------------- trinket bar (TrinketMenu)
 do
   local tm = G.pfUI.trinketmenu
