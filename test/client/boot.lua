@@ -358,7 +358,11 @@ do
   if bf then for l in bf:lines() do baseline[l] = true end bf:close() end
   local mine = {}
   for k, t in pairs(mock.layoutIssues or {}) do
-    if not baseline[key(t)] or t.kind == "tabs overlap" then mine[k] = t end
+    -- (a finding with one of pfUI's own frames, pf..., is never Blizzard's: the baseline run has
+    -- pfUI's modules on, so it would hide the finding there, as it hid the Outfits button over the
+    -- character window's close button)
+    local pfOwn = t.what:find("%f[%w]pf%u") ~= nil
+    if not baseline[key(t)] or t.kind == "tabs overlap" or pfOwn then mine[k] = t end
   end
   local li = sortedValues(mine, function(a, b) return (a.window .. a.kind .. a.what) < (b.window .. b.kind .. b.what) end)
   local placed, unplaced, windows = 0, 0, 0

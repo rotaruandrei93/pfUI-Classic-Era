@@ -52,9 +52,11 @@ mock.layout = layout
 for _, name in ipairs(windows) do
   local f = G[name]
   if type(f) == "table" and f.Show then
-    step("show " .. name, function() f:Show() end)
+    -- (windows the game's window manager places open its way, as in the game; the others plainly)
+    local managed = G.UIPanelWindows and G.UIPanelWindows[name]
+    step("show " .. name, function() if managed then G.ShowUIPanel(f) else f:Show() end end)
     mock.safecall("layout " .. name, layout.CheckWindow, f, name)
-    step("hide " .. name, function() f:Hide() end)
+    step("hide " .. name, function() if managed then G.HideUIPanel(f) else f:Hide() end end)
   end
 end
 -- the Communities list rows get pfUI's look (rows exist once the list was shown)

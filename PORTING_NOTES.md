@@ -3,7 +3,32 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 59 (this build)
+## Build 60 (this build)
+
+### Outfits button clear of the close button; the offline layout check sees pfUI's own buttons again
+- The layout check leaves out what the same windows show with pfUI's skins off (Blizzard's own layout). That run
+  has pfUI's modules on, so a finding with a frame a module adds (the Outfits button, build 56) was in both and left
+  out: the Outfits button sat over the character window's close button (15 x 5 px) without a finding. Findings with
+  one of pfUI's own frames (pf...) are never left out now.
+- The Outfits button moved to the top left of the character window (where the portrait was): clear of the close
+  button and of the centred name and level line (a long race and class reached it at the top right).
+- The windows of the layout check open the game's way where the game's window manager places them (ShowUIPanel),
+  as in the game: 66 windows, nothing new.
+- The game's own errors in the mock were compared with pfUI's skins on and off: none comes from the skins.
+
+### Open (need the game)
+- Inspect: the text of /pfcompat inspect after a failed inspect.
+- Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
+  trash mob.
+- Spell hit in the stats panel against the gear's spell hit.
+
+### Checks in build 60 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 60
+1. The Outfits button at the top left of the character window, the close button free.
+
+## Build 59
 
 ### A second window no longer opens under the stats or outfits panel
 The game's window manager places a second window (spellbook, talents, quest log, ...) right of the character window
