@@ -61,7 +61,7 @@ Not possible on 1.14 (and what replaces it):
 
 Still open in build 52: Inspect does not open for some players with pfUI (being narrowed down in game). Coming next:
 ProcDoc, TrinketMenu, AutoMarker and Outfitter (in place of the equipment manager). To be confirmed in game: the
-character panel (build 52), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
+character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
 smooth scrolling, auction house rarity box, server windows), build 49's and 50's fixes, the built-in extras
 (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under
 Wayland, not pfUI). Looks, real combat and group features are checked in the game.
