@@ -231,10 +231,14 @@ fill(_G, "DropdownSelectionTextMixin", { OnLoad = function() end }, "DropdownSel
 do
   local log, seen = {}, {}
   compat.errors = log
+  -- pfUI's errors, and the game's own (its windows' code can fail because of something pfUI did, and
+  -- "no pfUI errors" then hid the one error that mattered; reported for the inspect window)
   local function record(msg)
     if type(msg) ~= "string" then return end
-    if not msg:find("pfUI", 1, true) then return end
+    local game = msg:find("AddOns[/\\]Blizzard_") or msg:find("FrameXML") or msg:find("SharedXML")
+    if not msg:find("pfUI", 1, true) and not game then return end
     if not (msg:find("ERROR", 1, true) or msg:find("%.lua:%d+")) then return end
+    if game and not msg:find("pfUI", 1, true) then msg = "(game) " .. msg end
     local text = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     if seen[text] or #log >= 80 then return end
     seen[text] = true
@@ -262,9 +266,72 @@ do
       close:SetSize(80, 22); close:SetPoint("BOTTOMRIGHT", -10, 8); close:SetText("Close")
       close:SetScript("OnClick", function() box:Hide() end)
     end
-    box.edit:SetText(text or (#log == 0 and "(no pfUI errors recorded yet)" or table.concat(log, "\n\n")))
+    box.edit:SetText(text or (#log == 0 and "(no pfUI or game errors recorded yet)" or table.concat(log, "\n\n")))
     box:Show()
     box.edit:SetFocus(); box.edit:HighlightText()
+  end
+end
+
+-- ------------------------------------------------------------ inspect trace
+-- The inspect window opens in steps: InspectUnit -> InspectFrame_Show (CanInspect, NotifyInspect) ->
+-- the server's INSPECT_READY with the unit's GUID -> ShowUIPanel. Reported in game: for some players it
+-- does not open with pfUI loaded, without an error. Each step is noted here (hooks only); when the
+-- window has not opened three seconds after InspectUnit, one chat line says so and
+-- /pfcompat inspect shows the steps.
+do
+  local trace, started = {}, nil
+  compat.inspectTrace = trace
+  local function note(text)
+    if #trace >= 60 then table.remove(trace, 1) end
+    trace[#trace + 1] = format("%.2f  %s", GetTime(), text)
+  end
+  local function who(unit)
+    if not unit then return "nil" end
+    local race = UnitRace(unit)
+    return format("%s (%s, %s, %s, guid %s)", tostring(unit), tostring(UnitName(unit)), tostring(race),
+      tostring(UnitSex(unit)), tostring(UnitGUID(unit)))
+  end
+  -- (the window's own show / hide, hooked when Blizzard_InspectUI loads)
+  local function HookWindow()
+    if not InspectFrame or compat.inspectHooked then return end
+    compat.inspectHooked = true
+    InspectFrame:HookScript("OnShow", function() note("window shown") end)
+    InspectFrame:HookScript("OnHide", function() note("window hidden") end)
+  end
+  hooksecurefunc("InspectUnit", function(unit)
+    HookWindow()
+    wipe(trace)
+    started = GetTime()
+    note("InspectUnit " .. who(unit) .. ", CanInspect " .. tostring(CanInspect(unit, false)) ..
+      ", in range " .. tostring(CheckInteractDistance(unit, 1)))
+    C_Timer.After(3, function()
+      if started and InspectFrame and not InspectFrame:IsShown() then
+        note("the window did not open within 3 seconds")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI: " .. "the inspect window did not open; please send the text of /pfcompat inspect")
+      end
+      started = nil
+    end)
+  end)
+  hooksecurefunc("NotifyInspect", function(unit) note("NotifyInspect " .. who(unit)) end)
+  hooksecurefunc("ClearInspectPlayer", function() note("ClearInspectPlayer (from " .. (tostring(debugstack(3, 1, 0)):match("([^\n]+)") or "?") .. ")") end)
+  local f = CreateFrame("Frame")
+  f:RegisterEvent("ADDON_LOADED")
+  f:RegisterEvent("INSPECT_READY")
+  f:RegisterEvent("ADDON_ACTION_BLOCKED")
+  f:RegisterEvent("ADDON_ACTION_FORBIDDEN")
+  f:SetScript("OnEvent", function(_, event, a, b)
+    if event == "ADDON_LOADED" then
+      if a == "Blizzard_InspectUI" then HookWindow() end
+    elseif event == "INSPECT_READY" then
+      local unit = InspectFrame and InspectFrame.unit
+      note(format("INSPECT_READY %s; window unit %s, its guid %s, shown %s", tostring(a), tostring(unit),
+        tostring(unit and UnitGUID(unit)), tostring(InspectFrame and InspectFrame:IsShown())))
+    elseif started then
+      note(event .. " " .. tostring(a) .. " " .. tostring(b))
+    end
+  end)
+  function compat.ShowInspectTrace()
+    compat.ShowLog(#trace == 0 and "(no inspect yet: inspect a player first)" or table.concat(trace, "\n"))
   end
 end
 

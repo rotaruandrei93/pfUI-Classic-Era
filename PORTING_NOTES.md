@@ -3,7 +3,39 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 57 (this build)
+## Build 58 (this build)
+
+### Inspect: the steps are recorded
+Reported since build 50: for some players (a night elf woman) the inspect window does not open with pfUI loaded,
+works without it, and /pfcompat log showed no error. Followed offline:
+- The window opens in steps: InspectUnit -> InspectFrame_Show (CanInspect, NotifyInspect, the window's unit) -> the
+  server's INSPECT_READY with that unit's GUID -> ShowUIPanel. pfUI never inspects on its own (no NotifyInspect or
+  ClearInspectPlayer of its own), and its unit frames open the game's own menu through the secure "togglemenu".
+- The whole way now runs in the mock client for a night elf target with pfUI and its Inspect skin loaded, and the
+  window opens without an error. (The mock could not open any panel before: ShowUIPanel asks the shop window, which
+  the mock did not have; it has a closed stand-in now, so windows opened the game's way are tested.)
+- So the cause is in the game, where something else answers or clears the inspection; pfUI now records each step
+  (hooks only): InspectUnit with the unit's name, race, sex, GUID, CanInspect and range, NotifyInspect,
+  ClearInspectPlayer and where it was called from, INSPECT_READY with the GUID it came for against the window's
+  unit, the window shown or hidden, and blocked actions. When the window has not opened three seconds after
+  InspectUnit, one chat line says so; /pfcompat inspect shows the steps.
+- /pfcompat log keeps the game's own errors too now (marked "(game)"): an error in Blizzard's inspect code caused by
+  something else was not listed before ("no pfUI errors recorded").
+
+### Open
+- Inspect: the text of /pfcompat inspect after a failed inspect.
+- Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
+  trash mob.
+- Spell hit in the stats panel against the gear's spell hit.
+
+### Checks in build 58 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 58
+1. Inspect the player whose window did not open: if the chat says it did not open, send the text of
+   /pfcompat inspect (it opens in a box to copy).
+
+## Build 57
 
 ### Turtle WoW content on RavenCraft and CapyCraft
 Builds 52 to 55 took Turtle WoW's content for something the 1.14 servers do not have; RavenCraft and CapyCraft

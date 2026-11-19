@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **57**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **58**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_57.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_58.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -81,7 +81,8 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 57: Inspect does not open for some players with pfUI (being narrowed down in game), and whether
+Still open in build 58: Inspect does not open for some players with pfUI (if it happens, the chat asks for the
+text of /pfcompat inspect, which shows where it stopped), and whether
 RavenCraft / CapyCraft keep Turtle WoW's spawn numbers, which AutoMarker's built-in packs depend on (/am get on a raid
 trash mob names its pack if they do). To be confirmed in game: outfits (build 56), the auto marker (build 55), the
 trinket bar (build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's
@@ -96,6 +97,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **58**: inspect steps recorded (/pfcompat inspect after a window that did not open); /pfcompat log keeps the game's
+  own errors too.
 - **57**: Turtle WoW content on RavenCraft / CapyCraft: AutoMarker's Turtle packs and encounter rules, Turtle WoW's
   enchants and formulas in the character panel, its rested XP cap; General > Interface > Turtle WoW Content.
 - **56**: Outfitter built in, in place of the equipment manager (Outfits on the character window): outfits, accessory

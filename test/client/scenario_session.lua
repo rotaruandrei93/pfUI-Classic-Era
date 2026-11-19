@@ -1332,6 +1332,45 @@ do
   G.pfUI_config.global.turtle = setting
 end
 
+-- ---------------------------------------------------------------- inspect: the game's whole way to the window
+-- (InspectUnit -> InspectFrame_Show -> NotifyInspect -> INSPECT_READY with the unit's GUID -> ShowUIPanel)
+do
+  local saved = {}
+  for _, k in ipairs({ "CanInspect", "UnitGUID", "UnitExists", "UnitIsPlayer", "UnitRace", "UnitSex", "UnitName" }) do saved[k] = G[k] end
+  G.CanInspect = function() return true end
+  G.UnitExists = function(u) return u == "target" or saved.UnitExists(u) end
+  G.UnitGUID = function(u) if u == "target" then return "Player-1-0000ABCD" end return saved.UnitGUID(u) end
+  G.UnitIsPlayer = function(u) return u == "target" or saved.UnitIsPlayer(u) end
+  G.UnitRace = function(u) if u == "target" then return "Night Elf", "NightElf", 4 end return saved.UnitRace(u) end
+  G.UnitSex = function(u) if u == "target" then return 3 end return saved.UnitSex(u) end
+  G.UnitName = function(u) if u == "target" then return "Elfie" end return saved.UnitName(u) end
+  local errs = {}; for k in pairs(mock.errors) do errs[k] = true end
+  step("inspect: InspectUnit(target)", function() G.InspectUnit("target") end)
+  step("inspect: the server answers", function() mock.FireEvent("INSPECT_READY", "Player-1-0000ABCD") end)
+  local new = {}
+  for k, e in pairs(mock.errors) do if not errs[k] then table.insert(new, tostring(k):sub(1, 200)) end end
+  check(G.InspectFrame and G.InspectFrame:IsShown(), "inspect: the window opens for a night elf target (" .. table.concat(new, " | ") .. ")")
+  check(#new == 0, "inspect: no error on the way (" .. table.concat(new, " | ") .. ")")
+  if G.InspectFrame then G.HideUIPanel(G.InspectFrame) end
+  -- the trace (/pfcompat inspect) kept each step
+  local trace = G.pfUI_Compat114 and G.pfUI_Compat114.inspectTrace or {}
+  local text = table.concat(trace, "\n")
+  check(text:find("InspectUnit target", 1, true) and text:find("INSPECT_READY Player-1-0000ABCD", 1, true) and text:find("window shown", 1, true),
+    "inspect: the trace records the steps")
+  -- the server answers for someone else: after three seconds one chat line points to the trace
+  local said
+  local add = G.DEFAULT_CHAT_FRAME.AddMessage
+  G.DEFAULT_CHAT_FRAME.AddMessage = function(self, msg, ...) if tostring(msg):find("/pfcompat inspect", 1, true) then said = true end return add(self, msg, ...) end
+  step("inspect: an answer for another player", function()
+    G.InspectUnit("target")
+    mock.FireEvent("INSPECT_READY", "Player-1-0000FFFF")
+  end)
+  mock.Tick(35, .1)
+  G.DEFAULT_CHAT_FRAME.AddMessage = add
+  check(said and not G.InspectFrame:IsShown(), "inspect: a window that did not open is reported in chat")
+  for k, v in pairs(saved) do G[k] = v end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

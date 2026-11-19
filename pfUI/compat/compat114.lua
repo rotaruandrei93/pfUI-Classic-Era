@@ -822,6 +822,7 @@ SlashCmdList["PFCOMPAT"] = function(msg)
     compat.ShowLog(table.concat(lines, "\n"))
     return
   end
+  if msg and string.find(msg, "inspect") then compat.ShowInspectTrace() return end
   if msg and string.find(msg, "mod") then compat.ShowModules() return end
   if msg and string.find(msg, "log") then compat.ShowLog() return end
   if msg and string.find(msg, "err") then

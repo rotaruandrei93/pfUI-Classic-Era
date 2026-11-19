@@ -96,6 +96,14 @@ end
 loadUnit("FrameXML")
 for _, u in ipairs(units) do if u.name ~= "FrameXML" and not u.lod then loadUnit(u.name) end end
 mock.notes.blizzardBootErrors = mock.blzErrors
+-- the shop window (Blizzard_StoreUI, the secure store the client loads with its own code) is not in
+-- the mock; the window manager asks it whether it is open before placing any panel (ShowUIPanel ->
+-- FramePositionDelegate -> StoreFrame_IsShown). A closed stand-in lets ShowUIPanel work as in the game.
+if not G.StoreFrame then
+  G.StoreFrame = G.CreateFrame("Frame", "StoreFrame", G.UIParent)
+  G.StoreFrame:Hide()
+  G.StoreFrame:SetAttribute("isshown", false)
+end
 -- set by ChatFrame1's OnLoad in the client, which the mock cannot run completely
 if not G.DEFAULT_CHAT_FRAME then G.DEFAULT_CHAT_FRAME = G.ChatFrame1 end
 if not G.SELECTED_CHAT_FRAME then G.SELECTED_CHAT_FRAME = G.ChatFrame1 end
