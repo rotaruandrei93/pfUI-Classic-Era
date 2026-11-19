@@ -29,7 +29,10 @@ Rebuilt as the pfUI module `procdoc` (1.14 only):
 - Next: TrinketMenu, AutoMarker, Outfitter (replacing the equipment manager), one per build.
 
 ### Checks in build 53 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 118/118 checks (new: proc lists loaded, a buff proc's alert
+with ProcDoc's picture, one sound, the pulse, the seconds left, hidden when the buff goes; a spell proc shown while
+usable and hidden after; a proc switched off shows nothing); 0 pfUI errors, 14 documented exceptions and 0
+not-allowed taint, 0 layout findings in the default session, all six profiles and with every option on.
 
 ### In-game checklist for build 53
 1. Combat > Proc Alerts > Test: each of your class's alerts for three seconds.
