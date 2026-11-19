@@ -37,7 +37,7 @@ Action Sets.
 - TurtleCalendar dropped as you asked. Next: aux, pfQuest, DPSMate.
 
 ### Checks in build 71 (offline)
-CHECKS_LINE
+Full suite: all six built-in profiles and the all-options-on run: 280 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 141 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 71
 1. Gossip: an innkeeper of your home inn opens the shop; Shift keeps the talk. Alt at a quest giver.

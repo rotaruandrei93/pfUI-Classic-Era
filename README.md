@@ -98,6 +98,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **71**: automation (from _LazyPig), mailbox helpers (TurtleMail), action sets (SimpleActionSets), threat meter (TWThreat), Flurry on the swing timer.
 - **70**: chat cursor back; slash commands in the shared chat history.
 - **69**: Display Overheal applies at once; shared, kept chat history (arrow keys); inspect trace step.
 - **68**: Kalimdor outline from its zones' positions; stats panel wheel glides; stopwatch title stays; clock options closer.
