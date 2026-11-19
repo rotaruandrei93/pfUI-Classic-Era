@@ -5,29 +5,85 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 
 ## Build 62 (this build)
 
-### Trinket queue window and trinket bar look
-- The Trinket Auto Queue window (opened from pfUI's settings) opened on the same layer as the settings window and
-  could end up behind it. It opens one layer above now and comes to the front.
-- In that window, the Priority and Pause Queue lines and the Profile label sat on top of each other. They are now
-  stacked under the list (Priority with Delay on the right, Pause Queue, then Profile) and the window is a little
-  taller.
-- Trinket bar and its menu: the action bars' slot background (the eagle) was covered by the button's own dark box.
-  The box now sits on its own frame below the button, as on the action bars, so the picture shows. Build 61's test
-  only looked for the picture, not whether something covered it; it checks that too now.
+Your reports after build 61.
+
+### Settings
+- Combat > Auto Marker and Combat > Proc Alerts were never in the settings on 1.14: they sat in the block that only
+  shows with the Nampower DLL (since builds 53 and 55). They are there now. The settings search also finds a page by
+  its name ("proc", "trinkets", ...), as some pages hold buttons only.
+
+### Outfitter as on 1.12
+- Its own window right of the character window (and of the stats panel, which stays), opened with Outfitter's button
+  (its pfUI look) above the right slot column or /outfitter, tabs Outfitter / Options / About under it.
+- Groups as Outfitter's: Complete wardrobes (every slot ticked; worn alone), Mix-n-match and Accessories (worn over
+  it; the outfit's menu moves one between the two), Special occasions. Each outfit has a tick (wear / take off) and an
+  arrow (its menu). A click on an outfit selects it: ticks on the character's slots choose its slots, with Enable all
+  / Enable none at the top of the character window; another click unselects.
+- The outfit's menu: its name, Rename (Disable for a special one), Key Binding > Outfit 1 to 10, Delete, Update to
+  current, Mix-n-match / Accessories, and Bank: Deposit all items, Deposit unique items (no other outfit uses them),
+  Withdraw items (with the bank open; greyed otherwise).
+- New Outfit: Name and "Optimize for": Use Current Outfit, Create Empty Outfit, or a stat (Stats, Melee, Healing and
+  Spells, Regeneration, Resistances, Trade Skills): the bags' and worn items with the most of it, read from the items'
+  tooltips as Outfitter did (so "Equip:" bonuses and the server's own items count; items with red lines are left
+  out; the best two-hander against the best main hand and off hand together).
+- Options: Show Minimap Button (Outfitter's; a click lists the outfits, dragging moves it), Remember cloak and helm
+  settings, Show key binding outfit changes, Display current outfit in small window, Hide disabled outfits from list,
+  and pfUI's two (special outfits by themselves, outfits for the target). Also in Character > Outfits.
+- Outfits of earlier builds: their accessory outfits are in Accessories; the keys Outfit 1-10 wear the n-th outfit
+  until one is given a key in its menu.
+- An item no longer in the bags is named in the chat, as is a change that waits for the end of combat.
+- The character's name stays centred over the character with the side panels open; no line between window and panel.
+
+### Friends, keybind mode, panel, auction house, scroll bars
+- Friends list: an online friend raised an error (pfUI coloured 1.12's numbered rows; 1.14's list fills pooled rows).
+  The rows read as on 1.12, "Name - Zone" / "Name - Offline" with the level and class or last seen under it, and
+  Remove Friend / Group Invite are back under Add Friend / Send Message (for the selected friend).
+- Keybind mode: the button under the cursor lights up by the cursor's position (as the keys already worked): the
+  mouse-over event never reached the covers in the game, so build 61's highlight never showed.
+- Clicking the gold (or bag space) opens the bags and closes them again (1.14's "open all bags" only opens).
+- Auction house: room from the screen's left edge (Blizzard's own window placement setting); the page arrows are on
+  the bid line, left of Bid, with the result count between them.
+- Scroll bars reach both ends: the bar takes the hidden arrows' place, and its thumb is as tall as the game's.
+- Stats panel: its scroll bar is drawn over the cards, which leave it room. Glancing below 300 weapon skill uses the
+  game's formula (Turtle WoW's showed "-100%" at level 1).
+- Trinket queue window in front of pfUI's settings, its lines apart; the trinket bar shows the action bars' slot
+  background (the button's own dark box covered it).
+
+### World map
+- Laid out as your 1.12 map: Switch to current zone, Continent, Zone and Zoom Out in one row at the top; Cursor and
+  Player coordinates under the map; the Battle Map menu (1.14 only) in the middle under it.
+- The yellow area outline in the wrong place on the smaller map: not found offline (in the game's code the outline is
+  drawn in the map's own units, which a smaller window does not change). If it is still off, the setting
+  Map > Scale at 1.0 is the game's own size.
+
+### Radio and inspect
+- Everlook Broadcasting's drop down (and its Discord button): skinned when it appears (it is made on the first open,
+  after the minimap button, so it stayed Blizzard-looking).
+- Inspect: the enchant texts are drawn again when the game says the inspected player's items are ready. On your
+  screenshot the game's own tooltip of the weapon had no enchant line either: the server had not sent it then.
 
 ### Open (need the game)
 - Inspect: the text of /pfcompat inspect after a failed inspect.
 - Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
   trash mob.
 - Spell hit in the stats panel against the gear's spell hit.
+- The world map outline; the shop and transmog windows (your screenshots: say what should change).
 
 ### Checks in build 62 (offline)
 CHECKS_LINE
+The offline layout check lists the Friends window's title and the Who box: the mock now opens the Friends window
+fully (missing Battle.net stand-ins made it stop before), and it measures a second, bottom-anchored title the game
+does not show. The Who box against the buttons under it is to be checked in the game.
 
 ### In-game checklist for build 62
-1. pfUI settings > Actionbar > Trinkets > Edit The Auto Queue: the window in front, its lines apart.
-2. Trinket bar and its menu with the eagle (or your chosen) background, empty slots too.
-3. Build 61's checklist below.
+1. Settings: Combat > Proc Alerts and Auto Marker; the search finds "proc".
+2. Outfitter: the button above the right slots, the window beside the stats; New Outfit with Optimize for; click an
+   outfit and tick slots; its menu (Key Binding, Bank at the bank); Options and the minimap button.
+3. Friends with an online friend (no error), Remove Friend / Group Invite.
+4. Keybind mode highlight; gold click twice; auction house spacing and page arrows; scroll bars to both ends; stats
+   panel scroll bar.
+5. World map row and coordinates; the area outline.
+6. Trinket queue window in front of the settings; trinket bar background; the radio's drop down.
 
 ## Build 61
 
