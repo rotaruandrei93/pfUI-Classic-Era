@@ -3,7 +3,34 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 66 (this build)
+## Build 67 (this build)
+
+- Outfitter: an outfit's tick follows whether its items are on: taken off by hand with the window closed, the tick
+  goes, and one click puts the outfit on again (it took two). Tested.
+- Equipment Manager: removed on 1.14 (its settings page too); Outfitter takes its place.
+- Stats panel: a slim scroll bar of its own (in the game the client's own scroll bar code kept the template's bar
+  hidden); a click or drag on it scrolls. The resistance icons sit close together, centred over the cards.
+- Clock: the stopwatch opens above the clock window (Blizzard marks it as moved by you as soon as it shows once, so
+  build 66 left it where it was); "Show Stopwatch" has a tick like the other boxes; 24 Hour Mode and Use Local Time a
+  row lower, the window taller.
+- Help window: Blizzard's frame parts (border, title bar, backgrounds) hidden one by one; tested.
+- Inspect: a slot's border takes the item's quality from the server (the colour of its link, as the tooltip shows
+  it): a rare dagger had an epic border. Targeting another player opens the inspect window on them (the game closes
+  it), out of combat.
+- Inspect talents: the 1.14.2 client has no way to read another player's talents (no talent tab in its inspect
+  window, no game function for it).
+- World map outline: still beside Kalimdor in your screenshot. /pfmap (after hovering Kalimdor on the world map)
+  prints what the correction saw, to find out why it does not apply.
+
+### Checks in build 67 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 67
+1. Outfitter: wear an outfit, close the window, take items off by hand, open: not ticked; one click wears it.
+2. Stats panel scroll bar; clock and stopwatch; help window; inspect borders and switching targets.
+3. World map: hover Kalimdor, type /pfmap, send the lines.
+
+## Build 66
 
 - World map: build 65's Kalimdor fix raised an error on every mouse move ("Usage: C_Map.GetMapInfoAtPosition"): the
   cursor's position was read as one value instead of two. Fixed, and the check no longer asks the game which map is

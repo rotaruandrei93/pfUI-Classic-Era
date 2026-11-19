@@ -234,6 +234,8 @@ pfUI:RegisterModule("map", function ()
             local id = map and map.GetMapID and map:GetMapID()
             local info = id and C_Map and C_Map.GetMapInfo and C_Map.GetMapInfo(id)
             local world = Enum and Enum.UIMapType and info and (info.mapType == Enum.UIMapType.World or info.mapType == Enum.UIMapType.Cosmic)
+            local diag = { id = id, mapType = info and info.mapType, world = world, time = GetTime() }
+            pfUI.map.lastOutline = diag
             if not world then return end
             -- Kalimdor's outline is placed by the game beside Kalimdor: it goes onto the area the
             -- game gives for Kalimdor on this map (GetMapRectOnMap: the data its zones and the
@@ -245,11 +247,17 @@ pfUI:RegisterModule("map", function ()
             -- build 65's usage error too)
             if not map.GetNormalizedCursorPosition then return end
             local x, y = map:GetNormalizedCursorPosition()
+            diag.x, diag.y, diag.shown = x, y, tex:IsShown()
             if type(x) ~= "number" or type(y) ~= "number" then return end
             -- (only on the map Kalimdor is part of: the game refuses the question for another)
             local kalimdor = C_Map.GetMapInfo(KALIMDOR)
+            diag.kalimdor = kalimdor and kalimdor.name
+            diag.parent = kalimdor and kalimdor.parentMapID
             if not kalimdor or kalimdor.parentMapID ~= id then return end
             local minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(KALIMDOR, id)
+            diag.parent, diag.rect = kalimdor and kalimdor.parentMapID, { minX, maxX, minY, maxY }
+            local p1, _, _, ox, oy = tex:GetPoint(1)
+            diag.game = { p1, ox, oy, tex:GetWidth(), tex:GetHeight(), self:GetWidth(), self:GetHeight() }
             if not (minX and maxX and minY and maxY) then tex:Hide() return end
             if x < minX or x > maxX or y < minY or y > maxY then return end
             local w, h = self:GetWidth(), self:GetHeight()
@@ -257,6 +265,7 @@ pfUI:RegisterModule("map", function ()
               tex:ClearAllPoints()
               tex:SetPoint("TOPLEFT", self, "TOPLEFT", minX * w, -minY * h)
               tex:SetSize((maxX - minX) * w, (maxY - minY) * h)
+              diag.applied = true
             else
               tex:Hide()
             end
@@ -436,4 +445,18 @@ pfUI:RegisterModule("map", function ()
   end))
 
   pfUI.map.loader = pfMapLoader
+
+  -- /pfmap: what the world map outline correction saw the last time the outline was drawn
+  -- (hover Kalimdor on the world map, then type /pfmap)
+  _G.SLASH_PFMAP1 = "/pfmap"
+  _G.SlashCmdList.PFMAP = function()
+    local say = function(t) DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpfmap|r " .. t) end
+    say("hooked: " .. tostring(pfUI.map.outlineHooked))
+    local d = pfUI.map.lastOutline
+    if not d then say("no outline drawn yet (hover a continent on the world map)") return end
+    local function fmt(t) if type(t) ~= "table" then return tostring(t) end local o = {} for i = 1, 7 do o[i] = type(t[i]) == "number" and format("%.3f", t[i]) or tostring(t[i]) end return table.concat(o, " ") end
+    say(format("map %s type %s world %s, cursor %s %s, shown %s", tostring(d.id), tostring(d.mapType), tostring(d.world), tostring(d.x), tostring(d.y), tostring(d.shown)))
+    say(format("Kalimdor %s parent %s, rect %s", tostring(d.kalimdor), tostring(d.parent), fmt(d.rect)))
+    say(format("game placed it %s, applied %s", fmt(d.game), tostring(d.applied)))
+  end
 end)

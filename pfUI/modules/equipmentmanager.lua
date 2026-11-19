@@ -2,8 +2,9 @@
 -- Backport of the 4.3.4 GearManagerDialog UI on top of ClassicAPI's C_EquipmentSet.* API.
 
 pfUI:RegisterModule("equipmentmanager", function()
-  -- (Outfitter takes its place unless it is switched off in Components > Modules)
-  if not (C.disabled and C.disabled.outfitter == "1") and pfUI.module and pfUI.module.outfitter then return end
+  -- 1.14: removed, Outfitter takes its place (the game's equipment sets are switched off on the
+  -- Classic Era client anyway)
+  if pfUI_Compat114 then return end
   if not C_EquipmentSet or not C_EquipmentSet.CanUseEquipmentSets() then return end
 
   pfUI.equipmentmanager = {}

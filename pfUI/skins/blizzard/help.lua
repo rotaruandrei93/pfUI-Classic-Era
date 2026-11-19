@@ -9,10 +9,28 @@ pfUI:RegisterSkin("Help", function ()
     WhenExists("HelpFrame", function()
       local f = HelpFrame
       SkinWindowArt(f)
+      -- (its ButtonFrameTemplate frame: border, title bar, backgrounds, inset -- reported still
+      -- Blizzard's in build 66: hidden one by one, alpha only)
+      local function Off(region)
+        if type(region) == "table" and region.SetAlpha then region:SetAlpha(0) end
+      end
+      for _, key in ipairs({ "NineSlice", "Bg", "TitleBg", "TopTileStreaks", "PortraitContainer", "TitleContainer" }) do
+        Off(rawget(f, key))
+      end
+      local inset = rawget(f, "Inset")
+      if type(inset) == "table" then
+        Off(rawget(inset, "NineSlice")); Off(rawget(inset, "Bg"))
+        for _, r in ipairs({ inset:GetRegions() }) do Off(r) end
+      end
+      for _, r in ipairs({ f:GetRegions() }) do
+        if r.GetObjectType and r:GetObjectType() == "Texture" then Off(r) end
+      end
       if not rawget(f, "backdrop") then
         CreateBackdrop(f, nil, nil, .75)
         CreateBackdropShadow(f)
       end
+      local close = rawget(f, "CloseButton") or _G.HelpFrameCloseButton
+      if close then SkinCloseButton(close, f.backdrop or f, -6, -6) end
       local browser = _G.HelpBrowser or rawget(f, "Browser")
       if browser then
         for _, region in ipairs({ browser:GetRegions() }) do

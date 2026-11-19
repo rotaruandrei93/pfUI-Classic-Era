@@ -113,6 +113,16 @@ pfUI:RegisterSkin("Inspect", function ()
           if not quality then return end
 
           local r, g, b = GetItemQualityColor(quality)
+          -- (the server's quality, as the tooltip shows it: the colour in the item's link. A server's
+          -- own item can have another quality in the client's data -- a rare dagger got an epic border)
+          local link = GetInventoryItemLink(InspectFrame.unit, id)
+          local hex = link and link:match("|c(%x%x%x%x%x%x%x%x)")
+          if hex then
+            r, g, b = tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, tonumber(hex:sub(7, 8), 16) / 255
+            for q, c in pairs(ITEM_QUALITY_COLORS or {}) do
+              if c.hex and c.hex:lower():find(hex:sub(3):lower(), 1, true) then quality = q break end
+            end
+          end
           slot.backdrop:SetBackdropBorderColor(r, g, b)
 
           if ShaguScore then
@@ -203,5 +213,25 @@ pfUI:RegisterSkin("Inspect", function ()
     -- NOTE: Turtle WoW's Talent tab (InspectTalentsFrame / TWTalentFrame) is
     -- skinned in modules/turtle-wow.lua, which activates once this skin is
     -- registered (it gates on pfUI.skin["Inspect"]).
+
+    -- 1.14: targeting another player closes the window (the game's rule for an inspect of "target");
+    -- it opens again on the new target, as switching between players did on 1.12 (out of combat,
+    -- the game's own InspectUnit; nothing of Blizzard's is changed)
+    if pfUI_Compat114 and InspectFrame then
+      local closedAt = 0
+      InspectFrame:HookScript("OnHide", pfScript("OnHide", function() closedAt = GetTime() end))
+      local follow = CreateFrame("Frame")
+      follow:RegisterEvent("PLAYER_TARGET_CHANGED")
+      follow:SetScript("OnEvent", pfScript("OnEvent", function()
+        local wasOpen = InspectFrame:IsShown() and InspectFrame.unit == "target"
+        RunNextFrame(function()
+          if not (wasOpen or GetTime() - closedAt < .3) then return end
+          if InCombatLockdown() or InspectFrame:IsShown() then return end
+          if UnitExists("target") and UnitIsPlayer("target") and CanInspect("target", true) then
+            InspectUnit("target")
+          end
+        end)
+      end))
+    end
   end)
 end)

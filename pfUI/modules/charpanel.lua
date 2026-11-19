@@ -541,7 +541,7 @@ pfUI:RegisterModule("charpanel", function ()
   local resRow = CreateFrame("Frame", nil, panel)
   resRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6)
   -- (clear of the window's close button, at the border's top right corner beside it)
-  resRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -26, -6)
+  resRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, -6)
   resRow:SetHeight(24)
   charpanel.resRow = resRow
   resRow.icons = {}
@@ -565,17 +565,22 @@ pfUI:RegisterModule("charpanel", function ()
     f:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
     resRow.icons[i] = f
   end
+  -- (close together, 6 px apart, centred over the cards under them -- the cards are the scroll
+  -- frame's width less its bar; spread over the whole row they reached the close button)
   local function PlaceResistances()
-    local w = resRow:GetWidth()
-    if not w or w <= 0 then w = panel:GetWidth() - 12 end
-    local gap = (w - 5 * 24) / 4
+    local gap = 6
+    local group = 5 * 24 + 4 * gap
+    local scrollW = (panel:GetWidth() or 180) - 6 - 4
+    local cards = scrollW - 7 - 6
+    local x = 6 + 1 + (cards - group) / 2
     for i, f in ipairs(resRow.icons) do
       f:ClearAllPoints()
-      f:SetPoint("TOPLEFT", resRow, "TOPLEFT", (i - 1) * (24 + gap), 0)
+      f:SetPoint("TOPLEFT", panel, "TOPLEFT", x + (i - 1) * (24 + gap), -6)
     end
   end
   PlaceResistances()
   resRow:SetScript("OnSizeChanged", pfScript("OnSizeChanged", PlaceResistances))
+  panel:HookScript("OnSizeChanged", pfScript("OnSizeChanged", PlaceResistances))
 
   -- the categories: pfUI's scroll frame (the config window's: it glides, slim bar)
   local scroll = CreateFrame("ScrollFrame", nil, panel, "pfUIScrollFrameTemplate")
@@ -584,17 +589,57 @@ pfUI:RegisterModule("charpanel", function ()
   local content = scroll.Content
   charpanel.scroll = scroll
   -- (the bar over the cards, and room left for it: the cards covered it, so no bar showed)
-  if scroll.ScrollBar then
-    scroll.ScrollBar:SetFrameLevel(content:GetFrameLevel() + 10)
-    -- (always shown on this panel: the template hides it while it finds nothing to scroll, and in
-    -- the game it stayed hidden with the cards running past the bottom)
-    if scroll.ScrollBar.SetHideIfUnscrollable then
-      scroll.ScrollBar:SetHideIfUnscrollable(false)
-    else
-      scroll.ScrollBar.hideIfUnscrollable = false
-    end
-    scroll.ScrollBar:Show()
+  -- the panel's own slim bar: in the game the client's scroll bar code drives the template's bar
+  -- and it stayed hidden (reported twice); this one is drawn from the scroll position itself, and a
+  -- click or drag on it scrolls. The template's bar is not used.
+  if scroll.ScrollBar then scroll.ScrollBar:SetAlpha(0); scroll.ScrollBar:EnableMouse(false) end
+  local bar = CreateFrame("Frame", nil, panel)
+  bar:SetWidth(7)
+  bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
+  bar:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 0, 0)
+  bar:SetFrameLevel(content:GetFrameLevel() + 10)
+  bar.track = bar:CreateTexture(nil, "BACKGROUND")
+  bar.track:SetAllPoints()
+  bar.track:SetColorTexture(0, 0, 0, .4)
+  bar.thumb = bar:CreateTexture(nil, "ARTWORK")
+  bar.thumb:SetWidth(7)
+  do local r, g, b = GetHighlightColor(); bar.thumb:SetColorTexture(r, g, b, .8) end
+  charpanel.bar = bar
+  local function Range()
+    local view = scroll:GetHeight() or 0
+    return math.max(scroll:GetVerticalScrollRange() or 0, (content:GetHeight() or 0) - view), view
   end
+  local function UpdateBar()
+    local range, view = Range()
+    local th = bar:GetHeight() or 0
+    if range <= 0 or th <= 0 then bar.thumb:Hide() return end
+    local h = math.max(20, th * view / (view + range))
+    local off = math.min(range, scroll:GetVerticalScroll() or 0)
+    bar.thumb:ClearAllPoints()
+    bar.thumb:SetPoint("TOP", bar, "TOP", 0, -((th - h) * off / range))
+    bar.thumb:SetHeight(h)
+    bar.thumb:Show()
+  end
+  charpanel.UpdateBar = UpdateBar
+  scroll:HookScript("OnVerticalScroll", pfScript("OnVerticalScroll", UpdateBar))
+  scroll:HookScript("OnScrollRangeChanged", pfScript("OnScrollRangeChanged", UpdateBar))
+  scroll:HookScript("OnSizeChanged", pfScript("OnSizeChanged", UpdateBar))
+  -- a click or drag on the bar: that point of the list
+  local function ScrollTo()
+    local range = Range()
+    local top, th = bar:GetTop(), bar:GetHeight()
+    if range <= 0 or not top or not th or th <= 0 then return end
+    local _, y = GetCursorPosition()
+    y = y / bar:GetEffectiveScale()
+    local f = math.max(0, math.min(1, (top - y) / th))
+    scroll:SetVerticalScroll(f * range)
+    UpdateBar()
+  end
+  bar:EnableMouse(true)
+  bar:SetScript("OnMouseDown", pfScript("OnMouseDown", function(self)
+    ScrollTo()
+    self:SetScript("OnUpdate", pfScript("OnUpdate", function() if IsMouseButtonDown("LeftButton") then ScrollTo() else self:SetScript("OnUpdate", nil) end end))
+  end))
 
   local size = tonumber(C.charpanel.stats_font_size) or 11
   local rowHeight = size + 4
@@ -639,7 +684,7 @@ pfUI:RegisterModule("charpanel", function ()
       f.text:SetText(color .. (total or 0))
     end
 
-    local barWidth = scroll.ScrollBar and scroll.ScrollBar:GetWidth() or 7
+    local barWidth = 7
     local width = scroll:GetWidth() - barWidth - 6
     if width <= 0 then width = panel:GetWidth() - 22 - barWidth end
     local y = 0
@@ -687,8 +732,9 @@ pfUI:RegisterModule("charpanel", function ()
     end
     content:SetHeight(math.max(1, y))
     scroll:UpdateScrollChildRect()
-    -- (measured again once the cards are laid out: a range measured too early hid the bar)
-    if RunNextFrame then RunNextFrame(function() scroll:UpdateScrollChildRect() end) end
+    UpdateBar()
+    -- (measured again once the cards are laid out)
+    if RunNextFrame then RunNextFrame(function() scroll:UpdateScrollChildRect(); UpdateBar() end) end
   end
   charpanel.Update = Update
 

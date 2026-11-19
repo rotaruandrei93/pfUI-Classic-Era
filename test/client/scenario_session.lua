@@ -1400,9 +1400,20 @@ do
       -- gear changed by hand while the outfit is selected and worn goes into it (as Outfitter)
       step("outfitter: select the worn outfit", function() rowFound:GetScript("OnClick")(rowFound) ; settle() end)
       if not of.ticks[10]:IsShown() then step("outfitter: select again", function() rowFound:Click(); settle() end) end
-      step("outfitter: change the gloves by hand", function() worn[10] = link(10); mock.FireEvent("UNIT_INVENTORY_CHANGED", "player") end)
+      step("outfitter: change the gloves by hand", function() bags["0:14"] = worn[10]; worn[10] = link(10); mock.FireEvent("UNIT_INVENTORY_CHANGED", "player") end)
       check(made.items[10] == link(10), "outfitter: a hand change goes into the selected worn outfit")
       made.items[10] = link(110)
+      -- undressed by hand with the window closed: the outfit is no longer ticked, and one click
+      -- puts it on again (reported: the first click only took the stale tick off)
+      step("outfitter: wear it, close the window", function() G.pfUI_outfitter.worn["Dialog Set"] = nil; of.Wear("Dialog Set"); settle(); of.panel:Hide() end)
+      step("outfitter: take the gloves off by hand", function() bags["0:15"] = worn[10]; worn[10] = nil; mock.FireEvent("UNIT_INVENTORY_CHANGED", "player") end)
+      check(not G.pfUI_outfitter.worn["Dialog Set"], "outfitter: an outfit taken off by hand is no longer ticked")
+      step("outfitter: open, one click on it", function()
+        of.panel:Show(); of.Refresh()
+        for _, r in ipairs(of.rows) do if r:IsShown() and r.outfit == made then rowFound = r end end
+        rowFound:Click(); settle()
+      end)
+      check(G.pfUI_outfitter.worn["Dialog Set"] and worn[10] == link(110), "outfitter: one click puts it on again")
       step("outfitter: the row's menu", function() rowFound.arrow:Click() end)
       check(of.menu:IsShown() and of.menu.items[1]:IsShown(), "outfitter: the arrow opens the outfit's menu")
       -- Key Binding > Outfit 3, then the binding wears it
@@ -1648,12 +1659,24 @@ do
   local cp = G.pfUI.charpanel
   local sc = cp and cp.scroll
   if sc and sc.ScrollBar then
-    check(sc.ScrollBar:GetFrameLevel() > sc.Content:GetFrameLevel(), "stats panel: the scroll bar is drawn over the cards")
-    check(sc.ScrollBar:IsShown(), "stats panel: the scroll bar is always shown")
+    local bar = cp.bar
+    check(bar and bar:GetFrameLevel() > sc.Content:GetFrameLevel(), "stats panel: its scroll bar is drawn over the cards")
+    if bar then
+      sc.Content:SetHeight(1000); cp.UpdateBar()
+      check(bar.thumb:IsShown() and bar.thumb:GetHeight() < bar:GetHeight(), "stats panel: the bar shows a thumb when the list is longer than the panel")
+      if cp.Update then cp.Update() end
+    end
     local row, close = cp.resRow, G.CharacterFrameCloseButton
     local last = row and row.icons and row.icons[#row.icons]
     if last and close and close:IsVisible() and last:GetRight() and close:GetLeft() then
       check(last:GetRight() <= close:GetLeft() + .5, ("stats panel: the resistance icons stay left of the close button (%s, %s)"):format(last:GetRight(), close:GetLeft()))
+      local first = row.icons[1]
+      local card = sc.Content and select(1, sc.Content:GetChildren())
+      if card and card:GetLeft() then
+        local mid = (first:GetLeft() + last:GetRight()) / 2
+        local cmid = (card:GetLeft() + card:GetRight()) / 2
+        check(math.abs(mid - cmid) < 1.5, ("stats panel: the resistance icons centred over the cards (%s, %s)"):format(mid, cmid))
+      end
     end
   end
 end
@@ -1740,7 +1763,14 @@ do
     end
     check(ok, "unlock: the nudge buttons show their arrows")
   end
-  if G.HelpFrame then check(rawget(G.HelpFrame, "backdrop"), "help: the help window has pfUI's box") end
+  if G.HelpFrame then
+    local f = G.HelpFrame
+    local art = true
+    for _, k in ipairs({ "NineSlice", "Bg", "TitleBg", "TopTileStreaks" }) do
+      local r = rawget(f, k); if r and r.GetAlpha and r:GetAlpha() > 0 then art = false end
+    end
+    check(rawget(f, "backdrop") and art, "help: the help window has pfUI's box and none of Blizzard's frame")
+  end
   if G.FriendsTooltip then check(rawget(G.FriendsTooltip, "backdrop"), "friends: the friend tooltip has pfUI's box") end
 end
 

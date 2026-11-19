@@ -670,6 +670,44 @@ pfUI:RegisterModule("outfitter", function ()
   panel:Hide()
   of.panel = panel
   local selected, menu, dialog
+  -- whether an outfit's items are on (as Outfitter's tick on 1.12): each of its slots holds its item
+  -- (or is empty for an "empty" slot), except slots another worn outfit or an active special
+  -- outfit takes over
+  function of.IsOn(o)
+    if not next(o.items) then return true end
+    local covered = {}
+    for _, other in ipairs(db.outfits) do
+      if other ~= o and other.kind == "partial" and db.worn[other.name] and o.kind == "complete" then
+        for slot in pairs(other.items) do covered[slot] = true end
+      end
+    end
+    local active = ActiveSpecials()
+    for _, sp in ipairs(specials) do
+      local so = Special(sp.id)
+      if so and active[sp.id] and not db.specialOff[sp.id] then
+        for slot in pairs(so.items) do covered[slot] = true end
+      end
+    end
+    for slot, link in pairs(o.items) do
+      if not covered[slot] then
+        local now = GetInventoryItemLink("player", slot)
+        if link == false then
+          if now then return false end
+        elseif not now or ItemID(now) ~= ItemID(link) then
+          return false
+        end
+      end
+    end
+    return true
+  end
+  -- gear changed outside the outfits (by hand, window closed): an outfit whose items are no
+  -- longer on is no longer ticked
+  function of.CheckWorn()
+    for _, o in ipairs(db.outfits) do
+      if o.kind ~= "special" and db.worn[o.name] and not of.IsOn(o) then db.worn[o.name] = nil end
+    end
+  end
+
   function of.TakeWorn()
     local o = selected
     if not o or o.kind == "special" or not db.worn[o.name] or not panel:IsShown() then return end
@@ -709,6 +747,7 @@ pfUI:RegisterModule("outfitter", function ()
   end
 
   panel:SetScript("OnShow", pfScript("OnShow", function()
+    if not InCombatLockdown() then of.CheckWorn() end
     Place()
     Reserve(true)
     Refresh()
@@ -1302,6 +1341,8 @@ pfUI:RegisterModule("outfitter", function ()
       -- as Outfitter: gear changed by hand while an outfit is selected and worn goes into that
       -- outfit (its ticked slots: what is worn there now, or "empty")
       if of.TakeWorn then of.TakeWorn() end
+      -- (not while a change waits for combat or a cast: those outfits stay ticked until done)
+      if not InCombatLockdown() and not UnitCastingInfo("player") and not UnitChannelInfo("player") then of.CheckWorn() end
       Refresh()
       return
     end

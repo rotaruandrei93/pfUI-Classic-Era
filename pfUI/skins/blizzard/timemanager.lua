@@ -49,7 +49,11 @@ pfUI:RegisterSkin("Time Manager", function ()
       -- "Show Stopwatch" is a check button: it looks like the other check boxes, at their size
       local stopwatch = _G.TimeManagerStopwatchCheck
       local sample = _G.TimeManagerMilitaryTimeCheck
-      if stopwatch then SkinCheckbox(stopwatch, sample and sample:GetWidth() or 20) end
+      if stopwatch then
+        SkinCheckbox(stopwatch, sample and sample:GetWidth() or 20)
+        -- (its "checked" art is a glow over the pocket watch picture: a tick like the other boxes)
+        stopwatch:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+      end
 
       -- "Show Stopwatch" under "Alarm Enabled", its box under that box and its words on the right,
       -- as asked; the window's first place centred above the panel at the bottom right (until it is
@@ -58,7 +62,19 @@ pfUI:RegisterSkin("Time Manager", function ()
         local alarm = _G.TimeManagerAlarmEnabledButton
         if stopwatch and alarm then
           stopwatch:ClearAllPoints()
-          stopwatch:SetPoint("TOPLEFT", alarm, "BOTTOMLEFT", 0, -4)
+          stopwatch:SetPoint("TOPLEFT", alarm, "BOTTOMLEFT", 0, -6)
+          -- 24 Hour Mode and Use Local Time a row lower, under Show Stopwatch (they nearly touched it),
+          -- the window that much taller
+          local military, localTime = _G.TimeManagerMilitaryTimeCheck, _G.TimeManagerLocalTimeCheck
+          if military and not self.pfRowsMoved then
+            self.pfRowsMoved = true
+            local p, rel, rp, x, y = military:GetPoint(1)
+            if p then
+              military:ClearAllPoints()
+              military:SetPoint(p, rel, rp, x, (y or 0) - 26)
+              self:SetHeight(self:GetHeight() + 26)
+            end
+          end
           local texts = {}
           if _G.TimeManagerStopwatchFrame then
             for _, region in ipairs({ TimeManagerStopwatchFrame:GetRegions() }) do
@@ -87,9 +103,12 @@ pfUI:RegisterSkin("Time Manager", function ()
       CreateBackdrop(watch, nil, nil, .75)
       CreateBackdropShadow(watch)
       if _G.StopwatchCloseButton then SkinCloseButton(_G.StopwatchCloseButton, watch.backdrop or watch, -2, -2) end
+      watch:HookScript("OnDragStop", pfScript("OnDragStop", function(self) self.pfMoved = true end))
       -- (first opened above the clock window, or above the bottom right panel; until it is moved)
       watch:HookScript("OnShow", pfScript("OnShow", function(self)
-        if self:IsUserPlaced() then return end
+        -- (Blizzard marks it placed by the user as soon as it is shown once: pfUI's own flag, set when
+        -- it is dragged, decides)
+        if self.pfMoved then return end
         local below = _G.TimeManagerFrame and TimeManagerFrame:IsShown() and TimeManagerFrame or _G.pfPanelRight
         if below then
           self:ClearAllPoints()

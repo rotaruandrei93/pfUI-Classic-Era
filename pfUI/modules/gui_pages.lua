@@ -2916,6 +2916,8 @@ p:Header(T["Button Background"])
     p:Checkbox(T["Hide disabled outfits from list"], C.outfitter, "hidedisabled", U["outfitter"])
   end, { module = "outfitter" })
 
+  -- (1.14: the equipment manager is removed, Outfitter takes its place)
+  if not pfUI_Compat114 then
   gui:AddPage("character.equipmentmanager", CHARACTER, EQUIPMENT_MANAGER, function(p)
     p:Header(T["Automatic Set Switching"])
     p:Checkbox(T["Enable Automatic Set Switching"], C.equipmentmanager, "autoswitch", U["equipmentmanager"])
@@ -2930,6 +2932,7 @@ p:Header(T["Button Background"])
     }, U["equipmentmanager"])
     p:Checkbox(T["Include Bank Items"], C.equipmentmanager, "unusedbank", U["equipmentmanager"])
   end, { module = "equipmentmanager" })
+  end
 
   gui:AddPage("character.reputation", CHARACTER, REPUTATION, function(p)
     p:Checkbox(T["Show Reputation Remaining"], C.character.reputation, "repRequired")
