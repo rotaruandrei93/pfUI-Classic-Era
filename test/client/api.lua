@@ -500,6 +500,10 @@ G.GetSpellHitModifier = function() return 0 end
 G.GetCombatRatingBonus = function() return 0 end
 G.GetShieldBlock = function() return 0 end
 G.UnitDefense = function() return 300, 0 end
+-- (the weapon skills: main hand base / modifier, off hand base / modifier; ranged base / modifier.
+-- Blizzard's paperdoll compares them, so a nil stub broke its OnShow and every hook after it)
+G.UnitAttackBothHands = function() return 300, 0, 300, 0 end
+G.UnitRangedAttack = function() return 300, 0 end
 G.GetLifetimeHonorableKills = nil
 G.GetPVPSessionStats = function() return 0, 0 end
 G.GetPVPYesterdayStats = function() return 0, 0, 0 end

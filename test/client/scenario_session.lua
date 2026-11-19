@@ -917,13 +917,6 @@ do
       G.CharacterFrame:Hide(); G.CharacterFrame:Show(); G.PaperDollFrame:Show()
     end)
     local o = cp.overlays[G.CharacterChestSlot]
-    do local n = 0; for k in pairs(cp.overlays) do n = n + 1 end
-      G.PaperDollFrame:Hide(); G.PaperDollFrame:Show()
-      local k2 = 0; for k in pairs(cp.overlays) do k2 = k2 + 1 end
-      io.stderr:write("DBG after pd hide/show k2=" .. k2 .. " script=" .. tostring(G.PaperDollFrame:GetScript("OnShow")) .. "\n")
-      local ok, err = pcall(cp.RefreshVisible); local m = 0; for k in pairs(cp.overlays) do m = m + 1 end
-      io.stderr:write("DBG after refresh ok=" .. tostring(ok) .. " err=" .. tostring(err) .. " m=" .. m .. " pdvis=" .. tostring(G.PaperDollFrame:IsVisible()) .. " pdshown=" .. tostring(G.PaperDollFrame:IsShown()) .. "\n")
-      io.stderr:write("DBG n=" .. n .. " o=" .. tostring(o) .. " text=" .. tostring(o and o.perm:GetText()) .. " cf=" .. tostring(G.CharacterFrame:IsVisible()) .. " link=" .. tostring(G.GetInventoryItemLink("player", 5)) .. " en=" .. tostring(G.pfUI_config.charpanel.enchants) .. "\n") end
     check(o and o.perm:GetText() and o.perm:GetText():find(data.PermanentEnchants[15][2], 1, true),
       "charpanel: the chest slot shows its enchant")
     local panel = cp.panel

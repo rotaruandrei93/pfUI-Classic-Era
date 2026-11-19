@@ -3,7 +3,51 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 51 (this build)
+## Build 52 (this build)
+
+### New: Character > Enchants & Stats (Better Character Panel and Better Character Stats built in)
+The two 1.12 addons replaced the game's character window functions (CharacterFrame_OnShow, PaperDollFrame_OnShow,
+PaperDollFrame_OnEvent, ...), needed the Nampower DLL to read items, and read most stats out of item, talent and
+buff tooltips. Rebuilt as the pfUI module `charpanel` (1.14 only), hooks only:
+- **Enchants beside the slots** (character and inspect windows): the enchant ID comes from the item link, its name
+  and effect from Better Character Panel's database and translations (`charpanel_data.lua`, made by
+  `tools/charpanel_data.py`: one private table instead of about 650 globals per language). The weapons' temporary
+  enchants come from GetWeaponEnchantInfo (four values per weapon on 1.14; the player's only: the client gets no
+  other player's). Texts left of the right column, right of the left column, around the weapons.
+- **Missing enchants**: a red bar beside items that could carry an enchant and have none, by the addon's slot rules
+  (item type, item level, phase; Turtle WoW-only enchants and later phases left out off Turtle's realms), with its
+  minimum quality and level 60 options. Item data the client has not loaded yet is read again on
+  GET_ITEM_INFO_RECEIVED.
+- **Stats panel** right of the character window, with its Character tab: resistances across the top, then cards
+  (Base Stats, Melee, Melee vs. Boss, Ranged, Spell, Spell Schools, Defense, Defense vs. Boss) in pfUI's own scroll
+  frame. The numbers come from the client (UnitStat, UnitArmor, UnitAttackBothHands, UnitDamage, GetHitModifier,
+  GetCritChance, GetSpellBonusDamage / GetSpellCritChance per school, GetSpellBonusHealing, GetManaRegen,
+  GetSpellHitModifier, UnitDefense, GetDodge/Parry/BlockChance, GetShieldBlock), which also count talents and buffs;
+  the boss rows use Better Character Stats' 1.12 formulas (miss, boss dodge, glancing loss, crit cap, crit -3%,
+  avoidance -0.6% per kind). Updated at most once a frame on stat, item, aura and talent events.
+- The game's stat boxes and resistance icons are hidden (they are in the panel; option) and the model grows into
+  their space.
+- With the 1.12 addons themselves loaded (as out of date AddOns) the module stays off.
+- Mock client: UnitAttackBothHands / UnitRangedAttack stubs (Blizzard's paperdoll OnShow compared their nil, which
+  stopped every hook after it in the mock).
+
+### Open
+- Inspect does not open for some players with pfUI (reported in build 50; waiting for a test with the Inspect skin
+  off).
+- Spell hit: shown as GetSpellHitModifier returns it; to be compared in game with the gear's spell hit.
+- Next: ProcDoc, TrinketMenu, AutoMarker, Outfitter (replacing the equipment manager), one per build.
+
+### Checks in build 52 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 52
+1. Character window: enchants beside the slots; a red bar on an enchantable epic without enchant.
+2. Apply a weapon oil / poison: its name under the weapon's enchant.
+3. The stats panel beside the window: values match the tooltips of your gear (hit, crit, spell power).
+4. Inspect a player: their enchants beside their slots.
+5. Character > Enchants & Stats: switch categories off, reload.
+
+## Build 51
 
 ### Reported in game and fixed
 - **World map error on opening** (`map.lua:107 pfOrigSetMapToCurrentZone nil`, a build 50 regression) and the

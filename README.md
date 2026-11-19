@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **51**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **52**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_51.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_52.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -59,8 +59,9 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 51: Inspect does not open for some players with pfUI (being narrowed down in game). To be
-confirmed in game: build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
+Still open in build 52: Inspect does not open for some players with pfUI (being narrowed down in game). Coming next:
+ProcDoc, TrinketMenu, AutoMarker and Outfitter (in place of the equipment manager). To be confirmed in game: the
+character panel (build 52), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
 smooth scrolling, auction house rarity box, server windows), build 49's and 50's fixes, the built-in extras
 (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under
 Wayland, not pfUI). Looks, real combat and group features are checked in the game.
@@ -71,6 +72,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **52**: Better Character Panel and Better Character Stats built in (Character > Enchants & Stats): enchants beside
+  the slots, missing enchant marks, a stats panel beside the character window.
 - **51**: world map error and outline, settings search error, keybind mode finds the hovered button, smooth
   scrolling in skinned windows, gold and wider scroll thumbs, macro window, auction house rarity box, spellbook tab
   highlight, mail centred, FPS click opens the AddOns window, server windows skinned, one GM-Mode switch, Friends
