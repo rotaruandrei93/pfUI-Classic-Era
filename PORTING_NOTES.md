@@ -31,7 +31,10 @@ AutoMarker (MarcelineVQ / Weird Vibes) rebuilt as the pfUI module `automarker` (
 - Next: Outfitter (replacing the equipment manager).
 
 ### Checks in build 55 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 137/137 checks (new: a pack keeps each mob's mark, marking it
+again through the target and a nameplate, Shift+Ctrl over a mob, clear marks, markname skull first, no marks from a
+raid member without lead or assist, Razuvious' understudies in GUID order); 0 pfUI errors, 14 documented exceptions
+and 0 not-allowed taint, 0 layout findings in the default session, all six profiles and with every option on.
 
 ### In-game checklist for build 55
 1. Nameplates on, mark a pack by hand, target each mob and /am set mypack, /am add (or /am sweep and hover them).
