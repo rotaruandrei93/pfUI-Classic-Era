@@ -621,6 +621,29 @@ pfUI:RegisterModule("charpanel", function ()
     bar.thumb:Show()
   end
   charpanel.UpdateBar = UpdateBar
+  -- the mouse wheel glides (as pfUI's settings window): 40 px a step, reached over about a tenth of
+  -- a second; steps taken while it moves add up. (pfUI's own scroll frame: its wheel script is set)
+  local glide = CreateFrame("Frame", nil, scroll)
+  glide:Hide()
+  glide:SetScript("OnUpdate", pfScript("OnUpdate", function(self, elapsed)
+    local cur = scroll:GetVerticalScroll() or 0
+    local diff = (self.target or cur) - cur
+    if math.abs(diff) < .5 then
+      scroll:SetVerticalScroll(self.target or cur)
+      self:Hide()
+    else
+      scroll:SetVerticalScroll(cur + diff * math.min(1, (elapsed or 0) * 14))
+    end
+    UpdateBar()
+  end))
+  scroll:EnableMouseWheel(true)
+  scroll:SetScript("OnMouseWheel", pfScript("OnMouseWheel", function(_, delta)
+    local range = Range()
+    local from = glide:IsShown() and glide.target or (scroll:GetVerticalScroll() or 0)
+    glide.target = math.max(0, math.min(range, from - (delta or 0) * 40))
+    glide:Show()
+  end))
+  charpanel.glide = glide
   scroll:HookScript("OnVerticalScroll", pfScript("OnVerticalScroll", UpdateBar))
   scroll:HookScript("OnScrollRangeChanged", pfScript("OnScrollRangeChanged", UpdateBar))
   scroll:HookScript("OnSizeChanged", pfScript("OnSizeChanged", UpdateBar))

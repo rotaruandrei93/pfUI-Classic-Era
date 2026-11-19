@@ -62,7 +62,8 @@ pfUI:RegisterSkin("Time Manager", function ()
         local alarm = _G.TimeManagerAlarmEnabledButton
         if stopwatch and alarm then
           stopwatch:ClearAllPoints()
-          stopwatch:SetPoint("TOPLEFT", alarm, "BOTTOMLEFT", 0, -6)
+          -- (right under it, one row: the alarm check box is taller than its picture, which left a gap)
+          stopwatch:SetPoint("CENTER", alarm, "CENTER", 0, -22)
           -- 24 Hour Mode and Use Local Time a row lower, under Show Stopwatch (they nearly touched it),
           -- the window that much taller
           local military, localTime = _G.TimeManagerMilitaryTimeCheck, _G.TimeManagerLocalTimeCheck
@@ -71,8 +72,8 @@ pfUI:RegisterSkin("Time Manager", function ()
             local p, rel, rp, x, y = military:GetPoint(1)
             if p then
               military:ClearAllPoints()
-              military:SetPoint(p, rel, rp, x, (y or 0) - 26)
-              self:SetHeight(self:GetHeight() + 26)
+              military:SetPoint(p, rel, rp, x, (y or 0) - 16)
+              self:SetHeight(self:GetHeight() + 16)
             end
           end
           local texts = {}
@@ -99,7 +100,20 @@ pfUI:RegisterSkin("Time Manager", function ()
     local watch = _G.StopwatchFrame
     if watch then
       StripTextures(watch)
-      if _G.StopwatchTabFrame then StripTextures(_G.StopwatchTabFrame) end
+      if _G.StopwatchTabFrame then
+        local tab = _G.StopwatchTabFrame
+        StripTextures(tab)
+        -- its title and close button always shown (Blizzard fades them in and out with the mouse):
+        -- each time the game lowers the tab's alpha, it goes back to 1
+        hooksecurefunc(tab, "SetAlpha", function(self, a)
+          if a and a < 1 and not self.pfAlpha then
+            self.pfAlpha = true
+            self:SetAlpha(1)
+            self.pfAlpha = nil
+          end
+        end)
+        tab:SetAlpha(1)
+      end
       CreateBackdrop(watch, nil, nil, .75)
       CreateBackdropShadow(watch)
       if _G.StopwatchCloseButton then SkinCloseButton(_G.StopwatchCloseButton, watch.backdrop or watch, -2, -2) end

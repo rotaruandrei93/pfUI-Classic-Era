@@ -3,7 +3,23 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 67 (this build)
+## Build 68 (this build)
+
+- World map: your /pfmap showed the game's own rect for Kalimdor on the world map is wrong (-0.186 .. 0.634: where the
+  outline is drawn), so build 67 moved the outline onto that same wrong place. Kalimdor's true rect is now worked
+  out from its zones (their rects on Kalimdor's map and on the world map, which are right, as the player arrow is)
+  and the outline placed there. /pfmap shows both rects. Tested with stand-in data shaped like yours.
+- Stats panel: the mouse wheel glides (as in pfUI's settings window). Tested.
+- Clock: the stopwatch's title and close button no longer fade out; "Show Stopwatch" right under "Alarm Enabled".
+
+### Checks in build 68 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 68
+1. World map: hover Kalimdor: its outline on Kalimdor (if not: /pfmap and send the lines).
+2. Stats panel wheel; stopwatch title; clock options.
+
+## Build 67
 
 - Outfitter: an outfit's tick follows whether its items are on: taken off by hand with the window closed, the tick
   goes, and one click puts the outfit on again (it took two). Tested.

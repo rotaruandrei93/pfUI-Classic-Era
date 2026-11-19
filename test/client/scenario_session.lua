@@ -1627,8 +1627,14 @@ do
     check(p == "BOTTOM" and rel == G.pfPanelRight, "clock: the window first opens centred above the bottom right panel")
     local sw, al = G.TimeManagerStopwatchCheck, G.TimeManagerAlarmEnabledButton
     local _, rel2 = sw:GetPoint(1)
-    check(rel2 == al and sw:GetTop() and al:GetBottom() and sw:GetTop() <= al:GetBottom(),
-      "clock: Show Stopwatch sits under Alarm Enabled")
+    local gap = al:GetBottom() and sw:GetTop() and (al:GetBottom() - sw:GetTop())
+    check(rel2 == al and gap and gap >= -2 and gap < 8,
+      ("clock: Show Stopwatch right under Alarm Enabled (%s px apart)"):format(tostring(gap)))
+    local tab = G.StopwatchTabFrame
+    if tab then
+      tab:SetAlpha(0)
+      check(tab:GetAlpha() == 1, "clock: the stopwatch's title and close button do not fade")
+    end
     step("clock: close", function() tm:Hide() end)
   end
   -- keybind mode: the hovered button lights up
@@ -1664,6 +1670,17 @@ do
     if bar then
       sc.Content:SetHeight(1000); cp.UpdateBar()
       check(bar.thumb:IsShown() and bar.thumb:GetHeight() < bar:GetHeight(), "stats panel: the bar shows a thumb when the list is longer than the panel")
+      G.CharacterFrame:Show(); G.PaperDollFrame:Show(); cp.panel:Show(); sc.Content:SetHeight(1000)
+      sc:SetVerticalScroll(0)
+      mock.safecall("stats wheel", mock.RunScript, sc, "OnMouseWheel", -1)
+      local at = sc:GetVerticalScroll()
+      mock.Tick(1, .016)
+      local early = sc:GetVerticalScroll()
+      mock.Tick(30, .016)
+      local landed = sc:GetVerticalScroll()
+      check(at == 0 and early > 0 and early < landed and math.abs(landed - 40) < 1,
+        ("stats panel: the wheel glides (%s, %s, %s)"):format(tostring(at), tostring(early), tostring(landed)))
+      sc:SetVerticalScroll(0); G.CharacterFrame:Hide()
       if cp.Update then cp.Update() end
     end
     local row, close = cp.resRow, G.CharacterFrameCloseButton
@@ -1717,7 +1734,7 @@ do
   local fix = G.pfUI.map and G.pfUI.map.FixOutline
   if fix and G.C_Map then
     local CM, saved = G.C_Map, {}
-    for _, k in ipairs({ "GetMapInfo", "GetMapRectOnMap", "GetMapInfoAtPosition" }) do saved[k] = CM[k] end
+    for _, k in ipairs({ "GetMapInfo", "GetMapRectOnMap", "GetMapInfoAtPosition", "GetMapChildrenInfo" }) do saved[k] = CM[k] end
     -- (the game's map types, as 1.14 has them)
     G.Enum = G.Enum or {}
     G.Enum.UIMapType = G.Enum.UIMapType or { Cosmic = 0, World = 1, Continent = 2, Zone = 3, Dungeon = 4, Micro = 5, Orphan = 6 }
@@ -1726,7 +1743,14 @@ do
       if id == 947 then return { mapID = 947, mapType = world } end
       if id == 1414 then return { mapID = 1414, parentMapID = 947, mapType = 2 } end
     end
-    CM.GetMapRectOnMap = function(id, top) if id == 1414 and top == 947 then return .1, .4, .1, .9 end end
+    -- (as on RavenCraft: the game's rect for Kalimdor is wrong, its zones' are right; Kalimdor's
+    -- true rect here is .1 .. .4 by .1 .. .9)
+    CM.GetMapRectOnMap = function(id, top)
+      if id == 1414 and top == 947 then return -.186, .634, .068, .888 end
+      if id == 1 and top == 1414 then return .2, .6, .1, .5 end
+      if id == 1 and top == 947 then return .16, .28, .18, .5 end
+    end
+    CM.GetMapChildrenInfo = function(id) if id == 1414 then return { { mapID = 1 } } end end
     CM.GetMapInfoAtPosition = function() error("Usage: local info = C_Map.GetMapInfoAtPosition(uiMapID, x, y)") end
     local pin = G.CreateFrame("Frame", nil, G.UIParent)
     pin:SetSize(1000, 500); pin:SetPoint("CENTER")
@@ -1739,7 +1763,7 @@ do
     local _, _, _, x, y = pin.HighlightTexture:GetPoint(1)
     local w = pin.HighlightTexture:GetWidth()
     check(math.abs(x - 100) < .5 and math.abs(y + 50) < .5 and math.abs(w - 300) < .5,
-      ("map outline: Kalimdor's outline moved onto Kalimdor's area (%s, %s, %s)"):format(tostring(x), tostring(y), tostring(w)))
+      ("map outline: Kalimdor's outline moved onto Kalimdor's true area, worked out from its zones (%s, %s, %s)"):format(tostring(x), tostring(y), tostring(w)))
     cursor = { .7, .5 }
     pin.HighlightTexture:ClearAllPoints(); pin.HighlightTexture:SetPoint("TOPLEFT", pin, "TOPLEFT", 600, -20)
     step("map outline: Eastern Kingdoms under the cursor", function() fix(pin) end)

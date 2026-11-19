@@ -224,6 +224,25 @@ pfUI:RegisterModule("map", function ()
     -- refreshes. Map > "Outline The Area Under The Cursor" turns all outlines off. The pin itself is
     -- left alone: only its texture is placed or hidden.
     local KALIMDOR = 1414 -- (Kalimdor's map ID on the Classic Era client)
+    -- a continent's rect on the world map from its zones: each zone's rect on the continent's map
+    -- and on the world map gives the scale and offset between the two; averaged over the zones
+    pfUI.map.TrueRect = pfUI.map.TrueRect or function(cont, world)
+      local zones = C_Map.GetMapChildrenInfo and C_Map.GetMapChildrenInfo(cont, Enum.UIMapType.Zone)
+      local sx, ox, sy, oy, n = 0, 0, 0, 0, 0
+      for _, z in ipairs(zones or {}) do
+        local la, lb, lc, ld = C_Map.GetMapRectOnMap(z.mapID, cont)
+        local wa, wb, wc, wd = C_Map.GetMapRectOnMap(z.mapID, world)
+        if la and wa and lb - la > .01 and ld - lc > .01 then
+          local bx, by = (wb - wa) / (lb - la), (wd - wc) / (ld - lc)
+          sx, ox = sx + bx, ox + (wa - bx * la)
+          sy, oy = sy + by, oy + (wc - by * lc)
+          n = n + 1
+        end
+      end
+      if n == 0 then return C_Map.GetMapRectOnMap(cont, world) end
+      sx, ox, sy, oy = sx / n, ox / n, sy / n, oy / n
+      return ox, ox + sx, oy, oy + sy
+    end
     -- (run after each of the game's refreshes of the outline pin; reachable for the offline test)
     pfUI.map.FixOutline = pfUI.map.FixOutline or function(self)
             if C.appearance.worldmap.outline == "0" then self.HighlightTexture:Hide() return end
@@ -254,8 +273,12 @@ pfUI:RegisterModule("map", function ()
             diag.kalimdor = kalimdor and kalimdor.name
             diag.parent = kalimdor and kalimdor.parentMapID
             if not kalimdor or kalimdor.parentMapID ~= id then return end
-            local minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(KALIMDOR, id)
+            -- (the game's own rect for Kalimdor on this map is the wrong one -- /pfmap on RavenCraft:
+            -- -0.186 .. 0.634, where the outline is drawn. Its zones are placed right (and the player
+            -- arrow): Kalimdor's true rect follows from where its zones are on both maps)
+            local minX, maxX, minY, maxY = pfUI.map.TrueRect(KALIMDOR, id)
             diag.parent, diag.rect = kalimdor and kalimdor.parentMapID, { minX, maxX, minY, maxY }
+            diag.gamerect = { C_Map.GetMapRectOnMap(KALIMDOR, id) }
             local p1, _, _, ox, oy = tex:GetPoint(1)
             diag.game = { p1, ox, oy, tex:GetWidth(), tex:GetHeight(), self:GetWidth(), self:GetHeight() }
             if not (minX and maxX and minY and maxY) then tex:Hide() return end
@@ -456,7 +479,7 @@ pfUI:RegisterModule("map", function ()
     if not d then say("no outline drawn yet (hover a continent on the world map)") return end
     local function fmt(t) if type(t) ~= "table" then return tostring(t) end local o = {} for i = 1, 7 do o[i] = type(t[i]) == "number" and format("%.3f", t[i]) or tostring(t[i]) end return table.concat(o, " ") end
     say(format("map %s type %s world %s, cursor %s %s, shown %s", tostring(d.id), tostring(d.mapType), tostring(d.world), tostring(d.x), tostring(d.y), tostring(d.shown)))
-    say(format("Kalimdor %s parent %s, rect %s", tostring(d.kalimdor), tostring(d.parent), fmt(d.rect)))
+    say(format("Kalimdor %s parent %s, rect %s (game's %s)", tostring(d.kalimdor), tostring(d.parent), fmt(d.rect), fmt(d.gamerect)))
     say(format("game placed it %s, applied %s", fmt(d.game), tostring(d.applied)))
   end
 end)
