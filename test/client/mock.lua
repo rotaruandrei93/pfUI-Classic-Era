@@ -493,7 +493,12 @@ function impl:GetUnboundedStringWidth() return #(D(self).text or "") * 6 end
 function impl:GetStringHeight() return 12 end
 function impl:GetNumLines() return 1 end
 function impl:IsTruncated() return false end
-function impl:SetFont(path, sz, flags) D(self).font = { path, sz, flags }; return true end
+-- a SimpleHTML takes the text type first: SetFont("p", path, size), GetFont("p")
+local TEXTTYPE = { p = true, h1 = true, h2 = true, h3 = true, P = true, H1 = true, H2 = true, H3 = true }
+function impl:SetFont(path, sz, flags, extra)
+  if TEXTTYPE[path] and type(sz) == "string" then path, sz, flags = sz, flags, extra end
+  D(self).font = { path, sz, flags }; return true
+end
 function impl:GetFont()
   local d = D(self)
   if d.font then return d.font[1], d.font[2], d.font[3] end

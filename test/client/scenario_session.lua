@@ -1260,6 +1260,56 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- auction house (aux)
+do
+  check(G.pfUI_aux_start and G.aux_frame and G.pfUI_aux and G.pfUI_aux.account, "aux: started by pfUI, saved as pfUI_aux")
+  local shim = G.pfUI_aux_shim
+  if shim and G.aux_frame then
+    -- the 1.12 functions aux calls, made from 1.14's
+    local f = shim.AuxFilters(5, 2, nil) -- chest slot of armor: chest and robe
+    check(f and f[1].classID == 4 and f[1].inventoryType == 5 and f[2].inventoryType == 20, "aux: an armor slot becomes 1.14's filters (chest and robe)")
+    local saved = G.GetAuctionItemInfo
+    G.GetAuctionItemInfo = function() return "Linen Cloth", 1, 20, 1, true, 5, "", 100, 5, 400, 0, false, nil, "Seller", "Seller-Realm", 0, 2589 end
+    local name, _, count, _, _, _, start, _, buyout, _, _, owner = shim.GetAuctionItemInfo("list", 1)
+    check(name == "Linen Cloth" and count == 20 and start == 100 and buyout == 400 and owner == "Seller", "aux: auction info in 1.12's order")
+    G.GetAuctionItemInfo = saved
+    local info = G.pfUI_aux_require("aux.util.info")
+    local id, suffix = info.parse_link("|cff1eff00|Hitem:15210:0:0:0:0:0:1017:0:60:0:0|h[Raider's Shortsword of the Bear]|h|r")
+    check(id == 15210 and suffix == 1017, "aux: a 1.14 item link gives the item and its random suffix (" .. tostring(id) .. ", " .. tostring(suffix) .. ")")
+
+    -- the auction house: aux over Blizzard's invisible window, both ways
+    local aux = G.pfUI_aux_require("aux")
+    step("aux: load the auction UI", function() G.UIParentLoadAddOn("Blizzard_AuctionUI") end)
+    step("aux: auction house opens", function() mock.FireEvent("AUCTION_HOUSE_SHOW") end)
+    check(G.aux_frame:IsShown() and G.AuctionFrame:GetAlpha() == 0, "aux: aux opens over Blizzard's auction window, which is invisible")
+    for i = 1, 4 do step("aux: tab " .. i, function() aux.set_tab(i) end) end
+    local query
+    local can, qai = G.CanSendAuctionQuery, G.QueryAuctionItems
+    G.CanSendAuctionQuery = function() return true, true end
+    G.QueryAuctionItems = function(...) query = { ... } end
+    step("aux: search", function()
+      aux.set_tab(1)
+      local search = G.pfUI_aux_require("aux.tabs.search")
+      search.set_filter("linen cloth")
+      search.execute(nil, false)
+    end)
+    check(query and query[1] == "linen cloth" and query[4] == 0 and query[6] == -1, "aux: the search asks the 1.14 way (name, page 0, every quality)")
+    G.CanSendAuctionQuery, G.QueryAuctionItems = can, qai
+    step("aux: Blizzard UI", function() aux.show_blizzard(true) end)
+    check(not G.aux_frame:IsShown() and G.AuctionFrame:IsShown() and G.AuctionFrame:GetAlpha() == 1, "aux: Blizzard UI shows Blizzard's window and keeps the auction house open")
+    step("aux: back to aux", function() G.pfAuxSwitchButton:Click() end)
+    check(G.aux_frame:IsShown() and G.AuctionFrame:GetAlpha() == 0, "aux: the aux button on Blizzard's window goes back")
+    local closed
+    local close = G.CloseAuctionHouse
+    G.CloseAuctionHouse = function() closed = true end
+    step("aux: close aux", function() G.aux_frame:Hide() end)
+    check(closed, "aux: closing aux closes the auction house")
+    G.CloseAuctionHouse = close
+    step("aux: auction house closed", function() mock.FireEvent("AUCTION_HOUSE_CLOSED") end)
+    check(G.AuctionFrame:GetAlpha() == 1, "aux: Blizzard's window is visible again for next time")
+  end
+end
+
 -- ---------------------------------------------------------------- trinket bar (TrinketMenu)
 do
   local tm = G.pfUI.trinketmenu

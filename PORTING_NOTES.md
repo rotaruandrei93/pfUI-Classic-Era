@@ -3,7 +3,33 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 71 (this build)
+## Build 72 (this build)
+
+- aux (the auction house replacement, from your aux-addon-ClassicAPI-HearthDB) built in as a pfUI module. It opens
+  instead of Blizzard's auction window: search, post, auctions and bids tabs, price history, tooltips with auction
+  values, the crafting cost on the trade skill windows; /aux for its settings (theme pfui by default). On 1.14:
+  - Blizzard's window stays open underneath (closing it would end the auction house visit) and is invisible; the
+    "Blizzard UI" button shows it, an "aux" button on it goes back. Closing aux closes the auction house.
+  - Posting: the game now posts several stacks in one go and needs a click for it, so the Post button posts all the
+    stacks at once (the game splits them).
+  - Bids and buyouts are one click each (the game requires it); the automatic buy / bid while scanning cannot work.
+  - Price sharing in the LFT channel is left out (addons may not write in a channel by themselves on 1.14); prices
+    shared there by others are still read.
+  - Its settings are saved apart from a separately installed aux, and it switches off when that aux is loaded.
+  - Right-click on an item link searches it in aux; in the bags, right-click does what the game does (choose items to
+    post in the post tab's list).
+  - The window size follows the auction window (/aux scale does nothing).
+- Next: pfQuest, then DPSMate.
+
+### Checks in build 72 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 72
+1. Open the auction house: aux shows. Search "linen", buy one with buyout, post a stack (and two stacks).
+2. Blizzard UI button, then the aux button on Blizzard's window.
+3. Tooltips: aux's value lines on items.
+
+## Build 71
 
 Four of the addons asked for, rebuilt as pfUI modules for 1.14 (each switches off by itself when the original addon
 is loaded). Their settings: pfUI settings -> General -> Automation and Mailbox, Combat -> Threat Meter, Actionbar ->
