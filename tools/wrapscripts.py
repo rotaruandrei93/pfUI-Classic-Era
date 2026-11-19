@@ -54,7 +54,9 @@ def process(src):
     inserts = []  # (pos, text)
     unwrapped = []
     for k in range(len(toks) - 3):
-        if toks[k][1] == ':' and toks[k + 1][0] == 'name' and toks[k + 1][1] in ('SetScript', 'HookScript') and toks[k + 2][1] == '(':
+        # (a method definition "function obj:SetScript(" is not a call)
+        if toks[k][1] == ':' and toks[k + 1][0] == 'name' and toks[k + 1][1] in ('SetScript', 'HookScript') and toks[k + 2][1] == '(' \
+                and not (k >= 2 and toks[k - 2][1] == 'function'):
             # split the argument list at depth 0
             depth, args, cur, j = 0, [], [], k + 3
             while j < len(toks):

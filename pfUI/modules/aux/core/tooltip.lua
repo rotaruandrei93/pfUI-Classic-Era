@@ -37,9 +37,9 @@ local function money_state(tooltip)
     state = {rows = {}, used = 0, min_width = 0}
     tooltip_money_states[tooltip] = state
 
-    tooltip:HookScript('OnHide', function()
+    tooltip:HookScript('OnHide', pfScript('OnHide', function()
         hide_money_rows(tooltip, true)
-    end)
+    end))
 
     return state
 end
