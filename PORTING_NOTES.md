@@ -3,7 +3,26 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 68 (this build)
+## Build 69 (this build)
+
+- Unit frames: "Display Overheal" applies at once. The heal preview kept its last drawing until the heal amount
+  changed, so 0% seemed to do nothing (the green block past a full health bar, on the portrait). Tested.
+- Chat: one history for every chat box, kept across reloads and logins (1.14 gives each chat tab's box its own, lost
+  on reload); the up / down arrows in the chat box go through the lines you sent. Tested.
+- Inspect: your trace stops right after InspectUnit, so the game's InspectFrame_Show stopped part-way (it never asked
+  the server). The trace now says whether InspectFrame_Show ran to its end and what CanInspect answered there, plus
+  the game's error if one came: please send /pfcompat inspect again when it happens.
+- Auction house page line: as your screenshot shows, right.
+
+### Checks in build 69 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 69
+1. Display Overheal 0%: no green block past a full bar while healing.
+2. Chat: send a few lines, /reload, open the chat box, press the up arrow.
+3. Inspect: when it does not open, /pfcompat inspect.
+
+## Build 68
 
 - World map: your /pfmap showed the game's own rect for Kalimdor on the world map is wrong (-0.186 .. 0.634: where the
   outline is drawn), so build 67 moved the outline onto that same wrong place. Kalimdor's true rect is now worked

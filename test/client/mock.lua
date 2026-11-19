@@ -665,7 +665,11 @@ function impl:GetMaxLetters() return 0 end
 function impl:GetMaxBytes() return 0 end
 function impl:GetCursorPosition() return 0 end
 function impl:GetTextInsets() return 0, 0, 0, 0 end
-function impl:GetHistoryLines() return 0 end
+-- an edit box's history, as the game keeps it (the arrows go through it)
+function impl:AddHistoryLine(t) local d = D(self); d.history = d.history or {}; table.insert(d.history, t) end
+function impl:GetHistoryLines() return D(self).history and #D(self).history or 0 end
+function impl:ClearHistory() D(self).history = {} end
+mock.History = function(box) return D(box).history or {} end
 function impl:GetInputLanguage() return "ROMAN" end
 function impl:GetAltArrowKeyMode() return false end
 function impl:GetBlinkSpeed() return 0.5 end

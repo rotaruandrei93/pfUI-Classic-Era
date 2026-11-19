@@ -1823,6 +1823,40 @@ do
   end
 end
 
+-- the heal preview at full health: shown past the bar by "Display Overheal", gone at 0%, right away
+do
+  local f = G.pfUI.uf and G.pfUI.uf.player
+  local lp = G.pfUI.api.libpredict
+  if f and f.incHeal and lp and lp.UnitGetIncomingHeals and G.pfUI.uf.RefreshIncomingHeal then
+    local real, perc = lp.UnitGetIncomingHeals, f.config.overhealperc
+    lp.UnitGetIncomingHeals = function() return 40 end
+    f.config.overhealperc = "20"
+    step("overheal: 20%", function() G.pfUI.uf:RefreshIncomingHeal(f) end)
+    local shown = f.incHeal:IsShown()
+    f.config.overhealperc = "0"
+    step("overheal: 0%", function() G.pfUI.uf:RefreshIncomingHeal(f) end)
+    check(shown and not f.incHeal:IsShown(), "unit frames: Display Overheal 0% takes the preview past a full bar away at once")
+    lp.UnitGetIncomingHeals, f.config.overhealperc = real, perc
+    G.pfUI.uf:RefreshIncomingHeal(f)
+  end
+end
+
+-- chat history: a line sent from one chat box is in every chat box's history and kept for later
+do
+  local b1, b2 = G.ChatFrame1EditBox, G.ChatFrame2EditBox
+  if b1 and b2 and G.ChatEdit_AddHistory and G.pfUI_cache and G.pfUI_cache.chathistory then
+    step("chat history: send a line", function()
+      b1:SetAttribute("chatType", "SAY"); b1:SetText("hello there")
+      G.ChatEdit_AddHistory(b1)
+    end)
+    local h2 = mock.History(b2)
+    local kept = G.pfUI_cache.chathistory
+    check(h2[#h2] == "/s hello there" and kept[#kept] == "/s hello there",
+      ("chat history: a line sent in one box is in the others and kept (%s, %s)"):format(tostring(h2[#h2]), tostring(kept[#kept])))
+    b1:SetText("")
+  end
+end
+
 -- the gold / bag space fields of the panel: a click opens the bags, another closes them
 do
   local toggle = G.pfUI.panel and G.pfUI.panel.ToggleBags

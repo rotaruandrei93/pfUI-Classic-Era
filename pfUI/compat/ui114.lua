@@ -239,6 +239,7 @@ do
     if not msg:find("pfUI", 1, true) and not game then return end
     if not (msg:find("ERROR", 1, true) or msg:find("%.lua:%d+")) then return end
     if game and not msg:find("pfUI", 1, true) then msg = "(game) " .. msg end
+    compat.lastGameError = { time = GetTime(), text = msg }
     local text = msg:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
     if seen[text] or #log >= 80 then return end
     seen[text] = true
@@ -296,6 +297,14 @@ do
     if not InspectFrame or compat.inspectHooked then return end
     compat.inspectHooked = true
     InspectFrame:HookScript("OnShow", function() note("window shown") end)
+    -- (runs after the game's InspectFrame_Show: if it stopped part-way -- an error, or CanInspect
+    -- with its error flag said no -- this line is missing or tells which)
+    if _G.InspectFrame_Show then
+      hooksecurefunc("InspectFrame_Show", function(unit)
+        note("InspectFrame_Show ran to its end: CanInspect(" .. tostring(unit) .. ", true) " ..
+          tostring(CanInspect(unit, true)) .. ", window unit " .. tostring(InspectFrame.unit))
+      end)
+    end
     InspectFrame:HookScript("OnHide", function() note("window hidden") end)
   end
   hooksecurefunc("InspectUnit", function(unit)
@@ -307,6 +316,9 @@ do
     C_Timer.After(3, function()
       if started and InspectFrame and not InspectFrame:IsShown() then
         note("the window did not open within 3 seconds")
+        -- (the last game error, if one came meanwhile: an error in Blizzard's inspect code)
+        local last = compat.lastGameError
+        if last and last.time and last.time >= (started or 0) - .1 then note("game error: " .. tostring(last.text)) end
         DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI: " .. "the inspect window did not open; please send the text of /pfcompat inspect")
       end
       started = nil

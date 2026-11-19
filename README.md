@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **68**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **69**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_68.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_69.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -81,7 +81,7 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 68: Inspect does not open for some players with pfUI (if it happens, the chat asks for the text
+Still open in build 69: Inspect does not open for some players with pfUI (if it happens, the chat asks for the text
 of /pfcompat inspect, which shows where it stopped), and whether RavenCraft / CapyCraft keep Turtle WoW's spawn
 numbers, which AutoMarker's built-in packs depend on (/am get on a raid trash mob names its pack if they do). To be
 confirmed in game: build 63's fixes (outfits switching one item at a time, scrolling to the ends of lists, clock and shop windows), build 62's fixes (Outfitter, settings pages, friends, keybind highlight, bags, auction house, scroll bars, world map, trinket queue window and bar), build 61's fixes (outfits laid out as on 1.12, keybind mode highlight, stats panel inside the character window, scroll bar width, trinket bar look, world map size and its zone outline, model zoom, auction search row), the spellbook / talents opening beside the stats panel (build 59), the Turtle WoW content (build
@@ -98,6 +98,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **69**: Display Overheal applies at once; shared, kept chat history (arrow keys); inspect trace step.
 - **68**: Kalimdor outline from its zones' positions; stats panel wheel glides; stopwatch title stays; clock options closer.
 - **67**: Outfitter tick follows the gear; equipment manager removed; stats panel bar and icons; clock / stopwatch; help window frame; inspect quality borders and target switching; /pfmap.
 - **66**: map outline error fixed; Outfitter keeps hand changes and has its on-screen button; auction page line; stats panel icons and scroll bar; keybind highlight; clock; help window, friend tooltip, unlock arrows; unlock mode by Ctrl+Shift+U with undo / redo.

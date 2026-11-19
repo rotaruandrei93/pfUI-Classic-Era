@@ -688,6 +688,53 @@ pfUI:RegisterModule("chat", function ()
   end
   pfUI.chat.SkinEditBox = SkinEditBox
 
+  -- one chat history for every chat box (1.14 gives each chat tab's box its own, and none survives
+  -- a reload): what is sent from any box goes into all of them and is kept for the next session;
+  -- the up / down arrows go through it (as on 1.12)
+  if pfUI_Compat114 and _G.ChatEdit_AddHistory then
+    pfUI_cache = pfUI_cache or {}
+    pfUI_cache.chathistory = pfUI_cache.chathistory or {}
+    local history = pfUI_cache.chathistory
+    local boxes = {}
+    local function Boxes()
+      wipe(boxes)
+      for i = 1, NUM_CHAT_WINDOWS do
+        local frame = _G["ChatFrame" .. i]
+        local box = frame and (frame.editBox or _G["ChatFrame" .. i .. "EditBox"])
+        if box and box.AddHistoryLine then table.insert(boxes, box) end
+      end
+      if _G.ChatFrameEditBox and ChatFrameEditBox.AddHistoryLine then table.insert(boxes, ChatFrameEditBox) end
+      return boxes
+    end
+    local function Fill(box)
+      if box.pfHistoryFilled then return end
+      box.pfHistoryFilled = true
+      for _, line in ipairs(history) do box:AddHistoryLine(line) end
+    end
+    for _, box in ipairs(Boxes()) do Fill(box) end
+    hooksecurefunc("ChatEdit_AddHistory", function(editBox)
+      -- (the line as the game adds it to this box: the channel's slash command and the text)
+      local line
+      local text = editBox and editBox.GetText and editBox:GetText() or ""
+      local chatType = editBox and editBox:GetAttribute("chatType")
+      local header = chatType and _G["SLASH_" .. chatType .. "1"]
+      line = (header and (header .. " ") or "") .. text
+      if chatType == "WHISPER" then
+        line = (header or "/w") .. " " .. tostring(editBox:GetAttribute("tellTarget")) .. " " .. text
+      elseif chatType == "CHANNEL" then
+        line = "/" .. tostring(ChatEdit_GetChannelTarget(editBox)) .. " " .. text
+      end
+      line = strtrim(line)
+      if line == "" then return end
+      table.insert(history, line)
+      while #history > 32 do table.remove(history, 1) end
+      for _, box in ipairs(Boxes()) do
+        Fill(box)
+        if box ~= editBox then box:AddHistoryLine(line) end
+      end
+    end)
+  end
+
   SkinEditBox(ChatFrameEditBox)
   for i = 1, NUM_CHAT_WINDOWS do
     local frame = _G["ChatFrame" .. i]

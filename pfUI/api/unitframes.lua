@@ -1610,10 +1610,13 @@ function pfUI.uf:RefreshIncomingHeal(frame)
   local heal = libpredict:UnitGetIncomingHeals(unit)
   local health, maxHealth = FrameStats(frame)
 
-  if heal - health - maxHealth == frame.predictstate then return end
-  frame.predictstate = heal - health - maxHealth
+  -- (the overheal setting is part of the state: changed, the preview is drawn again -- it kept
+  -- the old one, and "Display Overheal: 0%" seemed to do nothing)
+  local overhealperc = tonumber(frame.config.overhealperc) or 0
+  local state = heal - health - maxHealth + overhealperc * 1e9
+  if state == frame.predictstate then return end
+  frame.predictstate = state
 
-  local overhealperc = tonumber(frame.config.overhealperc)
   if heal > 0 and (health < maxHealth or overhealperc > 0 ) then
     local width = frame.config.width
     local height = frame.config.height
