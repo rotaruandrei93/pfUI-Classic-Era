@@ -81,15 +81,15 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 58: Inspect does not open for some players with pfUI (if it happens, the chat asks for the
-text of /pfcompat inspect, which shows where it stopped), and whether
-RavenCraft / CapyCraft keep Turtle WoW's spawn numbers, which AutoMarker's built-in packs depend on (/am get on a raid
-trash mob names its pack if they do). To be confirmed in game: outfits (build 56), the auto marker (build 55), the
-trinket bar (build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's
-numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode,
-settings search, macro window, smooth scrolling, auction house rarity box, server windows), build 49's and 50's
-fixes, the built-in extras (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux;
-likely Wine / Proton under Wayland, not pfUI). Looks, real combat and group features are checked in the game.
+Still open in build 58: Inspect does not open for some players with pfUI (if it happens, the chat asks for the text
+of /pfcompat inspect, which shows where it stopped), and whether RavenCraft / CapyCraft keep Turtle WoW's spawn
+numbers, which AutoMarker's built-in packs depend on (/am get on a raid trash mob names its pack if they do). To be
+confirmed in game: the Turtle WoW content (build 57), outfits (build 56), the auto marker (build 55), the trinket bar
+(build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's numbers against
+your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search,
+macro window, smooth scrolling, auction house rarity box, server windows), build 49's and 50's fixes, the built-in
+extras (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under
+Wayland, not pfUI). Looks, real combat and group features are checked in the game.
 
 ## Reporting a problem
 A screenshot of what looks wrong (the window, with the problem marked) is the most useful report: the offline tests
