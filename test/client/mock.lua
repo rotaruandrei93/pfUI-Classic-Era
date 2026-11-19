@@ -583,7 +583,10 @@ function impl:Enable() D(self).enabled = true end
 function impl:Disable() D(self).enabled = false end
 function impl:SetEnabled(v) D(self).enabled = v and true or false end
 function impl:IsEnabled() return D(self).enabled and true or false end
-function impl:Click(button) mock.RunScript(self, "PreClick", button or "LeftButton", false); mock.RunScript(self, "OnClick", button or "LeftButton", false); mock.RunScript(self, "PostClick", button or "LeftButton", false) end
+function impl:Click(button)
+  -- (as in the game: a check button's tick flips before its scripts run)
+  if D(self).type == "CheckButton" and self.SetChecked and self:IsEnabled() ~= false then self:SetChecked(not self:GetChecked()) end
+  mock.RunScript(self, "PreClick", button or "LeftButton", false); mock.RunScript(self, "OnClick", button or "LeftButton", false); mock.RunScript(self, "PostClick", button or "LeftButton", false) end
 function impl:RegisterForClicks() end
 function impl:RegisterForDrag() end
 function impl:SetChecked(v) D(self).checked = v and true or false end

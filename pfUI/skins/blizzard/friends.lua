@@ -161,6 +161,49 @@ pfUI:RegisterSkin("Friends", function ()
     HideBlizzard(FriendsFrameStatusDropDown, true)
   end
 
+  -- 1.14: the friends page has Add Friend and Send Message only (removing and inviting moved to the
+  -- right-click menu); 1.12 had Remove Friend and Group Invite under them. pfUI's own two buttons in a
+  -- second row act on the selected friend (the game's selection); the list gives them the room.
+  if pfUI_Compat114 and _G.FriendsFrameAddFriendButton and _G.FriendsFrameSendMessageButton and _G.FriendsListFrame
+    and C_FriendList and C_FriendList.RemoveFriendByIndex and C_FriendList.GetSelectedFriend then
+    local function Selected()
+      if FriendsFrame.selectedFriendType and FRIENDS_BUTTON_TYPE_WOW and FriendsFrame.selectedFriendType ~= FRIENDS_BUTTON_TYPE_WOW then return end
+      local i = C_FriendList.GetSelectedFriend()
+      local info = i and i > 0 and C_FriendList.GetFriendInfoByIndex(i)
+      if info and info.name then return i, info end
+    end
+    local function Row2(name, label, point, x, fn)
+      local b = CreateFrame("Button", name, FriendsListFrame)
+      b:SetSize(FriendsFrameAddFriendButton:GetWidth(), FriendsFrameAddFriendButton:GetHeight())
+      b:SetPoint(point, FriendsFrame, point, x, 4)
+      SkinButton(b)
+      b:SetText(label)
+      b:SetScript("OnClick", pfScript("OnClick", fn))
+      return b
+    end
+    local remove = Row2("pfFriendsRemoveButton", REMOVE_FRIEND or "Remove Friend", "BOTTOMLEFT", 4, function()
+      local i = Selected()
+      if i then C_FriendList.RemoveFriendByIndex(i) end
+    end)
+    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", -6, function()
+      local _, info = Selected()
+      if info and info.connected then InviteUnit(info.name) end
+    end)
+    local row = FriendsFrameAddFriendButton:GetHeight() + 4
+    FriendsFrameAddFriendButton:ClearAllPoints()
+    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", FriendsFrame, "BOTTOMLEFT", 4, 4 + row)
+    FriendsFrameSendMessageButton:ClearAllPoints()
+    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", FriendsFrame, "BOTTOMRIGHT", -6, 4 + row)
+    if _G.FriendsFrameFriendsScrollFrame then FriendsFrameFriendsScrollFrame:SetHeight(FriendsFrameFriendsScrollFrame:GetHeight() - row) end
+    local function UpdateButtons()
+      local i, info = Selected()
+      remove:SetEnabled(i and true or false)
+      invite:SetEnabled(info and info.connected and true or false)
+    end
+    hooksecurefunc("FriendsList_Update", UpdateButtons)
+    if _G.FriendsFrame_SelectFriend then hooksecurefunc("FriendsFrame_SelectFriend", UpdateButtons) end
+  end
+
   -- raid page: the "all assist" check box
   if _G.RaidFrameAllAssistCheckButton then try(SkinCheckbox, _G.RaidFrameAllAssistCheckButton) end
 

@@ -69,7 +69,49 @@ pfUI:RegisterModule("socialmod", function ()
     end)
   end
 
-  do -- add colors to friend list
+  -- 1.14: the friends list is a pooled list (HybridScrollFrame) whose rows the game fills one by one
+  -- (FriendsFrame_UpdateFriendButton) in their own name and info texts; 1.12's numbered rows
+  -- (FriendsFrameFriendButton1..) do not exist there
+  if FriendsFrame_UpdateFriendButton and FRIENDS_BUTTON_TYPE_WOW then
+    hooksecurefunc("FriendsFrame_UpdateFriendButton", function(button)
+      if not button or button.buttonType ~= FRIENDS_BUTTON_TYPE_WOW or not button.id then return end
+      local info = C_FriendList.GetFriendInfoByIndex(button.id)
+      if not info or not info.name or not button.name then return end
+      local name = info.name
+      -- (as on 1.12: "Name - Zone" / "Name - Offline", the level and class or last seen under it)
+      if info.connected then
+        local ccolor = info.classFilename and PFUI_CLASS_COLORS[info.classFilename]
+        local cname = ccolor and ccolor:WrapTextInColorCode(name) or name
+        if playerdb[name] then playerdb[name].lastseen = date("%a %d-%b-%Y") end
+        local status = info.afk and (" " .. CHAT_FLAG_AFK) or info.dnd and (" " .. CHAT_FLAG_DND) or ""
+        local zone = info.area and ((info.area == GetRealZoneText() and "|cffffffff" or "|cffcccccc") .. info.area .. "|r") or ""
+        button.name:SetText(cname .. "|cffffffff - |r" .. zone .. status)
+        if button.info then
+          button.info:SetText(format(FRIENDS_LEVEL_TEMPLATE, info.level or 0, info.className or ""))
+          button.info:SetAlpha(1)
+        end
+      else
+        local _, class = C_PlayerCache.GetPlayerInfoByName(name)
+        local cname = class and PFUI_CLASS_COLORS[class] and PFUI_CLASS_COLORS[class]:WrapTextInColorCode(name) or name
+        button.name:SetText(cname .. " - " .. (FRIENDS_LIST_OFFLINE or PLAYER_OFFLINE or "Offline"))
+        button.name:SetAlpha(.6)
+        if button.info then
+          local entry = playerdb[name]
+          if entry and entry.level and entry.lastseen then
+            button.info:SetText(format(FRIENDS_LEVEL_TEMPLATE, entry.level, entry.lastseen))
+          else
+            button.info:SetText(UNKNOWN)
+          end
+          button.info:SetAlpha(.6)
+        end
+        return
+      end
+      button.name:SetAlpha(1)
+    end)
+  end
+
+  do -- add colors to friend list (1.12's numbered rows)
+    if FriendsFrame_UpdateFriendButton and FRIENDS_BUTTON_TYPE_WOW then return end
     hooksecurefunc("FriendsList_Update", function()
       if GetNumFriends() == 0 then return end
 

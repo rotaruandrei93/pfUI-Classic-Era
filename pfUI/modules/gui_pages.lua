@@ -2573,8 +2573,6 @@ p:Header(T["Button Background"])
     p:Number(T["Reactive Indicator Size"], C.unitframes, "reactive_size", nil, ICONSIZE)
   end, { module = "reactive" })
 
-  -- Nampower is a DLL for the 1.12 client (a spell queue): the page shows only where it is loaded
-  if GetNampowerVersion then
     -- (from AutoMarker; its packs are made with /am)
   gui:AddPage("combat.automarker", T["Combat"], T["Auto Marker"], function(p)
     p:Checkbox(T["Mark A Pack With Shift+Ctrl Or Shift+Alt Over One Of Its Mobs"], C.automarker, "mouseover", nop)
@@ -2609,6 +2607,8 @@ p:Header(T["Button Background"])
     end
   end, { module = "procdoc" })
 
+  -- Nampower is a DLL for the 1.12 client (a spell queue): the page shows only where it is loaded
+  if GetNampowerVersion then
   gui:AddPage("combat.nampower", T["Combat"], T["Nampower"], function(p)
       p:Checkbox(T["Show Spell Queue Indicator"], C.unitframes, "spellqueue")
       p:Number(T["Spell Queue Icon Size"], C.unitframes, "spellqueuesize", nil, ICONSIZE)

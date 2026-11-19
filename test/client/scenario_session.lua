@@ -30,6 +30,19 @@ end)
 for _, q in ipairs({ "c", "ch", "e" }) do
   step("config search " .. q, function() if G.pfUI.gui.search then G.pfUI.gui.search:SetText(q) end end)
 end
+-- a page is found by its name too (Proc Alerts holds a Test button and settings without "proc" in them)
+step("config search proc alerts", function() G.pfUI.gui.search:SetText("proc alerts") end)
+do
+  local hit
+  for _, r in ipairs(G.pfUI.gui.results or {}) do if r.page and r.page.id == "combat.procdoc" then hit = r end end
+  check(hit, "config: the search finds a page by its name (Proc Alerts)")
+  if hit then step("config search: open the page", function() hit.onClick(hit) end) end
+end
+-- the pages of the modules built for 1.14 are there (Auto Marker and Proc Alerts sat in the
+-- Nampower-only block, builds 53 to 61)
+for _, id in ipairs({ "combat.automarker", "combat.procdoc", "character.outfitter", "character.charpanel" }) do
+  check(pages[id], "config: the page " .. id .. " is in the settings")
+end
 step("close /pfui", function() G.pfUI.gui:Hide() end)
 
 -- ---------------------------------------------------------------- Blizzard windows
@@ -860,7 +873,7 @@ do
   if btn and G.WorldMapFrame then
     local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
     step("map: open", function() G.WorldMapFrame:Show() end)
-    step("map: switch to current zone", function() btn:SetChecked(true); btn:Click() end)
+    step("map: switch to current zone", function() btn:SetChecked(false); btn:Click() end)
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
     check(after == errs, "map: ticking Switch to current zone raises no error")
     step("map: close", function() G.WorldMapFrame:Hide() end)
@@ -1237,8 +1250,8 @@ do
 
     -- two outfits: "Old" (what is worn) and "New" (gloves 110, weapon 116)
     step("outfitter: new outfits", function()
-      of.New("Old", "complete")
-      local o = of.New("New", "complete")
+      of.New("Old")
+      local o = of.New("New")
       o.items = { [10] = link(110), [16] = link(116) }
     end)
     local old = of.Find("Old")
@@ -1278,57 +1291,71 @@ do
     check(of.ActiveSpecials().Boss and of.ActiveSpecials().Lvl63 and not of.ActiveSpecials().Trash,
       "outfitter: a boss target applies the Boss and Level 63 outfits")
 
-    -- the panel beside the character window, its slot ticks
+    -- Outfitter's window right of the character window (the stats panel stays), the 1.12 flow
     local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
-    step("outfitter: open the panel", function()
-      G.CharacterFrame:Hide(); G.CharacterFrame:Show(); G.PaperDollFrame:Show(); of.panel:Show()
+    step("outfitter: open the window", function()
+      G.CharacterFrame:Hide(); G.CharacterFrame:Show(); G.PaperDollFrame:Show(); of.toggle:Click()
     end)
-    check(of.panel:IsVisible() and of.toggle:IsVisible(), "outfitter: the Outfits panel opens on the character window")
-    if G.pfUI.charpanel and G.pfUI.charpanel.panel then
-      check(not G.pfUI.charpanel.panel:IsShown(), "outfitter: the stats panel steps aside meanwhile (hidden: it would catch the list's clicks)")
+    check(of.panel:IsVisible() and of.toggle:IsVisible(), "outfitter: Outfitter's button opens its window")
+    if G.pfUI.charpanel and G.pfUI.charpanel.panel and G.pfUI_config.charpanel.stats == "1" then
+      local stats = G.pfUI.charpanel.panel
+      check(stats:IsShown() and of.panel:GetLeft() >= stats:GetRight() - .5, "outfitter: the window docks right of the stats panel, which stays")
     end
-    -- the 1.12 flow: New Outfit -> name -> Okay; a click on the row wears it; its menu; folding
+    check(of.toggle:GetBottom() >= G.CharacterHandsSlot:GetTop() - .5 and math.abs(of.toggle:GetRight() - G.CharacterHandsSlot:GetRight()) < 6,
+      "outfitter: its button sits above the right slot column")
+    -- New Outfit -> name -> Create Empty Outfit -> Okay: selected, its slot ticks on the character
     step("outfitter: New Outfit dialog", function()
       of.newButton:Click()
       of.nameBox:SetText("Dialog Set")
-      of.startChoice[2]:Click()
+      of.using:Click()
+      of.menu.items[2]:Click()
       of.dialog.okay:Click()
     end)
     local made = of.Find("Dialog Set")
-    check(made and made.kind == "complete" and not next(made.items) and not of.dialog:IsShown(),
-      "outfitter: the New Outfit dialog makes an outfit (here empty) and closes")
+    check(made and made.kind == "partial" and not next(made.items) and not of.dialog:IsShown(),
+      "outfitter: the New Outfit dialog makes an outfit (Create Empty Outfit: mix-n-match) and closes")
+    check(of.ticks[10] and of.ticks[10]:IsShown() and not of.ticks[10]:GetChecked() and of.enableAll:IsShown(),
+      "outfitter: the new outfit is selected: slot ticks and Enable all / none on the character")
+    step("outfitter: tick the gloves", function() of.ticks[10]:Click() end)
+    check(made.items[10] == worn[10] and of.ticks[10]:GetChecked(), "outfitter: a slot tick takes the item worn there")
+    step("outfitter: Enable all", function() of.enableAll:Click() end)
+    check(made.kind == "complete", "outfitter: with every slot ticked it is a complete wardrobe")
+    step("outfitter: Enable none", function() of.enableNone:Click() end)
+    check(not next(made.items) and made.kind == "partial", "outfitter: Enable none clears the slots")
     made.items = { [10] = link(110) }
     step("outfitter: list refreshed", function() of.Refresh() end)
     local rowFound
     for _, r in ipairs(of.rows or {}) do if r.outfit == made and r:IsShown() then rowFound = r end end
-    check(rowFound, "outfitter: the new outfit has a row in its group")
+    check(rowFound and rowFound.lit:IsShown(), "outfitter: the outfit has a row in Mix-n-match, lit while selected")
     if rowFound then
-      step("outfitter: wear by clicking the row", function() rowFound:Click() end)
-      check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: clicking the row wears the outfit")
+      step("outfitter: click the selected row", function() rowFound:Click() end)
+      check(not of.ticks[10]:IsShown() and not rowFound.lit:IsShown(), "outfitter: clicking it again unselects (ticks hidden)")
+      step("outfitter: click the row", function() rowFound:Click() end)
+      check(of.ticks[10]:IsShown() and not G.pfUI_outfitter.worn["Dialog Set"], "outfitter: a click selects the outfit, it does not wear it")
+      step("outfitter: wear by its tick", function() rowFound.check:Click() end)
+      check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the row's tick wears the outfit")
       step("outfitter: the row's menu", function() rowFound.arrow:Click() end)
       check(of.menu:IsShown() and of.menu.items[1]:IsShown(), "outfitter: the arrow opens the outfit's menu")
-      step("outfitter: Choose slots from the menu", function()
-        for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Choose slots" then b:Click() end end
+      step("outfitter: Accessories from the menu", function()
+        for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Accessories" then b:Click() end end
       end)
-      check(not of.menu:IsShown() and of.newButton:GetText() == "Done", "outfitter: Choose slots shows the slot ticks and a Done button")
-      step("outfitter: Done", function() of.newButton:Click() end)
-      check(of.newButton:GetText() == "New Outfit", "outfitter: Done ends choosing the slots")
-      step("outfitter: fold the complete outfits", function() of.headers[1]:Click() end)
-      check(not rowFound:IsShown() or rowFound.outfit ~= made, "outfitter: a group's header folds it away")
-      step("outfitter: unfold", function() of.headers[1]:Click() end)
+      check(made.accessory and not of.menu:IsShown(), "outfitter: the menu moves it to Accessories")
+      step("outfitter: fold Accessories", function() of.headers[3]:Click() end)
+      local shown = false
+      for _, r in ipairs(of.rows) do if r:IsShown() and r.outfit == made then shown = true end end
+      check(not shown, "outfitter: a group's header folds it away")
+      step("outfitter: unfold", function() of.headers[3]:Click() end)
+      step("outfitter: Options and About tabs", function() of.tabs[2]:Click(); of.tabs[3]:Click(); of.tabs[1]:Click() end)
     end
     of.Delete(made)
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
-    check(after == errs, "outfitter: no error with the panel open")
-    step("outfitter: close the list", function() of.panel:Hide() end)
-    if G.pfUI.charpanel and G.pfUI.charpanel.panel then
-      check(G.pfUI.charpanel.panel:IsShown(), "outfitter: the stats panel comes back when the list closes")
-    end
-    -- the name stays over the character with a side panel open
+    check(after == errs, "outfitter: no error with the window open")
+    -- the name stays over the character with the side panels open
     local nameX = G.CharacterNameText:GetCenter()
     local modelX = G.CharacterModelFrame and G.CharacterModelFrame:GetCenter()
     check(nameX and modelX and math.abs(nameX - modelX) < 12, "character: the name is centred over the character with the side panel open")
-    step("outfitter: close", function() G.CharacterFrame:Hide() end)
+    step("outfitter: close", function() of.panel.close:Click(); G.CharacterFrame:Hide() end)
+    check(not of.ticks[10]:IsShown(), "outfitter: closing the window hides the slot ticks")
     check(not G.pfUI.equipmentmanager, "outfitter: the equipment manager stands down")
 
     for k, v in pairs(saved) do G[k] = v end
@@ -1512,6 +1539,54 @@ do
     bar:SetValue(0)
     G.C_FriendList.GetNumWhoResults, G.C_FriendList.GetWhoInfo = count, info
     step("who: close", function() G.FriendsFrame:Hide() end)
+  end
+end
+
+-- the friends list with friends (1.14's pooled rows): one online, one offline; 1.12's text and the
+-- Remove Friend / Group Invite buttons
+do
+  local CF = G.C_FriendList
+  if CF and G.FriendsList_Update and G.FriendsListFrame then
+    local saved = { CF.GetNumFriends, CF.GetNumOnlineFriends, CF.GetFriendInfoByIndex, CF.GetSelectedFriend, CF.RemoveFriendByIndex, G.InviteUnit }
+    local friends = {
+      { name = "Zenc", connected = true, level = 60, className = "Warlock", classFilename = "WARLOCK", area = "Stormwind City" },
+      { name = "Azoran", connected = false, level = 0, className = "", area = "" },
+    }
+    local removed, invited
+    CF.GetNumFriends = function() return #friends end
+    CF.GetNumOnlineFriends = function() return 1 end
+    CF.GetFriendInfoByIndex = function(i) return friends[i] end
+    CF.GetSelectedFriend = function() return 1 end
+    CF.RemoveFriendByIndex = function(i) removed = i end
+    G.InviteUnit = function(n) invited = n end
+    local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+    step("friends: open with friends", function()
+      G.FriendsFrame:Show(); G.FriendsListFrame:Show(); G.FriendsList_Update(true)
+    end)
+    local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+    check(after == errs, "friends: the list with an online and an offline friend raises no error")
+    local online, offline
+    for _, b in ipairs(G.FriendsFrameFriendsScrollFrame.buttons or {}) do
+      local t = b.name and b.name:GetText() or ""
+      if t:find("Zenc", 1, true) and t:find(" %- ") then online = t end
+      if t:find("Azoran", 1, true) and t:find(" %- ") then offline = t end
+    end
+    if not (online and offline) then
+      local bs = G.FriendsFrameFriendsScrollFrame.buttons or {}
+      io.stderr:write("DBGF buttons ", #bs, "\n")
+      for i, b in ipairs(bs) do io.stderr:write("DBGF ", i, " ", tostring(b.buttonType), " ", tostring(b.id), " ", tostring(b.name and b.name:GetText()), " shown=", tostring(b:IsShown()), "\n") end
+    end
+    check(online and offline, "friends: rows read \"Name - Zone\" and \"Name - Offline\" as on 1.12")
+    local rm, inv = G.pfFriendsRemoveButton, G.pfFriendsInviteButton
+    check(rm and inv and rm:IsVisible() and inv:IsVisible() and rm:GetTop() <= G.FriendsFrameAddFriendButton:GetBottom()
+      and G.FriendsFrameFriendsScrollFrame:GetBottom() >= G.FriendsFrameAddFriendButton:GetTop() - .5,
+      "friends: Remove Friend and Group Invite under Add Friend / Send Message, the list above them")
+    if rm and inv then
+      step("friends: remove / invite", function() rm:Click(); inv:Click() end)
+      check(removed == 1 and invited == "Zenc", "friends: Remove Friend and Group Invite act on the selected friend")
+    end
+    CF.GetNumFriends, CF.GetNumOnlineFriends, CF.GetFriendInfoByIndex, CF.GetSelectedFriend, CF.RemoveFriendByIndex, G.InviteUnit = unpack(saved)
+    step("friends: close", function() G.FriendsList_Update(true); G.FriendsFrame:Hide() end)
   end
 end
 

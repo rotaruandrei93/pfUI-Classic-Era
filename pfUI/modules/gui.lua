@@ -1032,6 +1032,7 @@ pfUI:RegisterModule("gui", function ()
     end
 
     for _, page in ipairs(order) do
+      local before = #found
       if page.variants then
         for _, entry in ipairs(page.variants) do
           SearchSettings(page, entry[1])
@@ -1055,6 +1056,11 @@ pfUI:RegisterModule("gui", function ()
           end
         end
       end
+      -- a page whose name has the text (Proc Alerts, Trinkets, ...): a link to the page itself,
+      -- when none of its settings matched (a page may hold buttons only, as Test)
+      if #found == before and Matches(text, page.title) then
+        table.insert(found, { type = "breadcrumb", page = page, label = Breadcrumb(page), onClick = PointAt, frames = {} })
+      end
     end
 
     return found
@@ -1063,6 +1069,7 @@ pfUI:RegisterModule("gui", function ()
   local function ShowResults(found)
     HideContent()
     searching = true
+    pfUI.gui.results = found -- (the offline tests read them)
     PlaceList(nil)
     list:Show()
     list.ScrollBox:SetDataProvider(CreateDataProvider(found))
