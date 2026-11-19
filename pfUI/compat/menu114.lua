@@ -151,6 +151,9 @@ local function offsetForSelection(list)
 end
 compat.MenuOffsetForSelection = offsetForSelection
 
+-- the hidden text that measures the list's entries (one for every menu)
+local measureText
+
 local function getRow(i)
   local row = popup.rows[i]
   if row then return row end
@@ -217,8 +220,8 @@ function render()
   -- one width for the whole list, measured over every entry in the menu font: rows drawn in other
   -- fonts (font previews) or scrolled into view do not resize the menu
   if not top.width then
-    local measure = popup.measure or popup:CreateFontString(nil, "OVERLAY")
-    popup.measure = measure
+    measureText = measureText or popup:CreateFontString(nil, "OVERLAY")
+    local measure = measureText
     measure:SetFont(face, size, "OUTLINE")
     measure:Hide()
     local w = state.minWidth or 100
