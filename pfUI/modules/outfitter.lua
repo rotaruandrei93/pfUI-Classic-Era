@@ -677,9 +677,11 @@ pfUI:RegisterModule("outfitter", function ()
     local _, border = GetBorderSize()
     -- (top and bottom level with the character window's border: reported out of line at 40 px
     -- down, as Outfitter's own was)
+    -- (the window's pfUI border is drawn 'border' px outside it: the window is that much inside
+    -- the character window's border line, so the two borders meet the same top and bottom)
     local edge = CharacterFrame.backdrop or CharacterFrame
-    panel:SetPoint("TOPLEFT", edge, "TOPRIGHT", 2 * border + 2, 0)
-    panel:SetPoint("BOTTOMLEFT", edge, "BOTTOMRIGHT", 2 * border + 2, 0)
+    panel:SetPoint("TOPLEFT", edge, "TOPRIGHT", 3 * border + 2, -border)
+    panel:SetPoint("BOTTOMLEFT", edge, "BOTTOMRIGHT", 3 * border + 2, border)
   end
   -- the window manager leaves room for it (a second window opens right of it)
   local function Reserve(shown)

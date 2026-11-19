@@ -1330,6 +1330,12 @@ do
       check(stats:IsShown() and of.panel:GetLeft() >= stats:GetRight() - .5, "outfitter: the window docks right of the stats panel, which stays")
     end
     local tc, sc = of.toggle:GetCenter(), G.CharacterHandsSlot:GetCenter()
+    local pb, cb = rawget(of.panel, "backdrop"), rawget(G.CharacterFrame, "backdrop")
+    if pb and cb then
+      check(math.abs(pb:GetTop() - cb:GetTop()) < .5 and math.abs(pb:GetBottom() - cb:GetBottom()) < .5,
+        ("outfitter: its border meets the character window's border top and bottom (%s/%s, %s/%s)"):format(
+          tostring(pb:GetTop()), tostring(cb:GetTop()), tostring(pb:GetBottom()), tostring(cb:GetBottom())))
+    end
     check(of.toggle:GetBottom() >= G.CharacterHandsSlot:GetTop() - .5 and tc and sc and math.abs(tc - sc) < .5,
       "outfitter: its button sits centred over the right slot column")
     -- New Outfit -> name -> Create Empty Outfit -> Okay: selected, its slot ticks on the character

@@ -9,12 +9,16 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   so its slot ticks show on the character; taken off, it is unselected. (Your "clicking on an option text also
   selects it" was meant for Outfitter.)
 - pfUI's settings: build 63's "a click on a setting's text ticks it" is taken back; the settings window is as before.
+- Outfitter's window: its border now meets the character window's border at the same top and bottom (build 63 lined
+  up the windows, but pfUI draws a window's border a few pixels outside it, so Outfitter's stood out above and below).
+  Tested: the two borders' tops and bottoms match.
 
 ### Checks in build 64 (offline)
 CHECKS_LINE
 
 ### In-game checklist for build 64
 1. Outfitter: click an outfit's name: it goes on and its slots are ticked on the character; click again: it comes off.
+   Its window's border level with the character window's, top and bottom.
 2. Build 63's checklist below.
 
 ## Build 63
