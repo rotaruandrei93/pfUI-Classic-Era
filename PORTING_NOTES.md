@@ -3,7 +3,45 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 55 (this build)
+## Build 56 (this build)
+
+### New: Outfits (Outfitter built in, in place of the equipment manager)
+pfUI's equipment manager is built on the game's equipment sets (C_EquipmentSet), which the 1.14 Classic Era client
+has switched off, so it never showed. Outfitter (Baylord / John Stephen; pepopo978's version with Pepo's target
+outfits) is rebuilt as the pfUI module `outfitter` (1.14 only) and takes its place (the equipment manager stands
+down while Outfitter is on):
+- **The panel**: the Outfits button on the character window opens a pfUI panel beside it (the stats panel steps
+  aside meanwhile): Outfits (one worn at a time), Accessories (worn over it, several at once) and Special
+  Occasions, each with its tick; New / New Acc. (named in the box above), Rename, Slots, Update, Delete. Slots ticks
+  each slot of the selected outfit on the character window itself, as Outfitter did: a ticked slot keeps what is
+  worn there now (or "empty"). The tooltip lists an outfit's items.
+- **Special occasions**, worn over the others while they apply, in Outfitter's order: Argent Dawn zones, city,
+  battleground, Alterac Valley, Arathi Basin, Warsong Gulch, Pepo's target outfits (trash, beast / undead / demon
+  trash, critter, level 63, boss; Pepo's boss trash list), the class's stances, forms, aspects, Shadowform, Stealth,
+  Ghost Wolf, Evocation, then dining, swimming, riding and dead. When one ends its slots go back to the outfits worn,
+  or to what was worn before it. Each can be switched off with its tick; Character > Outfits switches them all and the
+  target outfits.
+- **Wearing**: an outfit keeps each item's link (its enchant too) and finds it in the bags or another slot (rings,
+  trinkets, weapons swap). Armour cannot change in combat, dead or while casting: those changes wait and happen as
+  soon as possible; weapons change in combat. An outfit can empty a slot (into a free bag slot).
+- The outfits worn are shown on screen (moved in pfUI's unlock mode; Character > Outfits), key bindings for the
+  first ten outfits (Key Bindings > pfUI: Outfits), /outfitter [name].
+- Left out: Outfitter's Ace2 libraries, minimap button, stat-based outfit builder and item-by-stat sorting. Saved per
+  character in `pfUI_outfitter`.
+
+### Open
+- Inspect does not open for some players with pfUI (reported in build 50; waiting for a test with the Inspect skin
+  off).
+
+### Checks in build 56 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 56
+1. Character window > Outfits: New with a name (from what you wear); change some gear, New again; tick each to swap.
+2. Select Riding, Slots, tick the gloves / trinket while wearing your riding ones; mount and dismount.
+3. In combat change outfits: the weapon now, the armour when combat ends.
+
+## Build 55
 
 ### New: Combat > Auto Marker (AutoMarker built in, /am)
 AutoMarker (MarcelineVQ / Weird Vibes) rebuilt as the pfUI module `automarker` (1.14 only):

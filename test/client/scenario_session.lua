@@ -1176,6 +1176,103 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- outfits (Outfitter)
+do
+  local of = G.pfUI.outfitter
+  check(of and of.Wear and of.Special and of.Special("Riding") and of.Special("Boss"), "outfitter: module and special outfits loaded")
+  if of and of.Wear then
+    local link = function(id) return "|cffa335ee|Hitem:" .. id .. ":0:0:0|h[I" .. id .. "]|h|r" end
+    local worn = { [10] = link(10), [16] = link(16), [1] = link(1) }
+    local bags = { ["0:1"] = link(110), ["0:2"] = link(116), ["0:3"] = link(210) }
+    local saved = {}
+    for _, k in ipairs({ "GetInventoryItemLink", "GetContainerItemLink", "PickupContainerItem", "PickupInventoryItem",
+      "EquipCursorItem", "ClearCursor", "CursorHasItem", "InCombatLockdown", "UnitAffectingCombat", "IsMounted",
+      "UnitLevel", "UnitExists", "UnitIsDead", "UnitIsPlayer", "UnitCreatureType", "UnitName", "GetContainerNumSlots" }) do saved[k] = G[k] end
+    local cursor
+    G.GetInventoryItemLink = function(unit, slot) return worn[slot] end
+    G.GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end
+    G.GetContainerItemLink = function(bag, slot) return bags[bag .. ":" .. slot] end
+    G.PickupContainerItem = function(bag, slot)
+      local k = bag .. ":" .. slot
+      if cursor then bags[k], cursor = cursor, bags[k] else cursor, bags[k] = bags[k], nil end
+    end
+    G.EquipCursorItem = function(slot)
+      local old = worn[slot]; worn[slot] = cursor; cursor = nil
+      if old then for k = 1, 16 do if not bags["0:" .. k] then bags["0:" .. k] = old break end end end
+    end
+    G.PickupInventoryItem = function(slot)
+      if cursor then local old = worn[slot]; worn[slot] = cursor; cursor = old else cursor, worn[slot] = worn[slot], nil end
+    end
+    G.ClearCursor = function() cursor = nil end
+    G.CursorHasItem = function() return cursor ~= nil end
+    G.InCombatLockdown = function() return false end
+    G.UnitAffectingCombat = function() return false end
+    G.IsMounted = function() return false end
+
+    -- two outfits: "Old" (what is worn) and "New" (gloves 110, weapon 116)
+    step("outfitter: new outfits", function()
+      of.New("Old", "complete")
+      local o = of.New("New", "complete")
+      o.items = { [10] = link(110), [16] = link(116) }
+    end)
+    local old = of.Find("Old")
+    check(old and old.items[10] == link(10) and old.items[1] == link(1), "outfitter: a new outfit starts from what is worn")
+    step("outfitter: wear New", function() of.Wear("New") end)
+    check(worn[10] == link(110) and worn[16] == link(116), "outfitter: wearing an outfit takes its items from the bags")
+
+    -- in combat the weapon changes, the gloves wait for the end of combat
+    G.InCombatLockdown = function() return true end
+    G.UnitAffectingCombat = function() return true end
+    step("outfitter: wear Old in combat", function() of.Wear("Old") end)
+    check(worn[16] == link(16) and worn[10] == link(110), "outfitter: in combat only the weapon changes")
+    G.InCombatLockdown = function() return false end
+    G.UnitAffectingCombat = function() return false end
+    step("outfitter: combat ends", function() mock.FireEvent("PLAYER_REGEN_ENABLED") end)
+    check(worn[10] == link(10), "outfitter: the gloves follow when combat ends")
+
+    -- the riding outfit: gloves 210 while mounted, the old ones back afterwards
+    local riding = of.Special("Riding")
+    riding.items = { [10] = link(210) }
+    G.pfUI_config.outfitter.auto = "1"
+    G.IsMounted = function() return true end
+    step("outfitter: mount", function() of.Apply() end)
+    check(worn[10] == link(210), "outfitter: mounted, the riding gloves go on")
+    G.IsMounted = function() return false end
+    step("outfitter: dismount", function() of.Apply() end)
+    check(worn[10] == link(10), "outfitter: off the mount the gloves worn before come back")
+    riding.items = {}
+
+    -- the target: a boss (level ??) applies the boss outfit
+    G.UnitExists = function(u) return u == "target" or saved.UnitExists(u) end
+    G.UnitIsDead = function() return false end
+    G.UnitIsPlayer = function(u) if u == "target" then return false end return saved.UnitIsPlayer(u) end
+    G.UnitLevel = function(u) if u == "target" then return -1 end return saved.UnitLevel(u) end
+    G.UnitName = function(u) if u == "target" then return "Ragnaros" end return saved.UnitName(u) end
+    step("outfitter: target a boss", function() mock.FireEvent("PLAYER_TARGET_CHANGED") end)
+    check(of.ActiveSpecials().Boss and of.ActiveSpecials().Lvl63 and not of.ActiveSpecials().Trash,
+      "outfitter: a boss target applies the Boss and Level 63 outfits")
+
+    -- the panel beside the character window, its slot ticks
+    local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+    step("outfitter: open the panel", function()
+      G.CharacterFrame:Hide(); G.CharacterFrame:Show(); G.PaperDollFrame:Show(); of.panel:Show()
+    end)
+    check(of.panel:IsVisible() and of.toggle:IsVisible(), "outfitter: the Outfits panel opens on the character window")
+    if G.pfUI.charpanel and G.pfUI.charpanel.panel then
+      check(G.pfUI.charpanel.panel:GetAlpha() == 0, "outfitter: the stats panel steps aside meanwhile")
+    end
+    local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+    check(after == errs, "outfitter: no error with the panel open")
+    step("outfitter: close", function() of.panel:Hide(); G.CharacterFrame:Hide() end)
+    check(not G.pfUI.equipmentmanager, "outfitter: the equipment manager stands down")
+
+    for k, v in pairs(saved) do G[k] = v end
+    of.Delete(of.Find("Old")); of.Delete(of.Find("New"))
+    G.pfUI_outfitter.worn = {}
+    G.pfUI_outfitter.restore = {}
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

@@ -4,10 +4,10 @@ A port of [pfUI](https://github.com/brues-code/pfUI), the complete user interfac
 1.12.1 client (with the ClassicAPI / Nampower / SuperWoW / UnitXP DLLs) to the **unmodified 1.14 Classic Era
 client** (interface 11402 and later). No DLLs needed.
 
-Current build: **55**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
+Current build: **56**, based on upstream pfUI commit `be738b67` (18 Nov 2026).
 
 ## Install
-1. Download `pfUI-1.14-port_55.zip`, the newest build, from the `releases/` folder of this repository (only the newest
+1. Download `pfUI-1.14-port_56.zip`, the newest build, from the `releases/` folder of this repository (only the newest
    build is kept there).
 2. Delete the folder `Interface/AddOns/pfUI` of your game.
 3. Unzip and copy the `pfUI` folder into `Interface/AddOns`.
@@ -50,6 +50,11 @@ whole pack again with one key or Shift+Ctrl over one of its mobs; some encounter
 marks through visible nameplates and targets, and its Turtle WoW pack list does not apply. Do not install it
 separately.
 
+Built in since build 56 (the Outfits button on the character window, Character > Outfits): Outfitter, in place of
+the equipment manager (outfits, accessory outfits worn over them, and special outfits worn by themselves: riding,
+dining, swimming, cities, battlegrounds, the Argent Dawn zones, stances and forms, and Pepo's boss / trash outfits by
+target). Do not install it separately.
+
 The port follows upstream pfUI: its new features come in with each merge (the latest brought the redesigned config
 window with live previews of unit frames, raid grids and nameplates, and cast bars on party and raid frames).
 
@@ -72,9 +77,8 @@ Not possible on 1.14 (and what replaces it):
 - DLL features (Nampower spell queue, SuperWoW, UnitXP distances).
 - More macro slots: 120 general and 18 per character are the game's limits.
 
-Still open in build 55: Inspect does not open for some players with pfUI (being narrowed down in game). Coming next:
-Outfitter (in place of the equipment manager). To be confirmed in game: the
-auto marker (build 55), the trinket bar (build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
+Still open in build 56: Inspect does not open for some players with pfUI (being narrowed down in game). To be confirmed in game: outfits
+(build 56), the auto marker (build 55), the trinket bar (build 54), proc alerts (build 53), the character panel (build 52: enchant texts in place, the panel's numbers against your gear, spell hit in particular), build 51's fixes (world map outline and error, keybind mode, settings search, macro window,
 smooth scrolling, auction house rarity box, server windows), build 49's and 50's fixes, the built-in extras
 (build 47), and a cursor that jumps when clicking to turn the camera (seen on Linux; likely Wine / Proton under
 Wayland, not pfUI). Looks, real combat and group features are checked in the game.
@@ -85,6 +89,8 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
+- **56**: Outfitter built in, in place of the equipment manager (Outfits on the character window): outfits, accessory
+  outfits and special outfits worn by themselves (riding, city, forms, boss / trash targets).
 - **55**: AutoMarker built in (Combat > Auto Marker, /am): packs you make are marked again with one key.
 - **54**: TrinketMenu built in (Actionbar > Trinkets): trinket bar, swap menu, auto queue with profiles.
 - **53**: ProcDoc built in (Combat > Proc Alerts): pulsing proc pictures with timers and a sound.
@@ -173,6 +179,8 @@ Built in from pfUI's extra addons:
   rotaruandrei93 (public domain): its enchant database and translations.
 - [TrinketMenu](https://github.com/jrc13245/TrinketMenu) by Gello and Torio (fixed by Ogrisch, jrc13245's version):
   its trinket bar, menu, auto queue rules and gear picture.
+- [Outfitter](https://github.com/pepopo978/Outfitter) by Baylord (John Stephen), pepopo978's version: its outfits,
+  special occasions and Pepo's target outfits.
 - [AutoMarker](https://github.com/MarcelineVQ/AutoMarker) by MarcelineVQ (Weird Vibes): its commands, pack marking and
   encounter rules.
 - [ProcDoc](https://github.com/thezephyrsong/ProcDoc) by Clempton, Clumpton, Fruiter, Poot, Zeph and rexarlet: its
@@ -180,7 +188,7 @@ Built in from pfUI's extra addons:
 - [Better Character Stats](https://github.com/USS-Enterprise-Guild/BetterCharacterStats) by moh, Bennylava, Lexie,
   Spit, Pepopo and MarcelineVQ (USS Enterprise edition): its stats and formulas.
 
-pfUI-eliteoverlay, pfUI-addonskinner, Better Character Stats, ProcDoc, TrinketMenu and AutoMarker come
-without a license file; they are included with credit to their
+pfUI-eliteoverlay, pfUI-addonskinner, Better Character Stats, ProcDoc, TrinketMenu, AutoMarker and
+Outfitter come without a license file; they are included with credit to their
 authors. The fonts keep their own licenses (most of CustomMedia's are open fonts; Microsoft YaHei, ZhunYuan, FZ
 BeiWei KaiShu, Verdana and ITC Quorum are commercial fonts) and are included as provided.

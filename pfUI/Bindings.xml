@@ -75,6 +75,18 @@
   <Binding name="CLICK pfTrinketMenu0:LeftButton" header="PFTRINKETS"/>
   <Binding name="CLICK pfTrinketMenu1:LeftButton"/>
 
+  <!-- Outfits (the first ten outfits of the list) -->
+  <Binding name="PFOUTFIT1" header="PFOUTFITTER">if pfUI.outfitter then pfUI.outfitter.WearIndex(1) end</Binding>
+  <Binding name="PFOUTFIT2">if pfUI.outfitter then pfUI.outfitter.WearIndex(2) end</Binding>
+  <Binding name="PFOUTFIT3">if pfUI.outfitter then pfUI.outfitter.WearIndex(3) end</Binding>
+  <Binding name="PFOUTFIT4">if pfUI.outfitter then pfUI.outfitter.WearIndex(4) end</Binding>
+  <Binding name="PFOUTFIT5">if pfUI.outfitter then pfUI.outfitter.WearIndex(5) end</Binding>
+  <Binding name="PFOUTFIT6">if pfUI.outfitter then pfUI.outfitter.WearIndex(6) end</Binding>
+  <Binding name="PFOUTFIT7">if pfUI.outfitter then pfUI.outfitter.WearIndex(7) end</Binding>
+  <Binding name="PFOUTFIT8">if pfUI.outfitter then pfUI.outfitter.WearIndex(8) end</Binding>
+  <Binding name="PFOUTFIT9">if pfUI.outfitter then pfUI.outfitter.WearIndex(9) end</Binding>
+  <Binding name="PFOUTFIT10">if pfUI.outfitter then pfUI.outfitter.WearIndex(10) end</Binding>
+
   <!-- Auto marker -->
   <Binding name="PFAUTOMARK" header="PFAUTOMARKER">if pfUI.automarker then pfUI.automarker.MarkGroup() end</Binding>
   <Binding name="PFAUTOMARKNEXT">if pfUI.automarker then pfUI.automarker.MarkNext() end</Binding>

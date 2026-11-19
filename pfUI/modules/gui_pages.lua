@@ -2896,6 +2896,13 @@ p:Header(T["Button Background"])
     p:Checkbox(T["Defense vs. Boss"], C.charpanel, "cat_defenseboss", nil, { requires = "stats" })
   end, { module = "charpanel" })
 
+  -- (from Outfitter; the outfits themselves are made in the Outfits panel of the character window)
+  gui:AddPage("character.outfitter", CHARACTER, T["Outfits"], function(p)
+    p:Checkbox(T["Wear Special Outfits By Themselves (Riding, City, Forms, ...)"], C.outfitter, "auto", nop)
+    p:Checkbox(T["Outfits For The Target (Boss, Level 63, Trash, ...)"], C.outfitter, "target", nop)
+    p:Checkbox(T["Show The Outfits Worn On Screen"], C.outfitter, "display", U["outfitter"])
+  end, { module = "outfitter" })
+
   gui:AddPage("character.equipmentmanager", CHARACTER, EQUIPMENT_MANAGER, function(p)
     p:Header(T["Automatic Set Switching"])
     p:Checkbox(T["Enable Automatic Set Switching"], C.equipmentmanager, "autoswitch", U["equipmentmanager"])
