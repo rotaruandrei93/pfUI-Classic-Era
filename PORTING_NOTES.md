@@ -3,7 +3,58 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 50 (this build)
+## Build 51 (this build)
+
+### Reported in game and fixed
+- **World map error on opening** (`map.lua:107 pfOrigSetMapToCurrentZone nil`, a build 50 regression) and the
+  **area outline still in the wrong place**: on 1.14 pfUI no longer resizes or rescales the world map (it is
+  still skinned and placed); the outline is right at the map's own size. The Map Scale option applies on 1.12
+  only. "Switch to current zone" goes through one helper (C_Map on 1.14).
+- **Search in the settings: "Unknown script element OnClick"**: 1.14.2 cannot tell a template's frame type; the
+  scroll list made the result rows as Frames from a Button template. pfUI's row templates name their type now
+  (scroll114 TEMPLATE_TYPES), and the mock client raises the same error the game does.
+- **Keybind mode binds nothing**: the button under the cursor is now also found by position (IsMouseOver on
+  each cover), not only by the cover's enter event, and the covers sit 10 levels above their buttons.
+- **Mail**: the inbox list centred in the window; the send-mail parchment (SendStationery) removed.
+- **Drop down highlight cut off on the right** (Modern theme and others): pfUI's config drop downs sit 2 px in
+  from the row's edge.
+- **Friends list Available / Away / Busy**: hidden when there is no Battle.net (it can do nothing then).
+- **Clicking the FPS text**: opens the game's AddOns window (skinned), the same one as the game menu.
+- **Scroll bars**: thumbs in the gold of button text (no cyan); the slim bars' thumb 7 px wide like the config
+  window's; and every skinned free-scrolling window (macro grid, gossip, quest text, books, mail...) glides to
+  where the wheel sends it, like the config window (SmoothScroll: Blizzard's own step, then a hook animates to
+  it; wheel turns add up; dragging stops the glide). Row lists (Who, Friends, quest log) can only show whole
+  rows and keep Blizzard's steps.
+- **Macro window**: the character tab (18 slots) no longer scrolls (the grid area now includes Blizzard's 6 px
+  margins); the general tab glides.
+- **Auction house Rarity box**: Blizzard leaves it at the template's 40 px; it is 130 px wide with the rarity
+  name inside and the "Rarity" label above it.
+- **Spellbook tab highlight bigger than the icon**: the selected overlay covers the icon only.
+- **GM-Mode**: one switch, "Enable GM-Mode" (off by default).
+- **Server windows** (Ravencraft / Turtle WoW: shop, transmog, Everlook Broadcasting, barbershop): the skins are
+  loaded now and wait for their frames (WhenExists). The Everlook minimap ring is found by its shape too (1.14
+  reports textures as file numbers, not paths).
+
+### New option
+- **Chat > Text > Channel Names**: Short ([S], [G], [W], default) or Full ([Say], [Guild], [Whisper], [Party
+  Leader]...), in the game's own words. Needs a reload.
+
+### Open
+- Inspect does not open for some players (night elf female reported) with pfUI; works without it, no error.
+  Needs a test in game with the Inspect skin switched off (Thirdparty/Skins).
+
+### Checks in build 51 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 51
+1. World map: opens without error; hover a zone: the outline sits on it.
+2. Keybind mode: hover a button, press a key: bound.
+3. Macro window: the character tab does not scroll; the general tab glides with the wheel.
+4. Settings search: type a word, click a result: no error.
+5. Auction house: the Rarity box shows "All" / the rarity inside it.
+6. Chat > Text > Channel Names > Full, reload: [Say], [Guild], [Whisper].
+
+## Build 50
 
 ### Reported in game and fixed
 - **World map area highlight too small and to the top left** (confirmed in game: right with pfUI's map module

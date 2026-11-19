@@ -301,7 +301,9 @@ function render()
     popup.thumb:ClearAllPoints()
     popup.thumb:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -(trackTop + pos))
     popup.thumb:SetHeight(h)
-    popup.thumb:SetColorTexture(.2, 1, .8, .8)
+    local hr, hg, hb = 1, .82, 0
+    if _G.pfUI and pfUI.api and pfUI.api.GetHighlightColor then hr, hg, hb = pfUI.api.GetHighlightColor() end
+    popup.thumb:SetColorTexture(hr, hg, hb, .8)
     popup.thumb:Show()
   else
     popup.thumb:Hide()

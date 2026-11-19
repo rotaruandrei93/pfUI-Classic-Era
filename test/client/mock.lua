@@ -982,6 +982,17 @@ function mock.CreateFrame(otype, name, parent, templates, id)
   if templates and mock.addonTemplates then
     for _, tn in ipairs(splitList(templates)) do if mock.addonTemplates[tn] then fromAddonTemplate = true end end
   end
+  -- a plain Frame made from a Button template: the game keeps the frame but drops the button's
+  -- scripts ("Frame <unnamed>: Unknown script element OnClick")
+  if templates and base == "Frame" then
+    for _, tn in ipairs(splitList(templates)) do
+      local t = mock.templates[tn]
+      local tb = t and t.t and baseType(t.t)
+      if tb == "Button" or tb == "CheckButton" then
+        error(("Frame %s: Unknown script element OnClick (template %s is a %s)"):format(name or "<unnamed>", tn, tb), 2)
+      end
+    end
+  end
   local o = newObject(base, name, nil, not fromAddon() and not fromAddonTemplate)
   if parent then impl.SetParent(o, parent, true) end
   local mine = not onLoadQueue

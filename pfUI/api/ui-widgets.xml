@@ -16,8 +16,9 @@
             <Size x="7"/>
             <Layers>
               <Layer level="ARTWORK">
-                <Texture setAllPoints="true">
-                  <Color r=".3" g="1" b=".8" a=".5"/>
+                <!-- the gold of button text (pfUI's highlight colour, see GetHighlightColor) -->
+                <Texture parentKey="Fill" setAllPoints="true">
+                  <Color r="1" g=".82" b="0" a=".6"/>
                 </Texture>
               </Layer>
             </Layers>

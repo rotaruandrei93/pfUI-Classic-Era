@@ -14,10 +14,22 @@ pfUI:RegisterModule("map", function ()
     end
   end
 
+  -- the map to the player's zone: 1.12's SetMapToCurrentZone, or (1.14 has none) the zone's map ID
+  local originalZoneSwitch
+  local function SwitchToCurrentZone()
+    if C_Map and C_Map.GetBestMapForUnit and WorldMapFrame.SetMapID then
+      local id = C_Map.GetBestMapForUnit("player")
+      if id then WorldMapFrame:SetMapID(id) end
+    elseif originalZoneSwitch then
+      originalZoneSwitch()
+    end
+  end
+
   -- hook SetMapToCurrentZone to allow suppression
   -- (1.12 only: on 1.14 it is Blizzard's, and replacing a Blizzard global taints its callers)
   if not pfUI_Compat114 then
     local pfOrigSetMapToCurrentZone = _G.SetMapToCurrentZone
+    originalZoneSwitch = pfOrigSetMapToCurrentZone
     _G.SetMapToCurrentZone = function()
       if C.appearance.worldmap.autozoneswitch == "0" and WorldMapFrame:IsShown() then return end
       pfOrigSetMapToCurrentZone()
@@ -52,6 +64,13 @@ pfUI:RegisterModule("map", function ()
   local artW, artH = baseW - 22, baseH - 100
   local function ApplyScale(s)
     scale = s or scale or .85
+    -- 1.14: Blizzard's own size. A resized map put the area highlight (MapHighlightPin) in the
+    -- wrong place and size, refit or not, and it is right with the map at its own size (checked in
+    -- the game with pfUI's map module off). The map is still skinned and placed by pfUI.
+    if pfUI_Compat114 then
+      WorldMapFrame:SetScale(1)
+      return
+    end
     if resizeMap then
       WorldMapFrame:SetScale(1)
       WorldMapFrame:SetSize(22 + artW * scale, 100 + artH * scale)
@@ -103,8 +122,8 @@ pfUI:RegisterModule("map", function ()
         -- set back to default scale
         ApplyScale(scale or .85)
 
-        -- always switch to current zone when opening the map
-        pfOrigSetMapToCurrentZone()
+        -- always switch to current zone when opening the map (1.14's map does that itself)
+        if not pfUI_Compat114 then SwitchToCurrentZone() end
       end))
 
       local function MapWheel(delta)
@@ -238,13 +257,7 @@ pfUI:RegisterModule("map", function ()
       btn:SetScript("OnClick", pfScript("OnClick", function()
         if this:GetChecked() then
           C.appearance.worldmap.autozoneswitch = "1"
-          -- (1.14 has no SetMapToCurrentZone: the map shows the player's zone by its map ID)
-          if C_Map and C_Map.GetBestMapForUnit and WorldMapFrame.SetMapID then
-            local id = C_Map.GetBestMapForUnit("player")
-            if id then WorldMapFrame:SetMapID(id) end
-          elseif _G.SetMapToCurrentZone then
-            SetMapToCurrentZone()
-          end
+          SwitchToCurrentZone()
         else
           C.appearance.worldmap.autozoneswitch = "0"
         end

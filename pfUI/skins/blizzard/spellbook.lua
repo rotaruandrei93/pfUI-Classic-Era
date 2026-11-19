@@ -71,6 +71,12 @@ pfUI:RegisterSkin("Spellbook", function ()
       checked:SetBlendMode("BLEND")
       checked:SetColorTexture(1, 1, 1, .15)
     end
+    -- the selected tab's overlay covers the icon only: it filled the whole button, past the icon
+    -- that sits inside pfUI's border
+    if checked then
+      checked:ClearAllPoints()
+      checked:SetAllPoints(texture)
+    end
 
     button:SetScale(1.1)
     texture:SetTexCoord(.07,.93,.07,.93)

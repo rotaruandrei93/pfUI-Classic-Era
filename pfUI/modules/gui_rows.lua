@@ -299,7 +299,8 @@ _G.pfUIConfigDropdownRowMixin = DropdownRowMixin
 
 function DropdownRowMixin:OnLoad()
   RowMixin.OnLoad(self)
-  EnsureDropdown(self, function(input) input:SetPoint("RIGHT", self, "RIGHT", 0, 0) end)
+  -- (2 px in: the list clips at its edge, and the arrow box's highlight border lost its right side)
+  EnsureDropdown(self, function(input) input:SetPoint("RIGHT", self, "RIGHT", -2, 0) end)
   self.input:SetWidth(180)
 
   local row = self

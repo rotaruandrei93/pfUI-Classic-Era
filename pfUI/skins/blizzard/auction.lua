@@ -115,6 +115,18 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       SkinDropDown(BrowseDropDown)
       BrowseDropDown:ClearAllPoints()
       BrowseDropDown:SetPoint("LEFT", BrowseMaxLevel, "RIGHT", 20, 0)
+      -- 1.14: Blizzard never gives this drop down a width, so it kept the template's 40 px: pfUI's
+      -- box was a sliver with the rarity name hanging out of it. It gets one (set directly:
+      -- UIDropDownMenu_SetWidth would write its flag onto the frame), the name between the box's
+      -- left edge and the arrow, and the "Rarity" label above the box like the other labels.
+      if pfUI_Compat114 then
+        BrowseDropDown:SetWidth(130)
+        FitDropDownText(BrowseDropDown, 0)
+        if BrowseDropDownName then
+          BrowseDropDownName:ClearAllPoints()
+          BrowseDropDownName:SetPoint("BOTTOMLEFT", BrowseDropDown.backdrop, "TOPLEFT", 4, 4)
+        end
+      end
 
       SkinMoneyInputFrame(BrowseBidPrice)
 

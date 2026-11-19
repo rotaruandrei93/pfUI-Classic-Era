@@ -67,7 +67,10 @@ pfUI:RegisterSkin("Macro", function ()
       -- the slot grid shows whole rows only (rows of 36 px with 10 px between them: three rows);
       -- the macro text box moves down a little so "Enter Macro Commands:" sits above it, and the
       -- character count sits below it, clear of the box and of the buttons at the bottom
-      if MacroButtonScrollFrame then MacroButtonScrollFrame:SetHeight(3 * 36 + 2 * 10 + 2) end
+      -- (plus Blizzard's 6 px margin above the first row and as much below the last: the 18
+      -- character macros then fit without a scroll range, where 2 px short of them made one)
+      if MacroButtonScrollFrame then MacroButtonScrollFrame:SetHeight(6 + 3 * 36 + 2 * 10 + 6) end
+
       if MacroFrameTextBackground then
         MacroFrameTextBackground:ClearAllPoints()
         MacroFrameTextBackground:SetPoint("TOPLEFT", MacroFrame, "TOPLEFT", 6, -301)

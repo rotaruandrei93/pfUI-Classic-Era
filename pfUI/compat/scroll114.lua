@@ -18,6 +18,9 @@ local function note(label) compat.filled[#compat.filled + 1] = label end
 local POOL_TEMPLATES, POOL_SIZE = { Frame = "pfUIPoolFrame", Button = "pfUIPoolButton" }, 8
 local FRAME_TYPES = { Frame = true, Button = true, CheckButton = true, EditBox = true, StatusBar = true,
   Slider = true, ScrollFrame = true }
+-- pfUI's row templates whose root is not a Frame (1.14.2 cannot tell a template's type): a row made
+-- as a Frame from a Button template loses its OnClick ("Unknown script element OnClick")
+local TEMPLATE_TYPES = { pfUIConfigLinkRowTemplate = "Button" }
 
 local function shimTree(frame, depth)
   depth = depth or 1
@@ -43,7 +46,7 @@ local function AdaptView(view)
       -- new form: (frameType or template, initializer)
       local frameType, template = a, slots[b]
       if not FRAME_TYPES[a] then
-        frameType, template = "Frame", a
+        frameType, template = TEMPLATE_TYPES[a] or "Frame", a
       elseif template == nil then
         count = count + 1
         local base = POOL_TEMPLATES[a]

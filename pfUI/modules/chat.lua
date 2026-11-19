@@ -736,22 +736,36 @@ pfUI:RegisterModule("chat", function ()
   -- shorten chat channel indicators
   local default = " " .. "%s" .. "|r:" .. "\32"
 
+  -- the channel's name in each line: short ([S], [G], [W]) or in full ([Say], [Guild], [Whisper]),
+  -- Chat > Text > Channel Names. The full names are the game's own (translated) words.
+  local fullnames = {
+    S = _G.CHAT_MSG_SAY or "Say", Y = _G.CHAT_MSG_YELL or "Yell", G = _G.GUILD or "Guild",
+    O = _G.CHAT_MSG_OFFICER or "Officer", P = _G.PARTY or "Party", PL = _G.CHAT_MSG_PARTY_LEADER or "Party Leader",
+    R = _G.RAID or "Raid", RL = _G.RAID_LEADER or "Raid Leader", RW = _G.RAID_WARNING or "Raid Warning",
+    BG = _G.BATTLEGROUND or "Battleground", BL = _G.CHAT_MSG_BATTLEGROUND_LEADER or "Battleground Leader",
+    W = _G.WHISPER or "Whisper",
+  }
+  local longnames = C.chat.text.channelnames == "long"
+  local function Name(short)
+    return longnames and fullnames[short] or short
+  end
+
   -- 1.14: the CHAT_*_GET strings belong to Blizzard's chat code and stay untouched (writing
   -- them taints it). The same short tags are put into each line by AddMessage below instead.
   -- [chat group of the sender link] = { { Blizzard string, pfUI tag }, ... }, most specific first
   local shorttags = {
-    SAY = { { "CHAT_SAY_GET", left .. "S" .. right .. " " } },
-    YELL = { { "CHAT_YELL_GET", left .. "Y" .. right .. " " } },
-    GUILD = { { "CHAT_GUILD_GET", left .. "G" .. right .. " " } },
-    OFFICER = { { "CHAT_OFFICER_GET", left .. "O" .. right .. " " } },
-    PARTY = { { "CHAT_PARTY_LEADER_GET", left .. "P" .. right .. " " }, { "CHAT_PARTY_GET", left .. "P" .. right .. " " } },
-    RAID = { { "CHAT_RAID_LEADER_GET", left .. "RL" .. right .. " " }, { "CHAT_RAID_GET", left .. "R" .. right .. " " } },
-    RAID_WARNING = { { "CHAT_RAID_WARNING_GET", left .. "RW" .. right .. " " } },
-    INSTANCE_CHAT = { { "CHAT_INSTANCE_CHAT_LEADER_GET", left .. "BL" .. right .. " " }, { "CHAT_INSTANCE_CHAT_GET", left .. "BG" .. right .. " " } },
-    BATTLEGROUND = { { "CHAT_BATTLEGROUND_LEADER_GET", left .. "BL" .. right .. " " }, { "CHAT_BATTLEGROUND_GET", left .. "BG" .. right .. " " } },
+    SAY = { { "CHAT_SAY_GET", left .. Name("S") .. right .. " " } },
+    YELL = { { "CHAT_YELL_GET", left .. Name("Y") .. right .. " " } },
+    GUILD = { { "CHAT_GUILD_GET", left .. Name("G") .. right .. " " } },
+    OFFICER = { { "CHAT_OFFICER_GET", left .. Name("O") .. right .. " " } },
+    PARTY = { { "CHAT_PARTY_LEADER_GET", left .. (longnames and Name("PL") or "P") .. right .. " " }, { "CHAT_PARTY_GET", left .. Name("P") .. right .. " " } },
+    RAID = { { "CHAT_RAID_LEADER_GET", left .. Name("RL") .. right .. " " }, { "CHAT_RAID_GET", left .. Name("R") .. right .. " " } },
+    RAID_WARNING = { { "CHAT_RAID_WARNING_GET", left .. Name("RW") .. right .. " " } },
+    INSTANCE_CHAT = { { "CHAT_INSTANCE_CHAT_LEADER_GET", left .. Name("BL") .. right .. " " }, { "CHAT_INSTANCE_CHAT_GET", left .. Name("BG") .. right .. " " } },
+    BATTLEGROUND = { { "CHAT_BATTLEGROUND_LEADER_GET", left .. Name("BL") .. right .. " " }, { "CHAT_BATTLEGROUND_GET", left .. Name("BG") .. right .. " " } },
   }
   if C.chat.global.whispermod == "1" then
-    shorttags.WHISPER = { { "CHAT_WHISPER_INFORM_GET", "[W] " }, { "CHAT_WHISPER_GET", wcol .. "[W] " } }
+    shorttags.WHISPER = { { "CHAT_WHISPER_INFORM_GET", "[" .. Name("W") .. "] " }, { "CHAT_WHISPER_GET", wcol .. "[" .. Name("W") .. "] " } }
   end
   for _, list in pairs(shorttags) do
     for _, entry in ipairs(list) do
@@ -782,20 +796,20 @@ pfUI:RegisterModule("chat", function ()
 
   if not pfUI_Compat114 then
   _G.CHAT_CHANNEL_GET = "%s" .. "|r:" .. "\32"
-  _G.CHAT_GUILD_GET = left .. "G" .. right .. default
-  _G.CHAT_OFFICER_GET = left .. "O" .. right .. default
-  _G.CHAT_PARTY_GET = left .. "P" .. right .. default
-  _G.CHAT_RAID_GET = left .. "R" .. right .. default
-  _G.CHAT_RAID_LEADER_GET = left .. "RL" .. right .. default
-  _G.CHAT_RAID_WARNING_GET = left .. "RW" .. right .. default
-  _G.CHAT_BATTLEGROUND_GET = left .. "BG" .. right .. default
-  _G.CHAT_BATTLEGROUND_LEADER_GET = left .. "BL" .. right .. default
-  _G.CHAT_SAY_GET = left .. "S" .. right .. default
-  _G.CHAT_YELL_GET = left .. "Y" .. right ..default
+  _G.CHAT_GUILD_GET = left .. Name("G") .. right .. default
+  _G.CHAT_OFFICER_GET = left .. Name("O") .. right .. default
+  _G.CHAT_PARTY_GET = left .. Name("P") .. right .. default
+  _G.CHAT_RAID_GET = left .. Name("R") .. right .. default
+  _G.CHAT_RAID_LEADER_GET = left .. Name("RL") .. right .. default
+  _G.CHAT_RAID_WARNING_GET = left .. Name("RW") .. right .. default
+  _G.CHAT_BATTLEGROUND_GET = left .. Name("BG") .. right .. default
+  _G.CHAT_BATTLEGROUND_LEADER_GET = left .. Name("BL") .. right .. default
+  _G.CHAT_SAY_GET = left .. Name("S") .. right .. default
+  _G.CHAT_YELL_GET = left .. Name("Y") .. right ..default
 
   if C.chat.global.whispermod == "1" then
-    _G.CHAT_WHISPER_GET = wcol .. '[W]' .. default
-    _G.CHAT_WHISPER_INFORM_GET = '[W]' .. default
+    _G.CHAT_WHISPER_GET = wcol .. "[" .. Name("W") .. "]" .. default
+    _G.CHAT_WHISPER_INFORM_GET = "[" .. Name("W") .. "]" .. default
   end
   end
 

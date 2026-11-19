@@ -179,6 +179,10 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       "35:35",
       "40:40",
     },
+    ["channelnames"] = {
+      "short:" .. T["Short ([S], [G], [W])"],
+      "long:" .. T["Full ([Say], [Guild], [Whisper])"],
+    },
     ["abbrevnum"] = {
       "0:" .. T["Full Numbers (4250)"],
       "1:" .. T["Abbreviate 2 Decimals (4.25k)"],
@@ -2581,6 +2585,7 @@ p:Header(T["Button Background"])
     p:Header(T["Text"])
     p:Checkbox(T["Enable Text Shadow"], C.chat.text, "outline")
     p:Text(T["Chat Default Brackets"], C.chat.text, "bracket")
+    p:Dropdown(T["Channel Names"], C.chat.text, "channelnames", D.channelnames)
     p:Checkbox(T["Hide Channel Names"], C.chat.text, "channelnumonly", nop)
     p:Checkbox(T["Enable Chat History"], C.chat.text, "history")
     p:Checkbox(T["Show Items On Mouseover"], C.chat.text, "mouseover")

@@ -178,6 +178,12 @@ pfUI:RegisterModule("panel", function()
         GameTooltip:Show()
       end
       widget.Click = function()
+        -- 1.14: the game's own AddOns window (skinned by pfUI), as the game menu opens it; one
+        -- addon window instead of two
+        if pfUI_Compat114 and _G.AddonList then
+          if AddonList:IsShown() then HideUIPanel(AddonList) else ShowUIPanel(AddonList) end
+          return
+        end
         if pfUI.addons and pfUI.addons:IsShown() then
           pfUI.addons:Hide()
         elseif pfUI.addons then

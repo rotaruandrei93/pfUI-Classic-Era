@@ -26,6 +26,10 @@ check(npages > 20, "config: pages registered (" .. npages .. ")")
 step("config search", function()
   if G.pfUI.gui.search then G.pfUI.gui.search:SetText("font") end
 end)
+-- (short searches list many pages: their link rows are buttons)
+for _, q in ipairs({ "c", "ch", "e" }) do
+  step("config search " .. q, function() if G.pfUI.gui.search then G.pfUI.gui.search:SetText(q) end end)
+end
 step("close /pfui", function() G.pfUI.gui:Hide() end)
 
 -- ---------------------------------------------------------------- Blizzard windows
@@ -113,19 +117,15 @@ do
     check(x == 0 and y == 0, ("tabs: deselected tab text centred (%s, %s)"):format(tostring(x), tostring(y)))
   end
 end
--- friends status without Battle.net: Away sets the in-game AFK flag (/afk)
+-- friends status without Battle.net: Blizzard's Available / Away / Busy menu (Battle.net only) is
+-- hidden, as it cannot do anything there
 do
-  local sent, count = nil, 0
-  local old = G.SendChatMessage
-  G.SendChatMessage = function(msg, kind) sent = kind; count = count + 1 end
-  G.BNConnected = function() return false end
-  -- (twice in a row, as a menu click can: /afk toggles, so it must go out once)
-  step("status: away", function()
-    G.FriendsFrame_SetOnlineStatus({ value = G.FRIENDS_TEXTURE_AFK })
-    G.FriendsFrame_SetOnlineStatus({ value = G.FRIENDS_TEXTURE_AFK })
-  end)
-  G.SendChatMessage = old
-  check(sent == "AFK" and count == 1, ("friends: Away sets the in-game AFK flag once without Battle.net (%s, %dx)"):format(tostring(sent), count))
+  local dd = G.FriendsFrameStatusDropDown
+  if dd then
+    step("friends: open", function() G.FriendsFrame:Show() end)
+    check(not dd:IsVisible(), "friends: the Battle.net status menu is hidden without Battle.net")
+    step("friends: close", function() G.FriendsFrame:Hide() end)
+  end
 end
 -- tooltips: 1.14's GetItem gives (name, link), GetSpell (name, spellID); pfUI reads the IDs from those
 do
@@ -250,7 +250,8 @@ if cf and cf.AddMessage then
     return n > 0 and cf.GetMessageInfo and (cf:GetMessageInfo(n)) or ""
   end
   local out = line("|Hchannel:GUILD|h[Guild]|h |Hplayer:Bob:12:GUILD:|h[Bob]|h: hello")
-  check(not out:find("[Guild]", 1, true), "chat: guild tag shortened (" .. out .. ")")
+  local guildtag = G.pfUI_config.chat.text.channelnames == "long" and "[" .. G.GUILD .. "]|r " or "[G]|r "
+  check(out:find(guildtag, 1, true) and not out:find("|h[Guild]|h", 1, true), "chat: guild tag shortened (" .. out .. ")")
   check(out:find("hello", 1, true), "chat: guild line keeps its text (" .. out .. ")")
   out = line("|Hplayer:Bob:13:SAY:|h[Bob]|h says: hi")
   check(not out:find(" says: ", 1, true), "chat: say line shortened (" .. out .. ")")
@@ -399,6 +400,80 @@ do
   if label then p2, r2 = label:GetPoint(1) end
   check(p1 == "TOP" and r1 == G.MacroFrameTextBackground and p2 == "BOTTOMLEFT" and r2 == G.MacroFrameTextBackground,
     "macro: label above and count below the text box")
+end
+-- macro window: the grid area holds the 18 character slots (3 rows plus Blizzard's 6 px margins)
+-- and the mouse wheel glides it (SmoothScroll) like the config window, instead of jumping
+do
+  local sf, bar = G.MacroButtonScrollFrame, G.MacroButtonScrollFrameScrollBar
+  if sf and bar then
+    check(math.abs(sf:GetHeight() - (6 + 3 * 36 + 2 * 10 + 6)) < .5,
+      "macro: the slot grid fits three rows with their margins (" .. tostring(sf:GetHeight()) .. ")")
+    G.MacroFrame:Show()
+    bar:SetMinMaxValues(0, 776)
+    bar:SetValue(0)
+    mock.Tick(1)
+
+    -- the wheel as the engine runs it: Blizzard's step, then pfUI's hook, in one frame
+    mock.safecall("macro wheel", mock.RunScript, sf, "OnMouseWheel", -1)
+    local at = bar:GetValue()
+    mock.Tick(1, .016)
+    local early = bar:GetValue()
+    mock.Tick(30, .016)
+    local landed = bar:GetValue()
+    check(at == 0 and early > 0 and early < landed and landed > 40,
+      ("macro: the wheel glides the grid (%s, %s, %s)"):format(tostring(at), tostring(early), tostring(landed)))
+    -- two quick turns add up instead of the second starting from the middle of the first
+    mock.safecall("macro wheel x2", function()
+      mock.RunScript(sf, "OnMouseWheel", -1)
+      mock.Tick(1, .016)
+      mock.RunScript(sf, "OnMouseWheel", -1)
+    end)
+    mock.Tick(40, .016)
+    check(math.abs(bar:GetValue() - 3 * landed) < 1,
+      ("macro: two quick turns go two steps further (%s)"):format(tostring(bar:GetValue())))
+    bar:SetValue(0)
+    G.MacroFrame:Hide()
+  end
+end
+-- auction house: the rarity drop down has a real width (Blizzard leaves it at the template's 40 px)
+-- with its "Rarity" label above pfUI's box
+do
+  local dd, label = G.BrowseDropDown, G.BrowseDropDownName
+  if dd and dd.backdrop then
+    local p, rel
+    if label then p, rel = label:GetPoint(1) end
+    check(dd:GetWidth() >= 120 and p == "BOTTOMLEFT" and rel == dd.backdrop,
+      ("auction: rarity box %s px wide, label above it (%s)"):format(tostring(dd:GetWidth()), tostring(p)))
+  end
+end
+-- spellbook: the selected tab's overlay covers the icon, not the whole button around it
+do
+  local tab = G.SpellBookSkillLineTab1
+  local checked = tab and tab:GetCheckedTexture()
+  if checked then
+    local _, rel = checked:GetPoint(1)
+    check(rel == tab:GetNormalTexture(), "spellbook: selected tab overlay sits on the icon")
+  end
+end
+-- slim scroll bars: the thumb as wide as the config window's (7 px)
+do
+  local bar = G.MacroButtonScrollFrameScrollBar
+  if bar and bar.thumb then
+    check(math.abs(bar.thumb:GetWidth() - 7) < .5, "scrollbar: slim thumb is 7 px (" .. tostring(bar.thumb:GetWidth()) .. ")")
+  end
+end
+-- chat: "[Guild] Name: text" becomes pfUI's tag, short ([G]) or in full ([Guild]) as set in
+-- Chat > Text > Channel Names
+do
+  local shorten = G.pfUI.chat and G.pfUI.chat.ShortenChannelTag
+  if shorten and type(G.CHAT_GUILD_GET) == "string" then
+    local link = "|Hplayer:Yuki:1:GUILD|h[Yuki]|h"
+    local line = G.CHAT_GUILD_GET:gsub("%%s", function() return link end) .. "hello"
+    local out = shorten(line, "GUILD")
+    local want = G.pfUI_config.chat.text.channelnames == "long" and G.GUILD or "G"
+    check(out:find("[" .. want .. "]", 1, true) and out:find("hello", 1, true),
+      ("chat: guild tag is [%s] (%s)"):format(want, out:gsub("|", "||")))
+  end
 end
 -- macro window: New opens pfUI's icon picker in place of Blizzard's popup, with icons in its grid
 do
@@ -730,6 +805,33 @@ do
     step("keybind mode: shift alone", function() hb:GetScript("OnKeyDown")(hb, "LSHIFT") end)
     G.SetBinding = set
     check(hb:IsShown() and not bound, "keybind mode: a modifier alone binds nothing")
+    -- hover the first action button's cover frame and press Q: Q is bound to that button
+    local cover = hb.frames and hb.frames[1]
+    check(cover ~= nil, "keybind mode: action buttons have cover frames (" .. tostring(hb.frames and #hb.frames) .. ")")
+    if cover then
+      local got
+      G.SetBinding = function(key, cmd) got = { key, cmd }; return true end
+      step("keybind mode: hover a button, press Q", function()
+        cover:GetScript("OnEnter")(cover)
+        hb:GetScript("OnKeyDown")(hb, "Q")
+      end)
+      G.SetBinding = set
+      check(got and got[1] == "Q" and got[2] == cover.button.bindcommand,
+        ("keybind mode: the key binds to the hovered button (%s -> %s)"):format(tostring(got and got[1]), tostring(got and got[2])))
+      step("keybind mode: leave the button", function() cover:GetScript("OnLeave")(cover) end)
+      -- the cover never had the mouse (in the game something can keep OnEnter from it): the
+      -- button under the cursor is found by position
+      local over = cover.IsMouseOver
+      cover.IsMouseOver = function() return true end
+      got = nil
+      G.SetBinding = function(key, cmd) got = { key, cmd }; return true end
+      step("keybind mode: no enter event, press E", function() hb:GetScript("OnKeyDown")(hb, "E") end)
+      G.SetBinding = set
+      cover.IsMouseOver = over
+      check(got and got[1] == "E" and got[2] == cover.button.bindcommand,
+        "keybind mode: binds to the button under the cursor without its enter event")
+      check(cover:GetFrameLevel() > cover.button:GetFrameLevel(), "keybind mode: covers sit above their buttons")
+    end
     step("keybind mode: escape", function() hb:GetScript("OnKeyDown")(hb, "ESCAPE") end)
     check(not hb:IsShown(), "keybind mode: Escape away from a button leaves it")
     if G.pfUI.gui then G.pfUI.gui:Hide() end

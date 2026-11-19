@@ -110,7 +110,7 @@ pfUI:RegisterModule("hoverbind", function ()
 
       -- the button under the cursor: the one whose cover frame the cursor entered last (kept by
       -- HoverEnter / HoverLeave below; does not depend on what the game reports as mouse focus)
-      local frame = pfUI.hoverbind.hovered or (GetMouseFocus and GetMouseFocus())
+      local frame = pfUI.hoverbind.hovered or pfUI.hoverbind:CoverUnderCursor()
       local binding = frame and frame.button and frame.button.bindcommand
       if arg1 == "ESCAPE" and not binding then pfUI.hoverbind:Hide() return end
       if binding then
@@ -203,8 +203,19 @@ pfUI:RegisterModule("hoverbind", function ()
     end
   end
 
+  -- the cover the cursor is over, by position: does not need the cover to have had the mouse
+  -- (in the game a frame above the covers, or a button raised after they were made, can keep
+  -- OnEnter from them; reported on 1.14: keys bound nothing while hovering a button)
+  function pfUI.hoverbind:CoverUnderCursor()
+    for _, frame in ipairs(self.frames) do
+      if frame:IsVisible() and frame:IsMouseOver() then return frame end
+    end
+  end
+
   function pfUI.hoverbind:ShowHoverbindFrames()
     for _, frame in ipairs(pfUI.hoverbind.frames) do
+      -- above the button's own parts (cooldown, texts), which can be raised after the cover is made
+      frame:SetFrameLevel(frame.button:GetFrameLevel() + 10)
       frame:Show()
     end
   end

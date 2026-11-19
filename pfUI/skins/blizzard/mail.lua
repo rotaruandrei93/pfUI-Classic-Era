@@ -150,6 +150,18 @@ pfUI:RegisterSkin("Mailbox", function ()
     InboxFrame.backdrop:SetPoint("TOPLEFT", _G["MailItem"..1], "TOPLEFT", 0, 1)
     InboxFrame.backdrop:SetPoint("BOTTOMRIGHT", _G["MailItem"..INBOXITEMS_TO_DISPLAY], "BOTTOMRIGHT", 0, 0)
     _G["MailItem"..1]:SetPoint("TOPLEFT", 28, -70)
+    -- 1.14: the window has no art margin; the list is centred in it (from the real widths, on show)
+    if pfUI_Compat114 then
+      local function Center()
+        local w, iw = MailFrame:GetWidth(), _G["MailItem"..1]:GetWidth()
+        if w and iw and w > iw then
+          _G["MailItem"..1]:ClearAllPoints()
+          _G["MailItem"..1]:SetPoint("TOPLEFT", InboxFrame, "TOPLEFT", (w - iw) / 2, -70)
+        end
+      end
+      Center()
+      MailFrame:HookScript("OnShow", pfScript("OnShow", Center))
+    end
 
     for i = 1, INBOXITEMS_TO_DISPLAY do
       StripTextures(_G["MailItem"..i])
@@ -235,8 +247,16 @@ pfUI:RegisterSkin("Mailbox", function ()
     if _G.InboxFrameBg then KillTexture(InboxFrameBg) end
     local function Letters()
       local dark = DarkPages("books")
-      for _, tex in pairs({ _G.StationeryBackgroundLeft, _G.OpenStationeryBackgroundLeft }) do
-        if tex then tex:SetAlpha(dark and 0 or 1) end
+      -- (1.14 names the send mail one SendStationery...: the left half fills the page, the right
+      -- half goes; with dark pages both go)
+      for _, pair in pairs({ { _G.SendStationeryBackgroundLeft or _G.StationeryBackgroundLeft, _G.SendStationeryBackgroundRight or _G.StationeryBackgroundRight, _G.SendMailScrollFrame },
+          { _G.OpenStationeryBackgroundLeft, _G.OpenStationeryBackgroundRight, _G.OpenMailScrollFrame } }) do
+        local left, right, scroll = pair[1], pair[2], pair[3]
+        if right then right:SetAlpha(0) end
+        if left then
+          left:SetAlpha(dark and 0 or 1)
+          if scroll and not dark then left:ClearAllPoints(); left:SetAllPoints(scroll) end
+        end
       end
       for _, scroll in pairs({ _G.SendMailScrollFrame, _G.OpenMailScrollFrame }) do
         if scroll and scroll.SetBackdropColor then scroll:SetBackdropColor(0, 0, 0, dark and .5 or 0) end

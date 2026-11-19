@@ -829,6 +829,91 @@ function pfUI.api.SkinArrowButton(button, dir, size)
   end
 end
 
+-- [ SmoothScroll ]
+-- 1.14: a Blizzard scroll frame glides to where the mouse wheel sends it, like pfUI's config
+-- window (a ScrollBox), instead of jumping half its height at once. Blizzard's wheel step runs
+-- unchanged; right after it (a hook) the bar is put back where it was and moved to the new spot
+-- over a few frames. Wheel turns made while it moves add up. Dragging the thumb or Blizzard
+-- setting the position itself stops the glide.
+-- Free scrolling frames only (UIPanelScrollFrameTemplate): the row lists (FauxScrollFrame: Who, Friends, quest log) can only show whole rows, and a
+-- protected frame is left alone.
+-- 'scroll'  the ScrollFrame
+-- 'bar'     its scroll bar (the Slider)
+local smooth
+function pfUI.api.SmoothScroll(scroll, bar)
+  if not pfUI_Compat114 or not scroll or not bar then return end
+  if not scroll.GetObjectType or scroll:GetObjectType() ~= "ScrollFrame" then return end
+  if scroll.IsProtected and scroll:IsProtected() then return end
+  -- (a row list is FauxScrollFrameTemplate: a placeholder child "ScrollChildFrame", and its
+  -- handler writes the list's row offset, which pfUI's code must not do; the handler itself can't
+  -- be compared, GetScript gives a wrapper once anything hooked it)
+  local name = scroll:GetName()
+  if scroll.ScrollChildFrame or (name and _G[name .. "ScrollChildFrame"]) then return end
+
+  if not smooth then
+    smooth = { states = setmetatable({}, { __mode = "k" }), active = {} }
+    smooth.driver = CreateFrame("Frame")
+    smooth.driver:Hide()
+    smooth.driver:SetScript("OnUpdate", pfScript("OnUpdate", function(self, elapsed)
+      local busy
+      for b, st in pairs(smooth.active) do
+        local cur = b:GetValue() or 0
+        local diff = (st.target or cur) - cur
+        st.moving = true
+        if not st.target or math.abs(diff) < .5 or not b:IsVisible() then
+          if st.target then b:SetValue(st.target) end
+          st.target = nil
+          smooth.active[b] = nil
+        else
+          -- (about a tenth of a second to get there, slowing down at the end)
+          b:SetValue(cur + diff * math.min(1, (elapsed or 0) * 14))
+          busy = true
+        end
+        st.moving = nil
+      end
+      if not busy then self:Hide() end
+    end))
+  end
+  if smooth.states[bar] then return end
+  local st = { current = bar:GetValue() or 0, before = bar:GetValue() or 0 }
+  smooth.states[bar] = st
+
+  bar:HookScript("OnValueChanged", pfScript("OnValueChanged", function(_, value)
+    -- (Blizzard sets the same value twice per step: the bar, then ScrollFrame_OnVerticalScroll
+    -- sets it again; only a real change moves 'before')
+    if value == st.current then return end
+    st.before, st.current = st.current, value
+    st.changedAt = GetTime()
+    if not st.moving then
+      -- someone else moved it (Blizzard's wheel step, a drag): keep where a glide was going,
+      -- for the wheel hook below, and stop the glide
+      st.pending, st.target = st.target, nil
+      smooth.active[bar] = nil
+    end
+  end))
+
+  scroll:HookScript("OnMouseWheel", pfScript("OnMouseWheel", function()
+    -- (nothing changed this frame: the bar was already at its end)
+    if st.changedAt ~= GetTime() then return end
+    local now = bar:GetValue() or 0
+    local step = now - st.before
+    if step == 0 then return end
+    local low, high = bar:GetMinMaxValues()
+    -- (the glide's destination only if it was cut short by this very wheel step)
+    local base = st.before
+    if st.pending and st.changedAt == GetTime() then base = st.pending end
+    local target = base + step
+    target = math.max(low or 0, math.min(high or target, target))
+    st.pending = nil
+    st.moving = true
+    bar:SetValue(st.before)
+    st.moving = nil
+    st.target = target
+    smooth.active[bar] = st
+    smooth.driver:Show()
+  end))
+end
+
 function pfUI.api.SkinScrollbar(frame, always)
   local parent = frame:GetParent()
   local name = frame:GetName()
@@ -856,7 +941,10 @@ function pfUI.api.SkinScrollbar(frame, always)
     frame.thumb:SetPoint("BOTTOM", thumb, "BOTTOM", 0, 4)
     local function FitThumb()
       local w = frame.bg:GetWidth()
-      if w and w > 4 then frame.thumb:SetWidth(w - 4) end
+      -- (the slim 1.14 bar: the thumb fills the track inside its 1 px border, 7 px like the
+      -- config window's own bar; the classic bar keeps 2 px of track either side)
+      local inset = frame.pfSlim and 2 or 4
+      if w and w > inset then frame.thumb:SetWidth(w - inset) end
     end
     frame.bg:HookScript("OnSizeChanged", pfScript("OnSizeChanged", FitThumb))
     FitThumb()
@@ -872,8 +960,11 @@ function pfUI.api.SkinScrollbar(frame, always)
     frame.bg:ClearAllPoints()
     frame.bg:SetPoint("TOP", frame, "TOP", 0, 0)
     frame.bg:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
-    frame.bg:SetWidth(8)
-    frame.thumb:SetColorTexture(.2, 1, .8, .8)
+    frame.bg:SetWidth(9)
+    frame.thumb:SetWidth(7)
+    local r, g, b = pfUI.api.GetHighlightColor()
+    frame.thumb:SetColorTexture(r, g, b, .8)
+    pfUI.api.SmoothScroll(parent, frame)
   end
 
   -- always show parent frame

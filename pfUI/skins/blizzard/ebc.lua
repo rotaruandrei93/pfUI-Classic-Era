@@ -3,8 +3,18 @@ pfUI:RegisterSkin("Everlook Broadcasting", function ()
   WhenExists("EBC_Minimap", function()
 
   -- Minimap button border
+  -- (1.14 reports a texture set from a file as its file ID, not its path: the ring is found by
+  -- its shape too, the OVERLAY texture far larger than the button, as minimap button rings are)
+  local function IsBorder(region)
+    local tex = region:GetTexture()
+    if type(tex) == "string" and strlower(gsub(tex, "/", "\\")) == "interface\\minimap\\minimap-trackingborder" then
+      return true
+    end
+    return region.GetDrawLayer and region:GetDrawLayer() == "OVERLAY"
+      and (region:GetWidth() or 0) >= 50 and (region:GetWidth() or 0) > (EBC_Minimap:GetWidth() or 0) * 1.4
+  end
   for _, region in ipairs({ EBC_Minimap:GetRegions() }) do
-    if region.GetTexture and region:GetTexture() == "Interface\\Minimap\\MiniMap-TrackingBorder" then
+    if region.GetTexture and IsBorder(region) then
       region:SetTexture(nil)
     end
   end
