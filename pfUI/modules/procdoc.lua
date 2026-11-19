@@ -98,7 +98,7 @@ pfUI:RegisterModule("procdoc", function ()
   end
 
   local active = {} -- the alerts showing: [alert] = true
-  local Pulse, pulseScript
+  local Pulse
 
   local function Show(key, style, picture, ends, stacks)
     local a = Alert(key, style)
@@ -113,9 +113,7 @@ pfUI:RegisterModule("procdoc", function ()
       if C.procdoc.sound == "1" then PlaySoundFile(SOUND, "SFX") end
     end
     active[a] = true
-    -- (wrapped once, as pfUI's handlers are)
-    pulseScript = pulseScript or pfScript("OnUpdate", function(...) return Pulse(...) end)
-    root:SetScript("OnUpdate", pulseScript)
+    root:SetScript("OnUpdate", pfScript("OnUpdate", Pulse))
     return a
   end
 

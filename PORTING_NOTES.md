@@ -70,7 +70,7 @@ Your reports after build 61.
 - The world map outline; the shop and transmog windows (your screenshots: say what should change).
 
 ### Checks in build 62 (offline)
-CHECKS_LINE
+All six built-in profiles and the all-options-on run: 211 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 136 modules / skins failed to load; 0 protected changes in combat; 0 taint findings not allowed; layout: the 9 Friends window findings described below. (The all-options run first failed one check, the keybind highlight test picking a cover on a hidden bar; the test now takes a shown one.)
 The offline layout check lists the Friends window's title and the Who box: the mock now opens the Friends window
 fully (missing Battle.net stand-ins made it stop before), and it measures a second, bottom-anchored title the game
 does not show. The Who box against the buttons under it is to be checked in the game.

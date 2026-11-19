@@ -1536,7 +1536,9 @@ do
   local hb = G.pfUI.hoverbind
   if hb then
     step("keybind: on", function() hb:Show() end)
-    local cover = hb.frames and hb.frames[1]
+    -- (a cover on a shown bar: with every option on the first bar's can be hidden)
+    local cover
+    for _, f in ipairs(hb.frames or {}) do if f:IsVisible() and f.hl then cover = f break end end
     if cover and cover.hl then
       -- (by the cursor's position, without OnEnter: in the game the covers did not get it)
       local over = true
