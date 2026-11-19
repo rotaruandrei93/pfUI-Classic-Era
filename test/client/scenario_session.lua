@@ -1088,6 +1088,94 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- auto marker (AutoMarker)
+do
+  local am = G.pfUI.automarker
+  check(am and am.Command and am.MarkPack, "automarker: module loaded")
+  if am and am.Command then
+    -- a few mobs the client can point at: the target and two nameplates
+    local mobs = {
+      target = { guid = "Creature-0-1-0-1-100-0000000003", name = "Ogre", mark = 8 },
+      nameplate1 = { guid = "Creature-0-1-0-1-100-0000000002", name = "Ogre", mark = 7 },
+      nameplate2 = { guid = "Creature-0-1-0-1-101-0000000001", name = "Ogre Mage" },
+    }
+    local saved = {}
+    for _, k in ipairs({ "UnitExists", "UnitGUID", "UnitName", "UnitIsDead", "GetRaidTargetIndex", "SetRaidTarget",
+      "GetRealZoneText", "IsInRaid", "UnitIsPlayer", "UnitCanAttack", "UnitAffectingCombat", "IsShiftKeyDown",
+      "IsControlKeyDown", "UnitIsGroupLeader", "UnitIsGroupAssistant" }) do saved[k] = G[k] end
+    local zone = "Test Zone"
+    local set = {}
+    G.UnitExists = function(u) return mobs[u] ~= nil end
+    G.UnitGUID = function(u) return mobs[u] and mobs[u].guid end
+    G.UnitName = function(u) return mobs[u] and mobs[u].name end
+    G.UnitIsDead = function() return false end
+    G.GetRaidTargetIndex = function(u) return mobs[u] and mobs[u].mark end
+    G.SetRaidTarget = function(u, m) table.insert(set, { u, m }); if mobs[u] then mobs[u].mark = m ~= 0 and m or nil end end
+    G.GetRealZoneText = function() return zone end
+    G.IsInRaid = function() return false end
+    G.UnitIsPlayer = function() return false end
+    G.UnitCanAttack = function() return true end
+    G.UnitAffectingCombat = function() return true end
+
+    -- a pack from two marked mobs
+    step("automarker: /am set and add", function()
+      am.Command("set ogres")
+      am.Command("add")
+      local t = mobs.target; mobs.target = mobs.nameplate1; am.Command("add"); mobs.target = t
+    end)
+    local pack = am.db.packs[zone] and am.db.packs[zone].ogres
+    check(pack and pack[mobs.target.guid] == 8 and pack[mobs.nameplate1.guid] == 7, "automarker: the pack keeps each mob's mark")
+    -- marks gone: marking the pack puts them back through the target and the nameplate
+    mobs.target.mark, mobs.nameplate1.mark = nil, nil
+    set = {}
+    step("automarker: mark the pack", function() am.Command("mark") end)
+    check(mobs.target.mark == 8 and mobs.nameplate1.mark == 7 and not mobs.nameplate2.mark,
+      "automarker: the pack is marked again (only its mobs)")
+    -- Shift+Ctrl over one of its mobs
+    mobs.target.mark, mobs.nameplate1.mark = nil, nil
+    mobs.mouseover = mobs.nameplate1
+    G.IsShiftKeyDown, G.IsControlKeyDown = function() return true end, function() return true end
+    step("automarker: Shift+Ctrl over a mob", function() mock.FireEvent("UPDATE_MOUSEOVER_UNIT") end)
+    G.IsShiftKeyDown, G.IsControlKeyDown = saved.IsShiftKeyDown, saved.IsControlKeyDown
+    mobs.mouseover = nil
+    check(mobs.target.mark == 8 and mobs.nameplate1.mark == 7, "automarker: Shift+Ctrl over a mob marks its pack")
+    -- clear marks: every mark onto the player and off
+    set = {}
+    step("automarker: clear marks", function() am.Command("clearmarks") end)
+    check(#set == 9 and set[1][1] == "player" and set[9][2] == 0, "automarker: clear marks takes all eight off")
+    -- mark by name: skull first, then the next free mark
+    mobs.target.mark, mobs.nameplate1.mark = nil, nil
+    step("automarker: markname", function() am.Command("markname ogre") end)
+    local marks = { mobs.target.mark, mobs.nameplate1.mark }
+    table.sort(marks)
+    check(marks[1] == 7 and marks[2] == 8 and not mobs.nameplate2.mark, "automarker: markname marks every Ogre, skull first")
+    -- in a raid without lead or assist nothing is marked
+    G.IsInRaid = function() return true end
+    G.UnitIsGroupLeader, G.UnitIsGroupAssistant = function() return false end, function() return false end
+    mobs.target.mark = nil
+    set = {}
+    step("automarker: raid member", function() am.Command("mark") end)
+    check(#set == 0, "automarker: a raid member without lead or assist sets no marks")
+    G.IsInRaid = function() return false end
+    -- Razuvious' four understudies get AutoMarker's marks in GUID order once all four are seen
+    zone = "Naxxramas"
+    mobs = {}
+    for i = 1, 4 do
+      mobs["nameplate" .. i] = { guid = "Creature-0-1-0-1-16803-000000000" .. i, name = "Deathknight Understudy" }
+    end
+    step("automarker: understudies come", function()
+      for i = 1, 4 do mock.FireEvent("NAME_PLATE_UNIT_ADDED", "nameplate" .. i) end
+    end)
+    -- (GUIDs from high to low take 2, 4, 1, 3)
+    check(mobs.nameplate4.mark == 2 and mobs.nameplate3.mark == 4 and mobs.nameplate2.mark == 1 and mobs.nameplate1.mark == 3,
+      ("automarker: Razuvious' understudies marked 2, 4, 1, 3 (%s %s %s %s)"):format(tostring(mobs.nameplate4.mark),
+        tostring(mobs.nameplate3.mark), tostring(mobs.nameplate2.mark), tostring(mobs.nameplate1.mark)))
+
+    am.db.packs["Test Zone"], am.db.order["Test Zone"] = nil, nil
+    for k, v in pairs(saved) do G[k] = v end
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

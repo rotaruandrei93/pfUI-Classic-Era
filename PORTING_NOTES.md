@@ -3,7 +3,42 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 54 (this build)
+## Build 55 (this build)
+
+### New: Combat > Auto Marker (AutoMarker built in, /am)
+AutoMarker (MarcelineVQ / Weird Vibes) rebuilt as the pfUI module `automarker` (1.14 only):
+- AutoMarker needed SuperWoW or Nampower to mark a mob by its GUID without pointing at it. The 1.14 client marks
+  only through unit names, so a pack is marked through what the client can point at: the target, the mouse-over,
+  the target's target, every visible nameplate and the group members' targets (nameplates on reach a whole pack).
+- Its built-in packs (about 1,800 mobs) name each mob by its Turtle WoW spawn GUID, which other servers number
+  differently: not carried over. Packs are made with its commands (/am set, add, sweep, remove, clear) and kept per
+  realm (`pfUI_automarker`, account wide); /am mark, next, markname, clearmarks; Shift+Ctrl or Shift+Alt over a mob
+  marks its pack; Key Bindings > pfUI: Auto Marker.
+- Clear marks puts each mark on the player and takes it off: that reaches marks on units the client cannot point
+  at.
+- Encounter rules that know mobs by name are kept (by their English names): the Core Hound with the most health
+  gets the skull (Molten Core); Flame Keepers, Ironbark Protectors, Spawn of Fankriss and Soldiers of the Frozen
+  Wastes take the next free mark; Razuvious' understudies, Anub'Rekhan's crypt guards, Faerlina's adds, the Skeram
+  clones and Arlokk get the marks of AutoMarker's packs for them, in GUID order; Jed Runewatcher is announced. The
+  rules that knew mobs by Turtle WoW GUID patterns (Karazhan, Rock of Desolation, Timbermaw Hold, Buru's eggs,
+  Domo's adds, Onyxia's whelps) are left out.
+- Marking alone needs nothing on 1.14 (AutoMarker replaced the unit menu functions for it). In a raid only its leader
+  and assistants can mark (said once in chat).
+
+### Open
+- Inspect does not open for some players with pfUI (reported in build 50; waiting for a test with the Inspect skin
+  off).
+- Next: Outfitter (replacing the equipment manager).
+
+### Checks in build 55 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 55
+1. Nameplates on, mark a pack by hand, target each mob and /am set mypack, /am add (or /am sweep and hover them).
+2. Clear marks, then Shift+Ctrl over one of them: the whole pack gets its marks back.
+3. /am markname <name>, /am clearmarks; the key bindings under pfUI: Auto Marker.
+
+## Build 54
 
 ### New: Actionbar > Trinkets (TrinketMenu built in)
 TrinketMenu (Gello, Torio; jrc13245's 3.5) rebuilt as the pfUI module `trinketmenu` (1.14 only):
