@@ -1285,7 +1285,7 @@ do
     end)
     check(of.panel:IsVisible() and of.toggle:IsVisible(), "outfitter: the Outfits panel opens on the character window")
     if G.pfUI.charpanel and G.pfUI.charpanel.panel then
-      check(G.pfUI.charpanel.panel:GetAlpha() == 0, "outfitter: the stats panel steps aside meanwhile")
+      check(not G.pfUI.charpanel.panel:IsShown(), "outfitter: the stats panel steps aside meanwhile (hidden: it would catch the list's clicks)")
     end
     -- the 1.12 flow: New Outfit -> name -> Okay; a click on the row wears it; its menu; folding
     step("outfitter: New Outfit dialog", function()
@@ -1320,7 +1320,15 @@ do
     of.Delete(made)
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
     check(after == errs, "outfitter: no error with the panel open")
-    step("outfitter: close", function() of.panel:Hide(); G.CharacterFrame:Hide() end)
+    step("outfitter: close the list", function() of.panel:Hide() end)
+    if G.pfUI.charpanel and G.pfUI.charpanel.panel then
+      check(G.pfUI.charpanel.panel:IsShown(), "outfitter: the stats panel comes back when the list closes")
+    end
+    -- the name stays over the character with a side panel open
+    local nameX = G.CharacterNameText:GetCenter()
+    local modelX = G.CharacterModelFrame and G.CharacterModelFrame:GetCenter()
+    check(nameX and modelX and math.abs(nameX - modelX) < 12, "character: the name is centred over the character with the side panel open")
+    step("outfitter: close", function() G.CharacterFrame:Hide() end)
     check(not G.pfUI.equipmentmanager, "outfitter: the equipment manager stands down")
 
     for k, v in pairs(saved) do G[k] = v end

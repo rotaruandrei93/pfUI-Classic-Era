@@ -407,12 +407,7 @@ pfUI:RegisterModule("outfitter", function ()
   db.folded = db.folded or {}
   local panel = CreateFrame("Frame", "pfOutfitterPanel", PaperDollFrame)
   panel:SetWidth(200)
-  -- (part of the character window, inside its border, as the stats panel; a line parts it)
-  panel.line = panel:CreateTexture(nil, "ARTWORK")
-  panel.line:SetWidth(1)
-  panel.line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -4)
-  panel.line:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 4)
-  panel.line:SetColorTexture(GetStringColor(C.appearance.border.color))
+  -- (part of the character window, inside its border, as the stats panel)
   panel:Hide()
   of.panel = panel
   local editing, menu, dialog
@@ -421,12 +416,14 @@ pfUI:RegisterModule("outfitter", function ()
   panel:SetScript("OnShow", pfScript("OnShow", function()
     -- (inside the character window's border, which grows round it; room left by the window manager)
     ExtendWindow(CharacterFrame, "outfits", panel, true)
-    if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(0) end
+    -- (hidden, not made see-through: its icons and cards would still catch the clicks on the list)
+    if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:Hide() end
     Refresh()
   end))
   panel:SetScript("OnHide", pfScript("OnHide", function()
     ExtendWindow(CharacterFrame, "outfits", panel, false)
-    if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(1) end
+    -- (back when the list is closed by hand; with the whole window closing, both keep their state)
+    if pfUI.charpanel and pfUI.charpanel.panel and PaperDollFrame:IsShown() then pfUI.charpanel.panel:Show() end
     editing = nil
     if menu then menu:Hide() end
     if dialog then dialog:Hide() end

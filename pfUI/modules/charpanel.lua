@@ -516,13 +516,7 @@ pfUI:RegisterModule("charpanel", function ()
   local rawborder, border = GetBorderSize()
   local panel = CreateFrame("Frame", "pfCharacterStatsPanel", PaperDollFrame)
   panel:SetWidth(tonumber(C.charpanel.stats_width) or 180)
-  -- (no border of its own: it is part of the character window, inside the window's border; a line
-  -- in the border colour parts it from the character)
-  panel.line = panel:CreateTexture(nil, "ARTWORK")
-  panel.line:SetWidth(1)
-  panel.line:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -4)
-  panel.line:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 4)
-  panel.line:SetColorTexture(GetStringColor(C.appearance.border.color))
+  -- (no border of its own and no line: it is part of the character window, inside the window's border)
   charpanel.panel = panel
 
 

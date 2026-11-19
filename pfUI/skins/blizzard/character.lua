@@ -72,7 +72,7 @@ pfUI:RegisterSkin("Character", function ()
   if CharacterFramePortrait then CharacterFramePortrait:SetAlpha(0) end
 
   CharacterNameText:ClearAllPoints()
-  CharacterNameText:SetPoint("TOP", CharacterFrame.backdrop, "TOP", 0, -10)
+  CharacterNameText:SetPoint("TOP", CharacterFrame, "TOP", -10, -20) -- (over the character: the border grows right round a side panel)
 
   CharacterFrameTab1:ClearAllPoints()
   CharacterFrameTab1:SetPoint("TOPLEFT", CharacterFrame.backdrop, "BOTTOMLEFT", bpad, -(border + (border == 1 and 1 or 2)))
@@ -240,7 +240,7 @@ pfUI:RegisterSkin("Character", function ()
     StripTextures(PetPaperDollFrame)
 
     PetNameText:ClearAllPoints()
-    PetNameText:SetPoint("TOP", CharacterFrame.backdrop, "TOP", 0, -10)
+    PetNameText:SetPoint("TOP", CharacterFrame, "TOP", -10, -20) -- (over the character: the border grows right round a side panel)
 
     EnableModelControls(PetModelFrame)
     PetModelFrameRotateLeftButton:Hide()
