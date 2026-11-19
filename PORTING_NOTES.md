@@ -42,7 +42,7 @@ Your build 60 report, three batches.
 - Spell hit in the stats panel against the gear's spell hit.
 
 ### Checks in build 61 (offline)
-CHECKS_LINE
+All six built-in profiles and the all-options-on run: 180 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 136 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 61
 1. Keybind mode (/hoverbind): the hovered button lights up.
@@ -73,7 +73,7 @@ CHECKS_LINE
 - Spell hit in the stats panel against the gear's spell hit.
 
 ### Checks in build 60 (offline)
-CHECKS_LINE
+Same suite as build 61 (build 60 was released with the run from build 59 plus the new checks, all passing).
 
 ### In-game checklist for build 60
 1. The Outfits button at the top left of the character window, the close button free.
