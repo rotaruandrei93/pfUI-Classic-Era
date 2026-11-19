@@ -43,17 +43,6 @@ end
 for _, id in ipairs({ "combat.automarker", "combat.procdoc", "character.outfitter", "character.charpanel" }) do
   check(pages[id], "config: the page " .. id .. " is in the settings")
 end
--- a click on a checkbox setting's text ticks it (not only one on the box)
-do
-  local ok, row = pcall(G.CreateFrame, "Frame", nil, G.UIParent, "pfUIConfigCheckboxRowTemplate")
-  if ok and row and row.Init then
-    local t = { k = "0" }
-    step("config: a checkbox row", function() row:Init({ type = "checkbox", table = t, key = "k", label = "Test" }) end)
-    step("config: click the setting's text", function() row:OnMouseUp("LeftButton") end)
-    check(t.k == "1", "config: a click on a setting's text ticks it")
-    row:Hide()
-  end
-end
 step("close /pfui", function() G.pfUI.gui:Hide() end)
 
 -- ---------------------------------------------------------------- Blizzard windows
@@ -1368,10 +1357,12 @@ do
     for _, r in ipairs(of.rows or {}) do if r.outfit == made and r:IsShown() then rowFound = r end end
     check(rowFound and rowFound.lit:IsShown(), "outfitter: the outfit has a row in Mix-n-match, lit while selected")
     if rowFound then
-      step("outfitter: click the selected row", function() rowFound:Click() end)
-      check(not of.ticks[10]:IsShown() and not rowFound.lit:IsShown(), "outfitter: clicking it again unselects (ticks hidden)")
-      step("outfitter: click the row", function() rowFound:Click() end)
-      check(of.ticks[10]:IsShown() and not G.pfUI_outfitter.worn["Dialog Set"], "outfitter: a click selects the outfit, it does not wear it")
+      -- a click on the outfit's name: as its tick, worn and selected; again: taken off, unselected
+      step("outfitter: click the outfit's name", function() rowFound:Click(); settle() end)
+      check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"] and of.ticks[10]:IsShown() and rowFound.lit:IsShown(),
+        "outfitter: a click on the outfit's name wears it and selects it (slot ticks shown)")
+      step("outfitter: click the name again", function() rowFound:Click(); settle() end)
+      check(not G.pfUI_outfitter.worn["Dialog Set"] and not of.ticks[10]:IsShown(), "outfitter: a second click takes it off and unselects it")
       step("outfitter: wear by its tick", function() rowFound.check:Click(); settle() end)
       check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the row's tick wears the outfit")
       step("outfitter: the row's menu", function() rowFound.arrow:Click() end)

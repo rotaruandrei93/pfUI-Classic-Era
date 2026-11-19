@@ -894,10 +894,12 @@ pfUI:RegisterModule("outfitter", function ()
       of.Wear(o.name)
     end
   end
-  -- a click on the outfit: selected, its slots ticked on the character (again: unselected)
+  -- a click on the outfit's name: as its tick (worn / taken off), and selected, its slots ticked
+  -- on the character (taken off: unselected)
   local function Select(o)
-    menu:Hide()
-    selected = selected ~= o and o or nil
+    Toggle(o)
+    local on = o.kind == "special" and not db.specialOff[o.special] or db.worn[o.name]
+    selected = on and o or (selected ~= o and selected or nil)
     Refresh()
   end
   of.Select = Select

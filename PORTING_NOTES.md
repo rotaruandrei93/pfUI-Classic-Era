@@ -3,7 +3,21 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 63 (this build)
+## Build 64 (this build)
+
+- Outfitter: a click on an outfit's name does what its tick does (puts the outfit on, or takes it off) and selects it,
+  so its slot ticks show on the character; taken off, it is unselected. (Your "clicking on an option text also
+  selects it" was meant for Outfitter.)
+- pfUI's settings: build 63's "a click on a setting's text ticks it" is taken back; the settings window is as before.
+
+### Checks in build 64 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 64
+1. Outfitter: click an outfit's name: it goes on and its slots are ticked on the character; click again: it comes off.
+2. Build 63's checklist below.
+
+## Build 63
 
 Your build 62 reports.
 
@@ -18,7 +32,7 @@ Your build 62 reports.
   under it; the menu's lines start at one left edge.
 
 ### Settings window
-- A click on a checkbox setting's text ticks it, not only a click on the box.
+- (A click on a checkbox setting's text ticked it: taken back in build 64, it was meant for Outfitter.)
 - Its scroll bars are pfUI's cyan; the other windows keep theirs.
 - Share window: the N/A button raised an error when clicked; it does nothing (and starts disabled) until there is
   something to decode or encode.
