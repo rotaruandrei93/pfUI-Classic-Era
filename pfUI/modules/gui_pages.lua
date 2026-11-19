@@ -2569,7 +2569,15 @@ p:Header(T["Button Background"])
 
   -- Nampower is a DLL for the 1.12 client (a spell queue): the page shows only where it is loaded
   if GetNampowerVersion then
-    -- (from ProcDoc: its settings, and a switch for each of the class's procs)
+    -- (from AutoMarker; its packs are made with /am)
+  gui:AddPage("combat.automarker", T["Combat"], T["Auto Marker"], function(p)
+    p:Checkbox(T["Mark A Pack With Shift+Ctrl Or Shift+Alt Over One Of Its Mobs"], C.automarker, "mouseover", nop)
+    p:Checkbox(T["Mark Encounters By Themselves (Core Hounds, Boss Adds, ...)"], C.automarker, "encounters", nop)
+    p:Buttons({ T["Clear All Marks"], function() if pfUI.automarker then pfUI.automarker.ClearMarks() end end },
+      { T["List The Commands"], function() if pfUI.automarker then pfUI.automarker.Command("") end end })
+  end, { module = "automarker" })
+
+  -- (from ProcDoc: its settings, and a switch for each of the class's procs)
   gui:AddPage("combat.procdoc", T["Combat"], T["Proc Alerts"], function(p)
     p:Checkbox(T["Play A Sound"], C.procdoc, "sound", nop)
     p:Checkbox(T["Show The Seconds Left"], C.procdoc, "timers", nop)

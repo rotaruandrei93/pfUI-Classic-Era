@@ -29,6 +29,7 @@
   <Include file="..\modules\procdoc_data.lua"/>
   <Include file="..\modules\procdoc.lua"/>
   <Include file="..\modules\trinketmenu.lua"/>
+  <Include file="..\modules\automarker.lua"/>
   <Include file="..\modules\combopoints.lua"/>
   <Include file="..\modules\swingtimer.lua"/>
   <Include file="..\modules\marktracking.lua"/>
