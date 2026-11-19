@@ -98,7 +98,7 @@ check errors, taint and layout, but cannot see the game. For a Lua error, add th
 of `/pfcompat log`, and say which profile you use (Nostalgia, Modern, ...).
 
 ## Build history
-- **66**: map outline error fixed; Outfitter keeps hand changes; auction page line; stats panel icons and scroll bar; keybind highlight; clock; help window, friend tooltip, unlock arrows.
+- **66**: map outline error fixed; Outfitter keeps hand changes and has its on-screen button; auction page line; stats panel icons and scroll bar; keybind highlight; clock; help window, friend tooltip, unlock arrows; unlock mode by Ctrl+Shift+U with undo / redo.
 - **65**: Kalimdor's outline on the world map placed onto Kalimdor (the game draws it beside it).
 - **64**: Outfitter: a click on an outfit's name wears it and selects it, its border level with the character window; colour settings no longer turn black by themselves; auction house page arrows; stats panel scroll bar; lighter keybind highlight; smaller map, world outline hidden; radio copy window.
 - **63**: Outfitter switches items one at a time (items stayed greyed), its window level and simpler; lists scroll to their ends, cyan settings bars, Share error; keybind highlight; trinket spacing; clock, shop, help windows; map size limits and outline setting.

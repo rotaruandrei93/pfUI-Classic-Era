@@ -1744,6 +1744,31 @@ do
   if G.FriendsTooltip then check(rawget(G.FriendsTooltip, "backdrop"), "friends: the friend tooltip has pfUI's box") end
 end
 
+-- unlock mode: opened by its key binding / /unlock; a move undone and redone
+do
+  local u = G.pfUI.unlock
+  local f = G.pfOutfitterDisplay or (G.pfUI.movables and next(G.pfUI.movables) and G[next(G.pfUI.movables)])
+  if u and u.Toggle and u.Undo and f and f:GetName() then
+    local name = f:GetName()
+    step("unlock: /unlock", function() G.SlashCmdList.PFUNLOCK("") end)
+    check(u:IsShown(), "unlock: /unlock (and its key binding) opens unlock mode")
+    local before = G.pfUI_config.position[name] and G.pfUI_config.position[name].xpos
+    step("unlock: move a frame", function()
+      f:ClearAllPoints(); f:SetPoint("TOPLEFT", G.UIParent, "TOPLEFT", 321, -123)
+      G.pfUI.api.SaveMovable(f); mock.Tick(3, .3)
+    end)
+    local moved = G.pfUI_config.position[name].xpos
+    step("unlock: Ctrl+Z", function() u:Undo() end)
+    local undone = G.pfUI_config.position[name] and G.pfUI_config.position[name].xpos
+    step("unlock: Ctrl+Y", function() u:Redo() end)
+    local redone = G.pfUI_config.position[name] and G.pfUI_config.position[name].xpos
+    check(moved == 321 and undone == before and redone == 321,
+      ("unlock: a move is undone and redone (%s, %s, %s, %s)"):format(tostring(before), tostring(moved), tostring(undone), tostring(redone)))
+    step("unlock: undo back, close", function() u:Undo(); u:Toggle() end)
+    check(not u:IsShown(), "unlock: the key binding closes it again")
+  end
+end
+
 -- the gold / bag space fields of the panel: a click opens the bags, another closes them
 do
   local toggle = G.pfUI.panel and G.pfUI.panel.ToggleBags

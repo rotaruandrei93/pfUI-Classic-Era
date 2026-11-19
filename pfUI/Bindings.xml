@@ -88,6 +88,9 @@
   <Binding name="PFOUTFIT10">if pfUI.outfitter then pfUI.outfitter.WearIndex(10) end</Binding>
 
   <!-- Auto marker -->
+  <Binding name="PFUNLOCKTOGGLE" header="PFUNLOCK">if pfUI.unlock and pfUI.unlock.Toggle then pfUI.unlock:Toggle() end</Binding>
+  <Binding name="PFUNLOCKUNDO">if pfUI.unlock and pfUI.unlock:IsShown() then pfUI.unlock:Undo() end</Binding>
+  <Binding name="PFUNLOCKREDO">if pfUI.unlock and pfUI.unlock:IsShown() then pfUI.unlock:Redo() end</Binding>
   <Binding name="PFAUTOMARK" header="PFAUTOMARKER">if pfUI.automarker then pfUI.automarker.MarkGroup() end</Binding>
   <Binding name="PFAUTOMARKNEXT">if pfUI.automarker then pfUI.automarker.MarkNext() end</Binding>
   <Binding name="PFAUTOMARKCLEAR">if pfUI.automarker then pfUI.automarker.ClearMarks() end</Binding>

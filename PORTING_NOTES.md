@@ -26,6 +26,11 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   the outfit worn ("No outfit" when none); a click lists your outfits, picking one wears it. It moves in unlock mode
   (Unlock, drag "pfOutfitterDisplay"); Character > Outfits > "Outfit Button On Screen" hides it. Tested.
 
+- Unlock mode without the settings window: Ctrl+Shift+U opens and closes it (set once when that key is free; Key
+  Bindings > "pfUI: Unlock Mode" changes it), also /unlock. Not in combat (it moves locked frames): it says so.
+- Unlock mode undo / redo: Ctrl+Z puts back what the last change moved (a drag, a scale, a reset, the arrows), Ctrl+Y
+  (or Ctrl+Shift+Z) does it again; up to 50 steps while unlock mode is open; also as key bindings. Tested.
+
 ### Checks in build 66 (offline)
 CHECKS_LINE
 
@@ -34,6 +39,7 @@ CHECKS_LINE
 2. Outfitter: select a worn outfit, change an item by hand, switch away and back: the change is kept.
 3. Auction house page line; stats panel scroll bar and resistance icons; keybind highlight; clock; help window;
    friend tooltip; unlock mode arrows.
+4. Ctrl+Shift+U: unlock mode; drag a frame, Ctrl+Z puts it back, Ctrl+Y moves it again.
 
 ## Build 65
 

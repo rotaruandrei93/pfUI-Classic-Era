@@ -491,7 +491,7 @@ pfUI:RegisterModule("unlock", function ()
     -- lift the range and offline fade while unlocked
     pfUI.uf:UpdateAllVisibility()
 
-    local txt = T["Unlock Mode allows you to move, scale and reset frames:\n\n|cff33ffcc[Left Click]|r Drag Frame\n|cff33ffcc[Middle Click]|r Reset Frame\n|cff33ffcc[Right Click]|r Option Box\n\nHold |cff33ffcc[Shift]|r to select all frames of the same kind\nHold |cff33ffcc[Ctrl]|r to select all frames of the same group\n\n|cff33ffcc[Scroll]|r to change the scale of a frame\n\n|cff33ffcc[Click]|r on an empty area or press |cff33ffcc[Esc]|r to exit\n"]
+    local txt = T["Unlock Mode allows you to move, scale and reset frames:\n\n|cff33ffcc[Left Click]|r Drag Frame\n|cff33ffcc[Middle Click]|r Reset Frame\n|cff33ffcc[Right Click]|r Option Box\n\nHold |cff33ffcc[Shift]|r to select all frames of the same kind\nHold |cff33ffcc[Ctrl]|r to select all frames of the same group\n\n|cff33ffcc[Scroll]|r to change the scale of a frame\n\n|cff33ffcc[Ctrl+Z]|r undo, |cff33ffcc[Ctrl+Y]|r redo\n\n|cff33ffcc[Click]|r on an empty area or press |cff33ffcc[Esc]|r to exit\n"]
     CreateInfoBox(txt, 15, pfUI.unlock, 180)
     pfUI.gui:Hide()
   end))
@@ -766,4 +766,128 @@ pfUI:RegisterModule("unlock", function ()
     end
   end))
   SkinButton(pfUI.unlock.dock.config,.2,1,.8)
+
+  -- [ Undo / Redo ] (Ctrl+Z / Ctrl+Y while unlocked, or the key bindings below): every change of
+  -- a position, scale or reset in unlock mode is kept; undo puts the frames back as they were
+  -- before it, redo does it again. The positions are compared with the last kept ones a few times a
+  -- second (every way unlock mode moves a frame saves into C.position, not all through one place).
+  local history = { undo = {}, redo = {} }
+  pfUI.unlock.history = history
+  local function Snapshot()
+    local copy = {}
+    for name in pairs(pfUI.movables) do
+      local p = C.position[name]
+      if p then
+        local c = {}
+        for k, v in pairs(p) do c[k] = v end
+        copy[name] = c
+      end
+    end
+    return copy
+  end
+  local function Key(snap)
+    local names = {}
+    for name in pairs(snap) do table.insert(names, name) end
+    table.sort(names)
+    local parts = {}
+    for _, name in ipairs(names) do
+      local p = snap[name]
+      table.insert(parts, name .. "=" .. tostring(p.anchor) .. "," .. tostring(p.xpos) .. "," .. tostring(p.ypos) .. "," .. tostring(p.scale) .. "," .. tostring(p.parent))
+    end
+    return table.concat(parts, ";")
+  end
+  local function Apply(snap)
+    for name, frame in pairs(pfUI.movables) do
+      frame = frame or _G[name]
+      if snap[name] then
+        local c = {}
+        for k, v in pairs(snap[name]) do c[k] = v end
+        C.position[name] = c
+      else
+        C.position[name] = nil
+      end
+      if frame then
+        UpdateMovable(frame)
+        if frame.OnMove then frame:OnMove() end
+      end
+    end
+    history.last, history.lastKey = Snapshot(), nil
+    history.lastKey = Key(history.last)
+    if UpdateDockValues then pcall(UpdateDockValues) end
+  end
+  function pfUI.unlock:Watch()
+    local now = Snapshot()
+    local key = Key(now)
+    if history.lastKey and key ~= history.lastKey then
+      table.insert(history.undo, history.last)
+      if #history.undo > 50 then table.remove(history.undo, 1) end
+      wipe(history.redo)
+    end
+    history.last, history.lastKey = now, key
+  end
+  function pfUI.unlock:Undo()
+    self:Watch()
+    local snap = table.remove(history.undo)
+    if not snap then return end
+    table.insert(history.redo, history.last)
+    Apply(snap)
+  end
+  function pfUI.unlock:Redo()
+    self:Watch()
+    local snap = table.remove(history.redo)
+    if not snap then return end
+    table.insert(history.undo, history.last)
+    Apply(snap)
+  end
+
+  local watcher = CreateFrame("Frame", nil, pfUI.unlock)
+  local wait = 0
+  watcher:SetScript("OnUpdate", pfScript("OnUpdate", function(_, elapsed)
+    wait = wait - (elapsed or 0)
+    if wait > 0 or IsMouseButtonDown("LeftButton") then return end
+    wait = .2
+    pfUI.unlock:Watch()
+  end))
+  pfUI.unlock:HookScript("OnShow", pfScript("OnShow", function()
+    wipe(history.undo); wipe(history.redo)
+    history.last = Snapshot(); history.lastKey = Key(history.last)
+  end))
+
+  -- Ctrl+Z / Ctrl+Y (and Ctrl+Shift+Z) while unlocked; other keys go on to the game
+  local keys = CreateFrame("Frame", nil, pfUI.unlock)
+  keys:EnableKeyboard(true)
+  if keys.SetPropagateKeyboardInput then keys:SetPropagateKeyboardInput(true) end
+  keys:SetScript("OnKeyDown", pfScript("OnKeyDown", function(self, key)
+    local undo = IsControlKeyDown() and key == "Z" and not IsShiftKeyDown()
+    local redo = IsControlKeyDown() and (key == "Y" or (key == "Z" and IsShiftKeyDown()))
+    if self.SetPropagateKeyboardInput and not InCombatLockdown() then self:SetPropagateKeyboardInput(not (undo or redo)) end
+    if undo then pfUI.unlock:Undo() elseif redo then pfUI.unlock:Redo() end
+  end))
+
+  -- a key binding (Key Bindings > pfUI: Unlock Mode) and /unlock open and close unlock mode
+  function pfUI.unlock:Toggle()
+    if InCombatLockdown() then
+      DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|rUI: " .. T["Unlock mode opens after combat"])
+      return
+    end
+    self:SetShown(not self:IsShown())
+  end
+  _G.BINDING_HEADER_PFUNLOCK = T["pfUI: Unlock Mode"]
+  _G.BINDING_NAME_PFUNLOCKTOGGLE = T["Open / Close Unlock Mode"]
+  _G.BINDING_NAME_PFUNLOCKUNDO = T["Undo The Last Move"]
+  _G.BINDING_NAME_PFUNLOCKREDO = T["Redo The Move"]
+  _G.SLASH_PFUNLOCK1 = "/unlock"
+  _G.SlashCmdList.PFUNLOCK = function() pfUI.unlock:Toggle() end
+  -- the toggle on Ctrl+Shift+U, once, when that key is free (it can be changed in Key Bindings)
+  local bind = CreateFrame("Frame")
+  bind:RegisterEvent("PLAYER_ENTERING_WORLD")
+  bind:SetScript("OnEvent", pfScript("OnEvent", function(self)
+    self:UnregisterAllEvents()
+    pfUI_init = pfUI_init or {}
+    if pfUI_init.unlockkey or InCombatLockdown() then return end
+    pfUI_init.unlockkey = true
+    if not GetBindingKey("PFUNLOCKTOGGLE") and (GetBindingAction("CTRL-SHIFT-U") or "") == "" then
+      if SetBinding("CTRL-SHIFT-U", "PFUNLOCKTOGGLE") then SaveBindings(GetCurrentBindingSet()) end
+    end
+  end))
 end)
