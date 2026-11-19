@@ -60,7 +60,7 @@ Your build 62 reports.
 - The map outline on a continent's zones; the drop-down boxes of the map's top row (faint in your video).
 
 ### Checks in build 63 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 218 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 136 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 63
 1. Outfitter: switch between two outfits with different items; the items move, none stays grey.
