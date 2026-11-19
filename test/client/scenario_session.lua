@@ -1097,6 +1097,8 @@ do
 
     -- invites: friends yes, strangers no; the window closes once in the group
     local isFriend = lp.IsFriend
+    local sinv, finv, dinv = cfg.sinv, cfg.finv, cfg.dinv
+    cfg.sinv, cfg.finv, cfg.dinv = "0", "1", "0"
     lp.IsFriend = function(n) return n == "Buddy" end
     step("lazypig: invite from a stranger", function() lp.Invite("Nobody") end)
     check(not calls.AcceptGroup, "lazypig: a stranger's invite waits")
@@ -1106,6 +1108,7 @@ do
     step("lazypig: joined", function() lp:GetScript("OnEvent")(lp, "GROUP_ROSTER_UPDATE") end)
     check(calls.StaticPopup_Hide and calls.StaticPopup_Hide[1] == "PARTY_INVITE", "lazypig: the invite window closes after joining")
     lp.IsFriend = isFriend
+    cfg.sinv, cfg.finv, cfg.dinv = sinv, finv, dinv
 
     -- loot: a Zul'Gurub coin is needed, a green item is left alone (off by default)
     G.GetLootRollItemInfo = function() return nil, "x", 1, 2 end
@@ -1207,6 +1210,8 @@ do
     G.CursorHasItem = function() return false end
     G.InCombatLockdown = function() return false end
 
+    local skipempty = G.pfUI_config.actionsets.skipempty
+    G.pfUI_config.actionsets.skipempty = "0"
     step("actionsets: save", function() as.Save("pvp", { [1] = true }) end)
     check(as.DB().pvp and as.DB().pvp.slots[1].id == 133 and as.DB().pvp.slots[3] == false, "actionsets: the first bar is saved, empty buttons too")
     bars[1] = { "spell", 5 }; bars[3] = { "spell", 6 }; bars[13] = { "spell", 7 }
@@ -1228,6 +1233,7 @@ do
     step("actionsets: close", function() as.Toggle() end)
     step("actionsets: delete", function() as.Delete("pvp") end)
     check(not as.DB().pvp, "actionsets: a set can be deleted")
+    G.pfUI_config.actionsets.skipempty = skipempty
     for _, n in ipairs(names) do G[n] = saved[n] end
   end
 end

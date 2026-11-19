@@ -80,6 +80,7 @@ echo "== mock session with every option on"
 grep "^== pfUI errors\|^== scenario checks\|^== pfUI modules\|^== layout findings" "$CACHE/allon.txt" | sed 's/^/   /'
 grep -q "^== pfUI errors: 0 distinct" "$CACHE/allon.txt" || fail=1
 grep -q "^== layout findings in skinned windows: 0 " "$CACHE/allon.txt" || fail=1
+grep -q "^== scenario checks: [0-9]* passed, 0 failed" "$CACHE/allon.txt" || fail=1
 
 echo "== API check against 1.14.2"
 NAMES="$CACHE/names.txt" python3 tools/apicheck.py pfUI "$CACHE/ui" "$CACHE/res/Resources" > "$CACHE/apicheck.txt" 2>&1
