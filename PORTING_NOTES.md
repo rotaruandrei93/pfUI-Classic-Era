@@ -22,8 +22,9 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 - Help window: pfUI's skin for it was never loaded on 1.14 (left out of the skin list): it is loaded now.
 - Friends: the friend tooltip (name, level, zone) has pfUI's box.
 - Unlock mode: the four nudge arrows show again (pfUI's button skin hid their arrow pictures).
-- The outfit name shown at the top middle of the screen ("test2") is Outfitter's "Display current outfit in small
-  window": Character > Outfits > "Show The Outfits Worn On Screen" turns it off; it can be moved in unlock mode.
+- The outfit name at the top middle of the screen ("test2") is now Outfitter's button, as on 1.12: a small box with
+  the outfit worn ("No outfit" when none); a click lists your outfits, picking one wears it. It moves in unlock mode
+  (Unlock, drag "pfOutfitterDisplay"); Character > Outfits > "Outfit Button On Screen" hides it. Tested.
 
 ### Checks in build 66 (offline)
 CHECKS_LINE

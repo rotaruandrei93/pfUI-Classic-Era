@@ -1433,6 +1433,20 @@ do
       check(not shown, "outfitter: a group's header folds it away")
       step("outfitter: unfold", function() of.headers[3]:Click() end)
     end
+    -- the outfit button on screen: a click lists the outfits, picking one wears it
+    if of.display and of.display.Click then
+      G.pfUI_outfitter.worn["Dialog Set"] = nil
+      step("outfitter: the button on screen", function() of.display:Update(); of.display:Click() end)
+      local entry
+      for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Dialog Set" then entry = b end end
+      check(of.display:IsShown() and of.menu:IsShown() and entry, "outfitter: the button on screen lists the outfits")
+      check(G.pfUI.movables and G.pfUI.movables["pfOutfitterDisplay"] == of.display, "outfitter: the button on screen moves in unlock mode")
+      if entry then
+        step("outfitter: wear from the button", function() entry:Click(); settle() end)
+        check(G.pfUI_outfitter.worn["Dialog Set"] and of.display.text:GetText():find("Dialog Set", 1, true),
+          "outfitter: an outfit picked from the button is worn and shown on it")
+      end
+    end
     of.Delete(made)
     -- Optimize for: the stats read from tooltip lines
     local agi = of.STATS[1][2][1]

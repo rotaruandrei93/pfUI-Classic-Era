@@ -1218,13 +1218,41 @@ pfUI:RegisterModule("outfitter", function ()
   end
   of.Refresh = Refresh
 
-  -- [[ the outfits worn, on screen ]] (Pepo's display; moved in pfUI's unlock mode) --------
-  local display = CreateFrame("Frame", "pfOutfitterDisplay", UIParent)
-  display:SetSize(160, 14)
+  -- [[ the outfit on screen ]] (Outfitter's "current outfit" window on 1.12: a small button with the
+  -- outfit worn; a click lists the outfits to switch to; moved in pfUI's unlock mode)
+  local display = CreateFrame("Button", "pfOutfitterDisplay", UIParent)
+  display:SetSize(150, 20)
   display:SetPoint("TOP", UIParent, "TOP", 0, -120)
+  display:SetFrameStrata("MEDIUM")
+  CreateBackdrop(display, nil, nil, .8)
+  display:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   display.text = display:CreateFontString(nil, "OVERLAY")
   display.text:SetFont(pfUI.font_default, 11, "OUTLINE")
-  display.text:SetPoint("TOP", display, "TOP", 0, 0)
+  display.text:SetPoint("LEFT", display, "LEFT", 6, 0)
+  display.text:SetPoint("RIGHT", display, "RIGHT", -16, 0)
+  display.text:SetJustifyH("CENTER")
+  display.text:SetWordWrap(false)
+  display.arrow = display:CreateTexture(nil, "OVERLAY")
+  display.arrow:SetSize(10, 10)
+  display.arrow:SetPoint("RIGHT", display, "RIGHT", -4, 0)
+  display.arrow:SetTexture(pfUI.media["img:down"])
+  display:SetScript("OnClick", pfScript("OnClick", function(self)
+    local entries = { { T["Outfitter"], header = true } }
+    for _, kind in ipairs({ "complete", "partial" }) do
+      for _, o in ipairs(db.outfits) do
+        if o.kind == kind then table.insert(entries, { o.name, function() Toggle(o) end, db.worn[o.name] and true or false }) end
+      end
+    end
+    if #entries == 1 then table.insert(entries, { T["no outfits yet"], nil, nil, disabled = true }) end
+    ShowMenu(self, "display", entries, "TOP", "BOTTOM")
+  end))
+  display:SetScript("OnEnter", pfScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText(T["Outfitter"], 1, 1, 1)
+    GameTooltip:AddLine(T["Click to wear a different outfit."], .8, .8, .8, true)
+    GameTooltip:Show()
+  end))
+  display:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
   function display:Update()
     if C.outfitter.display ~= "1" then self:Hide() return end
     local names = {}
@@ -1236,8 +1264,9 @@ pfUI:RegisterModule("outfitter", function ()
       local o = Special(s.id)
       if o and active[s.id] and not db.specialOff[s.id] and next(o.items) then table.insert(names, "|cff33ff33" .. o.name .. "|r") end
     end
-    self.text:SetText(table.concat(names, ", "))
-    self:SetShown(#names > 0)
+    -- (shown with no outfit worn too: the button is the way to put one on)
+    self.text:SetText(#names > 0 and table.concat(names, ", ") or ("|cff999999" .. T["No outfit"] .. "|r"))
+    self:Show()
   end
   of.display = display
   UpdateMovable(display)
