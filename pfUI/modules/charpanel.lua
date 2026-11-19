@@ -540,8 +540,10 @@ pfUI:RegisterModule("charpanel", function ()
   local resIndex = { 6, 2, 3, 4, 5 }
   local resRow = CreateFrame("Frame", nil, panel)
   resRow:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6)
-  resRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -6, -6)
+  -- (clear of the window's close button, at the border's top right corner beside it)
+  resRow:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -26, -6)
   resRow:SetHeight(24)
+  charpanel.resRow = resRow
   resRow.icons = {}
   for i = 1, 5 do
     local f = CreateFrame("Frame", nil, resRow)

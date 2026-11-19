@@ -186,8 +186,8 @@ pfUI:RegisterModule("hoverbind", function ()
     -- the button the cursor is on: a fill and border in the highlight colour (the button's own
     -- highlight does not show under the cover)
     local r, g, b = GetHighlightColor()
-    -- (the whole button: a light fill over it, a 1 px border on its edge and a soft glow round it;
-    -- build 62's was too faint, build 63's too strong)
+    -- (exactly the button: a light fill over it and a 1 px border on its edge, nothing outside it;
+    -- build 62's was too faint, 63's too strong, 64's glow reached past the button)
     frame.hl = CreateFrame("Frame", nil, frame, BackdropTemplateMixin and "BackdropTemplate" or nil)
     frame.hl:SetAllPoints(frame)
     frame.hl:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
@@ -195,11 +195,6 @@ pfUI:RegisterModule("hoverbind", function ()
     frame.hl.fill = frame.hl:CreateTexture(nil, "ARTWORK")
     frame.hl.fill:SetAllPoints(frame)
     frame.hl.fill:SetColorTexture(r, g, b, .2)
-    frame.hl.glow = CreateFrame("Frame", nil, frame.hl, BackdropTemplateMixin and "BackdropTemplate" or nil)
-    frame.hl.glow:SetPoint("TOPLEFT", frame, "TOPLEFT", -4, 4)
-    frame.hl.glow:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 4, -4)
-    frame.hl.glow:SetBackdrop({ edgeFile = pfUI.media["img:glow"], edgeSize = 6 })
-    frame.hl.glow:SetBackdropBorderColor(r, g, b, .6)
     frame.hl:Hide()
     frame.hl:SetFrameLevel(frame:GetFrameLevel() + 2)
 

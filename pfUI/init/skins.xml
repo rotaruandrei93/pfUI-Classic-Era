@@ -37,6 +37,7 @@
   <!-- windows some servers add to the client (Turtle WoW, Ravencraft): each waits for its frame -->
   <Include file="..\skins\blizzard\barbershop.lua"/>
   <Include file="..\skins\blizzard\turtle_shop.lua"/>
+  <Include file="..\skins\blizzard\help.lua"/>
   <Include file="..\skins\blizzard\ebc.lua"/>
   <Include file="..\skins\blizzard\transmog.lua"/>
 

@@ -527,7 +527,11 @@ if not (_G.ScrollUtil and ScrollUtil.InitScrollFrameWithScrollBar) then
       end
       scan(content:GetChildren())
       scan(content:GetRegions())
-      ownRange = math.max(0, (top - lowest + 8) - (sf:GetHeight() or 0))
+      -- (a height the panel gave its content counts too: children placed this very frame have no
+      -- edges yet, and the range came out 0 -- the stats panel's bar stayed hidden)
+      local given = content:GetHeight() or 0
+      local view = sf:GetHeight() or 0
+      ownRange = math.max(0, (top - lowest + 8) - view, given > 1 and (given - view) or 0)
     end
     local function getRange()
       if content then return ownRange or 0 end

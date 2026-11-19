@@ -670,6 +670,14 @@ pfUI:RegisterModule("outfitter", function ()
   panel:Hide()
   of.panel = panel
   local selected, menu, dialog
+  function of.TakeWorn()
+    local o = selected
+    if not o or o.kind == "special" or not db.worn[o.name] or not panel:IsShown() then return end
+    for _, slot in ipairs(SLOTS) do
+      if o.items[slot] ~= nil then o.items[slot] = GetInventoryItemLink("player", slot) or false end
+    end
+    KeepVisibility(o)
+  end
 
   local function Place()
     panel:ClearAllPoints()
@@ -1261,7 +1269,11 @@ pfUI:RegisterModule("outfitter", function ()
       return
     end
     if event == "UNIT_INVENTORY_CHANGED" then
-      if pending then Apply() else Refresh() end
+      if pending then Apply() return end
+      -- as Outfitter: gear changed by hand while an outfit is selected and worn goes into that
+      -- outfit (its ticked slots: what is worn there now, or "empty")
+      if of.TakeWorn then of.TakeWorn() end
+      Refresh()
       return
     end
     if C.outfitter.auto ~= "1" and not pending then Refresh() return end

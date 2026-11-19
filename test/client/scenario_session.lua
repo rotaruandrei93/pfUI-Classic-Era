@@ -1397,6 +1397,12 @@ do
       check(not G.pfUI_outfitter.worn["Dialog Set"] and not of.ticks[10]:IsShown(), "outfitter: a second click takes it off and unselects it")
       step("outfitter: wear by its tick", function() rowFound.check:Click(); settle() end)
       check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the row's tick wears the outfit")
+      -- gear changed by hand while the outfit is selected and worn goes into it (as Outfitter)
+      step("outfitter: select the worn outfit", function() rowFound:GetScript("OnClick")(rowFound) ; settle() end)
+      if not of.ticks[10]:IsShown() then step("outfitter: select again", function() rowFound:Click(); settle() end) end
+      step("outfitter: change the gloves by hand", function() worn[10] = link(10); mock.FireEvent("UNIT_INVENTORY_CHANGED", "player") end)
+      check(made.items[10] == link(10), "outfitter: a hand change goes into the selected worn outfit")
+      made.items[10] = link(110)
       step("outfitter: the row's menu", function() rowFound.arrow:Click() end)
       check(of.menu:IsShown() and of.menu.items[1]:IsShown(), "outfitter: the arrow opens the outfit's menu")
       -- Key Binding > Outfit 3, then the binding wears it
@@ -1593,11 +1599,11 @@ do
   if tm and G.pfPanelRight and G.TimeManagerStopwatchCheck and G.TimeManagerAlarmEnabledButton then
     step("clock: open", function() tm:Hide(); tm:Show() end)
     local p, rel = tm:GetPoint(1)
-    check(p == "BOTTOMRIGHT" and rel == G.pfPanelRight, "clock: the window first opens above the bottom right panel")
+    check(p == "BOTTOM" and rel == G.pfPanelRight, "clock: the window first opens centred above the bottom right panel")
     local sw, al = G.TimeManagerStopwatchCheck, G.TimeManagerAlarmEnabledButton
-    local a1, a2 = sw:GetTop(), al:GetTop()
-    check(a1 and a2 and math.abs((a1 - sw:GetHeight() / 2) - (a2 - al:GetHeight() / 2)) < 1,
-      "clock: Show Stopwatch sits on the Alarm Enabled line")
+    local _, rel2 = sw:GetPoint(1)
+    check(rel2 == al and sw:GetTop() and al:GetBottom() and sw:GetTop() <= al:GetBottom(),
+      "clock: Show Stopwatch sits under Alarm Enabled")
     step("clock: close", function() tm:Hide() end)
   end
   -- keybind mode: the hovered button lights up
@@ -1630,6 +1636,11 @@ do
   if sc and sc.ScrollBar then
     check(sc.ScrollBar:GetFrameLevel() > sc.Content:GetFrameLevel(), "stats panel: the scroll bar is drawn over the cards")
     check(sc.ScrollBar:IsShown(), "stats panel: the scroll bar is always shown")
+    local row, close = cp.resRow, G.CharacterFrameCloseButton
+    local last = row and row.icons and row.icons[#row.icons]
+    if last and close and close:IsVisible() and last:GetRight() and close:GetLeft() then
+      check(last:GetRight() <= close:GetLeft() + .5, ("stats panel: the resistance icons stay left of the close button (%s, %s)"):format(last:GetRight(), close:GetLeft()))
+    end
   end
 end
 
@@ -1661,6 +1672,62 @@ do
     check(l2 and l2 > 0, "shop: the crop holds when the shop sets a new picture")
     shop:Hide()
   end
+end
+
+-- the world map's Kalimdor outline: moved onto Kalimdor's area (stand-in map data); nothing asked of
+-- the game that it refuses (build 65: C_Map.GetMapInfoAtPosition raised a usage error)
+do
+  local fix = G.pfUI.map and G.pfUI.map.FixOutline
+  if fix and G.C_Map then
+    local CM, saved = G.C_Map, {}
+    for _, k in ipairs({ "GetMapInfo", "GetMapRectOnMap", "GetMapInfoAtPosition" }) do saved[k] = CM[k] end
+    -- (the game's map types, as 1.14 has them)
+    G.Enum = G.Enum or {}
+    G.Enum.UIMapType = G.Enum.UIMapType or { Cosmic = 0, World = 1, Continent = 2, Zone = 3, Dungeon = 4, Micro = 5, Orphan = 6 }
+    local world = G.Enum.UIMapType.World
+    CM.GetMapInfo = function(id)
+      if id == 947 then return { mapID = 947, mapType = world } end
+      if id == 1414 then return { mapID = 1414, parentMapID = 947, mapType = 2 } end
+    end
+    CM.GetMapRectOnMap = function(id, top) if id == 1414 and top == 947 then return .1, .4, .1, .9 end end
+    CM.GetMapInfoAtPosition = function() error("Usage: local info = C_Map.GetMapInfoAtPosition(uiMapID, x, y)") end
+    local pin = G.CreateFrame("Frame", nil, G.UIParent)
+    pin:SetSize(1000, 500); pin:SetPoint("CENTER")
+    rawset(pin, "HighlightTexture", pin:CreateTexture())
+    pin.HighlightTexture:SetPoint("TOPLEFT", pin, "TOPLEFT", 0, 0); pin.HighlightTexture:SetSize(300, 400)
+    local cursor = { .2, .5 }
+    rawset(pin, "GetMap", function() return { GetMapID = function() return 947 end, GetNormalizedCursorPosition = function() return cursor[1], cursor[2] end } end)
+    local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+    step("map outline: Kalimdor under the cursor", function() pin.HighlightTexture:Show(); fix(pin) end)
+    local _, _, _, x, y = pin.HighlightTexture:GetPoint(1)
+    local w = pin.HighlightTexture:GetWidth()
+    check(math.abs(x - 100) < .5 and math.abs(y + 50) < .5 and math.abs(w - 300) < .5,
+      ("map outline: Kalimdor's outline moved onto Kalimdor's area (%s, %s, %s)"):format(tostring(x), tostring(y), tostring(w)))
+    cursor = { .7, .5 }
+    pin.HighlightTexture:ClearAllPoints(); pin.HighlightTexture:SetPoint("TOPLEFT", pin, "TOPLEFT", 600, -20)
+    step("map outline: Eastern Kingdoms under the cursor", function() fix(pin) end)
+    local _, _, _, x2 = pin.HighlightTexture:GetPoint(1)
+    local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+    check(x2 == 600 and after == errs, "map outline: another continent's outline stays as the game drew it, and no error")
+    for k, v in pairs(saved) do CM[k] = v end
+    pin:Hide()
+  end
+end
+
+-- unlock mode: the four nudge buttons show their arrows; the help window is skinned (its skin
+-- file was never loaded on 1.14); the friend tooltip has pfUI's box
+do
+  local dock = G.pfUI.unlock and G.pfUI.unlock.dock
+  if dock and dock.left and dock.left.texture then
+    local ok = true
+    for _, d in ipairs({ "left", "right", "up", "down" }) do
+      local t = dock[d] and dock[d].texture
+      if not t or t:GetAlpha() < 1 then ok = false end
+    end
+    check(ok, "unlock: the nudge buttons show their arrows")
+  end
+  if G.HelpFrame then check(rawget(G.HelpFrame, "backdrop"), "help: the help window has pfUI's box") end
+  if G.FriendsTooltip then check(rawget(G.FriendsTooltip, "backdrop"), "friends: the friend tooltip has pfUI's box") end
 end
 
 -- the gold / bag space fields of the panel: a click opens the bags, another closes them
@@ -1811,9 +1878,9 @@ do
     check(f:GetAttribute("UIPanelLayout-xoffset") == 8, "auction: the window manager leaves room from the screen's left edge")
     local _, rel = G.BrowseNextPageButton:GetPoint(1)
     local _, rel2 = G.BrowsePrevPageButton:GetPoint(1)
-    local money = G.AuctionFrameMoneyFrame
-    check(rel == G.BrowseSearchCountText and rel2 == (rawget(f, "backdrop") or f),
-      "auction: the page arrows and the result count on the title line's left end, clear of the money")
+    local _, rel3 = G.BrowseSearchCountText:GetPoint(1)
+    check(rel == G.BrowseButton8 and rel2 == G.BrowseButton8 and rel3 == G.BrowseButton8,
+      "auction: Prev, the count and Next on the page line under the list")
   end
 end
 

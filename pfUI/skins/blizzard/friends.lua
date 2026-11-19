@@ -219,6 +219,16 @@ pfUI:RegisterSkin("Friends", function ()
     WhoFrameEditBox:SetTextInsets(6, 6, 0, 0)
   end
 
+  -- the friend tooltip (1.14: a frame of its own, FriendsTooltip, with Blizzard's border)
+  if _G.FriendsTooltip then
+    local tip = FriendsTooltip
+    if type(rawget(tip, "NineSlice")) == "table" then tip.NineSlice:SetAlpha(0) end
+    if tip.SetBackdrop and tip.GetBackdrop and tip:GetBackdrop() then tip:SetBackdrop(nil) end
+    try(StripTextures, tip, nil, "BACKGROUND")
+    try(StripTextures, tip, nil, "BORDER")
+    try(CreateBackdrop, tip, nil, nil, .9)
+  end
+
   -- raid page: the "all assist" check box
   if _G.RaidFrameAllAssistCheckButton then try(SkinCheckbox, _G.RaidFrameAllAssistCheckButton) end
 

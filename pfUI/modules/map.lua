@@ -224,11 +224,8 @@ pfUI:RegisterModule("map", function ()
     -- refreshes. Map > "Outline The Area Under The Cursor" turns all outlines off. The pin itself is
     -- left alone: only its texture is placed or hidden.
     local KALIMDOR = 1414 -- (Kalimdor's map ID on the Classic Era client)
-    if pfUI_Compat114 and WorldMapFrame.EnumeratePinsByTemplate and not pfUI.map.outlineHooked then
-      for pin in WorldMapFrame:EnumeratePinsByTemplate("MapHighlightPinTemplate") do
-        if pin.Refresh and pin.HighlightTexture then
-          pfUI.map.outlineHooked = true
-          hooksecurefunc(pin, "Refresh", function(self)
+    -- (run after each of the game's refreshes of the outline pin; reachable for the offline test)
+    pfUI.map.FixOutline = pfUI.map.FixOutline or function(self)
             if C.appearance.worldmap.outline == "0" then self.HighlightTexture:Hide() return end
             -- the world map's own outline (a continent under the cursor) is drawn beside the
             -- continent by the game itself (seen without pfUI too); there it is hidden, the zone
@@ -241,22 +238,34 @@ pfUI:RegisterModule("map", function ()
             -- Kalimdor's outline is placed by the game beside Kalimdor: it goes onto the area the
             -- game gives for Kalimdor on this map (GetMapRectOnMap: the data its zones and the
             -- player arrow are placed by). Eastern Kingdoms' is right and stays as the game drew it.
+            -- (Kalimdor under the cursor: the cursor inside Kalimdor's area)
             local tex = self.HighlightTexture
-            if not tex:IsShown() then return end
-            local x, y = map.GetNormalizedCursorPosition and map:GetNormalizedCursorPosition()
-            local under = x and C_Map.GetMapInfoAtPosition and C_Map.GetMapInfoAtPosition(id, x, y)
-            if not under or under.mapID ~= KALIMDOR then return end
-            local minX, maxX, minY, maxY
-            if C_Map.GetMapRectOnMap then minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(under.mapID, id) end
+            if not tex:IsShown() or not C_Map.GetMapRectOnMap then return end
+            -- (both values: "a and f()" keeps only f's first, which left y nil -- the cause of
+            -- build 65's usage error too)
+            if not map.GetNormalizedCursorPosition then return end
+            local x, y = map:GetNormalizedCursorPosition()
+            if type(x) ~= "number" or type(y) ~= "number" then return end
+            -- (only on the map Kalimdor is part of: the game refuses the question for another)
+            local kalimdor = C_Map.GetMapInfo(KALIMDOR)
+            if not kalimdor or kalimdor.parentMapID ~= id then return end
+            local minX, maxX, minY, maxY = C_Map.GetMapRectOnMap(KALIMDOR, id)
+            if not (minX and maxX and minY and maxY) then tex:Hide() return end
+            if x < minX or x > maxX or y < minY or y > maxY then return end
             local w, h = self:GetWidth(), self:GetHeight()
-            if minX and maxX and minY and maxY and maxX > minX and maxY > minY and w > 0 and h > 0 then
+            if maxX > minX and maxY > minY and w > 0 and h > 0 then
               tex:ClearAllPoints()
               tex:SetPoint("TOPLEFT", self, "TOPLEFT", minX * w, -minY * h)
               tex:SetSize((maxX - minX) * w, (maxY - minY) * h)
             else
               tex:Hide()
             end
-          end)
+          end
+    if pfUI_Compat114 and WorldMapFrame.EnumeratePinsByTemplate and not pfUI.map.outlineHooked then
+      for pin in WorldMapFrame:EnumeratePinsByTemplate("MapHighlightPinTemplate") do
+        if pin.Refresh and pin.HighlightTexture then
+          pfUI.map.outlineHooked = true
+          hooksecurefunc(pin, "Refresh", pfUI.map.FixOutline)
         end
       end
     end

@@ -3,7 +3,38 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 65 (this build)
+## Build 66 (this build)
+
+- World map: build 65's Kalimdor fix raised an error on every mouse move ("Usage: C_Map.GetMapInfoAtPosition"): the
+  cursor's position was read as one value instead of two. Fixed, and the check no longer asks the game which map is
+  under the cursor: the outline moves onto Kalimdor when the cursor is inside Kalimdor's area. An offline test now
+  runs it with stand-in map data (Kalimdor moved onto its area, Eastern Kingdoms left alone, no error).
+- Outfitter: gear changed by hand while an outfit is selected and worn now goes into that outfit, as in Outfitter
+  (your video: the change was not kept). Tested.
+- Auction house: Prev, the result count and Next on the page line under the list, as in your picture (Blizzard's own
+  "Prev" / "Next" words back). The game lets a new page be asked for only every few seconds: the arrows are greyed
+  until then (the "blocking" after the first click is likely that wait).
+- Stats panel: the resistance icons stop left of the close button; the scroll bar shows (the measure of the list's
+  height came out 0 while the cards were being laid out).
+- Keybind mode: the highlight is exactly the button (no glow outside it).
+- Clock: first opens centred above the bottom right panel; "Show Stopwatch" under "Alarm Enabled"; the stopwatch
+  above the clock.
+- Help window: pfUI's skin for it was never loaded on 1.14 (left out of the skin list): it is loaded now.
+- Friends: the friend tooltip (name, level, zone) has pfUI's box.
+- Unlock mode: the four nudge arrows show again (pfUI's button skin hid their arrow pictures).
+- The outfit name shown at the top middle of the screen ("test2") is Outfitter's "Display current outfit in small
+  window": Character > Outfits > "Show The Outfits Worn On Screen" turns it off; it can be moved in unlock mode.
+
+### Checks in build 66 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 66
+1. World map: no error; Kalimdor's outline on Kalimdor.
+2. Outfitter: select a worn outfit, change an item by hand, switch away and back: the change is kept.
+3. Auction house page line; stats panel scroll bar and resistance icons; keybind highlight; clock; help window;
+   friend tooltip; unlock mode arrows.
+
+## Build 65
 
 - World map: Kalimdor's outline is placed onto Kalimdor instead of hidden. The game draws it beside Kalimdor (also
   without pfUI); after each time the game places it, pfUI moves it onto the area the game gives for Kalimdor on the

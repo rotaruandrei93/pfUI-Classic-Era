@@ -18,7 +18,8 @@ pfUI:RegisterSkin("Help", function ()
         for _, region in ipairs({ browser:GetRegions() }) do
           if region.GetObjectType and region:GetObjectType() == "Texture" then region:SetAlpha(0) end
         end
-        CreateBackdrop(browser, nil, true, .8)
+        -- (a box frame behind it: a browser has no backdrop of its own)
+        CreateBackdrop(browser, nil, nil, .8)
       end
       -- (again when it opens: the window art comes back with some of its pages)
       f:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(f) end))
