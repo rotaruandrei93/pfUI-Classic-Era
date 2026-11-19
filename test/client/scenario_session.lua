@@ -821,6 +821,9 @@ do
       step("keybind mode: leave the button", function() cover:GetScript("OnLeave")(cover) end)
       -- the cover never had the mouse (in the game something can keep OnEnter from it): the
       -- button under the cursor is found by position
+      -- (a visible one: with every option on, empty buttons can be hidden, and a hidden button
+      -- cannot be under the cursor)
+      for _, f in ipairs(hb.frames) do if f:IsVisible() then cover = f break end end
       local over = cover.IsMouseOver
       cover.IsMouseOver = function() return true end
       got = nil

@@ -44,7 +44,10 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   Needs a test in game with the Inspect skin switched off (Thirdparty/Skins).
 
 ### Checks in build 51 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237 (the menu test's stand-in widget no longer trips the measuring text); mock
+session 97/97 checks (new: smooth scrolling, macro grid, rarity box, spellbook overlay, slim thumb width, chat channel
+names, keybind mode by position); 0 pfUI errors, 14 documented exceptions and 0 not-allowed taint, 0 layout findings in
+the default session, all six profiles and with every option on.
 
 ### In-game checklist for build 51
 1. World map: opens without error; hover a zone: the outline sits on it.
