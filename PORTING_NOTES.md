@@ -23,7 +23,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   prints what the correction saw, to find out why it does not apply.
 
 ### Checks in build 67 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 234 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 137 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 67
 1. Outfitter: wear an outfit, close the window, take items off by hand, open: not ticked; one click wears it.
