@@ -178,11 +178,28 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     end
     return list
   end
+  -- A mark is remembered (by the mob's GUID, with its name and last health) after no unit shows it
+  -- any more, until the mob dies (combat log), is seen without that mark, the mark is seen on another
+  -- mob, or the zone changes: so it stays listed when it is not targeted.
+  local known = {} -- [mark] = { guid =, name =, pct = }
+  pfUI.marktracking.known = known
   local function ResolveMarks()
     for i = 1, 8 do markerTokens[i] = "none" end
     for _, unit in ipairs(Candidates()) do
-      local mark = UnitExists(unit) and GetRaidTargetIndex(unit)
-      if mark and markerTokens[mark] == "none" then markerTokens[mark] = unit end
+      if UnitExists(unit) then
+        local mark = GetRaidTargetIndex(unit)
+        local guid = UnitGUID(unit)
+        if mark and markerTokens[mark] == "none" then
+          markerTokens[mark] = unit
+          local hp, maxhp = UnitHealth(unit), UnitHealthMax(unit)
+          known[mark] = { guid = guid, name = UnitName(unit), pct = maxhp and maxhp > 0 and hp / maxhp or 1 }
+          if UnitIsDead(unit) then known[mark] = nil end
+        end
+        -- this mob is seen without the mark it was remembered with: unmarked (or marked anew)
+        for i = 1, 8 do
+          if known[i] and known[i].guid == guid and mark ~= i then known[i] = nil end
+        end
+      end
     end
   end
 
@@ -240,6 +257,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
               row:SetPoint("TOP", pfUI.marktracking, "TOP", 0, -border)
             end
           end
+          row:SetAlpha(1)
           row:Show()
           SetRaidTargetIconTexture(row.icon, i)
           prevRow = row
@@ -248,6 +266,32 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
         else
           row:Hide()
         end
+      elseif RESOLVE and known[i] then
+        -- not on any unit now: the remembered mob, its last health, dimmed
+        local k = known[i]
+        row:SetAttribute('unit', nil)
+        row.health:SetValue(k.pct or 1)
+        if rm_showname then
+          local cached = nameCache[i]
+          if not cached or cached.name ~= k.name then
+            local short = ShortenName(k.name, row)
+            if short then nameCache[i] = { name = k.name, short = short } end
+          end
+          row.nametext:SetText(nameCache[i] and nameCache[i].short or "")
+        end
+        if rm_showpct then row.hptext:SetText(math.ceil((k.pct or 1) * 100) .. "%") end
+        row:ClearAllPoints()
+        if GROW == "up" then
+          if prevRow then row:SetPoint("BOTTOM", prevRow, "TOP", 0, 1) else row:SetPoint("BOTTOM", pfUI.marktracking, "BOTTOM", 0, border) end
+        else
+          if prevRow then row:SetPoint("TOP", prevRow, "BOTTOM", 0, -1) else row:SetPoint("TOP", pfUI.marktracking, "TOP", 0, -border) end
+        end
+        row:SetAlpha(.6)
+        row:Show()
+        SetRaidTargetIconTexture(row.icon, i)
+        prevRow = row
+        anyActive = true
+        visibleCount = visibleCount + 1
       else
         nameCache[i] = nil
         row:Hide()
@@ -341,7 +385,23 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     scanner:RegisterUnitEvent("UNIT_MAXHEALTH", "mark1", "mark2", "mark3", "mark4", "mark5", "mark6", "mark7", "mark8")
   end
 
+  if RESOLVE then
+    scanner:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+  end
+
   scanner:SetScript("OnEvent", pfScript("OnEvent", function()
+    if event == "COMBAT_LOG_EVENT_UNFILTERED" then
+      local _, sub, _, _, _, _, _, destGUID = CombatLogGetCurrentEventInfo()
+      if sub == "UNIT_DIED" or sub == "UNIT_DESTROYED" then
+        for i = 1, 8 do
+          if known[i] and known[i].guid == destGUID then known[i] = nil; UpdateDisplay() end
+        end
+      end
+      return
+    end
+    if event == "PLAYER_ENTERING_WORLD" then
+      for i = 1, 8 do known[i] = nil end
+    end
     if event == "UNIT_HEALTH" or event == "UNIT_MAXHEALTH" then
       -- arg1 is one of the eight tokens we registered for, so this is a lookup
       -- rather than a parse -- string.match would allocate a capture and

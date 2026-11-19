@@ -31,11 +31,11 @@ function handle.INIT_UI()
         frame:SetMovable(false)
         frame:EnableMouse(true)
         frame:SetClampedToScreen(true)
-        frame:SetFrameStrata('HIGH')
+        frame:SetFrameStrata('DIALOG') -- above pfUI's unit frames
         -- pfUI: closing aux closes the auction house, switching to Blizzard's window does not
         frame:SetScript('OnHide', pfScript('OnHide', function()
             if switching() then return end
-            PlaySound(SOUNDKIT and SOUNDKIT.AUCTION_WINDOW_CLOSE or 'AuctionWindowClose')
+            PlaySound(SOUNDKIT.AUCTION_WINDOW_CLOSE)
             CloseAuctionHouse()
         end))
         frame.content = CreateFrame('Frame', nil, frame)

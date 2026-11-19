@@ -36,6 +36,7 @@
   <Include file="..\modules\actionsets.lua"/>
   <Include file="..\modules\threat.lua"/>
   <Include file="..\modules\auxah\auxah.xml"/>
+  <Include file="..\modules\pfquest\pfquest.xml"/>
   <Include file="..\modules\outfitter.lua"/>
   <Include file="..\modules\combopoints.lua"/>
   <Include file="..\modules\swingtimer.lua"/>

@@ -301,7 +301,7 @@ do
 		filter_display.measure:SetFont(font, font_size)
 		local lines = 0
 		local width = 0
-		for line in string.gfind(text, '<p>(.-)</p>') do
+		for line in string.gmatch(text, '<p>(.-)</p>') do
 			lines = lines + 1
 			filter_display.measure:SetText(line)
 			width = max(width, filter_display.measure:GetStringWidth())

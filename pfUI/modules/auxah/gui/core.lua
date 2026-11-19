@@ -540,7 +540,7 @@ do
 
 		tab:SetScript('OnClick', pfScript('OnClick', function()
 			if this.id ~= this.group.selected then
-				PlaySound('igCharacterInfoTab')
+				PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
 				this.group:select(this.id)
                 if blizzard_skin() then
                     PanelTemplates_SetTab(self._frame, this.id)

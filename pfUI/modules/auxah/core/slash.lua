@@ -23,6 +23,10 @@ function SlashCmdList.AUX(command)
     if arguments[1] == 'scale' and tonumber(arguments[2]) then
     	-- pfUI: aux sits over Blizzard's auction window and takes its size
     	aux.print('the window follows the auction house window (pfUI)')
+    elseif arguments[1] == 'debug' then
+        -- pfUI: prints each auction query and the server's answer
+        aux.account_data.debug = not aux.account_data.debug
+        aux.print('debug ' .. status(aux.account_data.debug))
     elseif arguments[1] == 'undercut' then
         aux.account_data.undercut = not aux.account_data.undercut
 	    aux.print('undercutting ' .. status(aux.account_data.undercut))

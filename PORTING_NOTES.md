@@ -3,7 +3,41 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 73 (this build)
+## Build 74 (this build)
+
+- pfQuest built in (with the Turtle WoW / Raven database, English): quest markers on the world map and minimap, the
+  tracker, the database browser (/db), routes and the arrow, the Turtle pack's extras. On 1.14 the 1.12 map functions
+  pfQuest calls are made from 1.14's maps (zones found by name, so the server's own zones work if the game knows
+  them); its windows open after pfUI's settings load; nothing of Blizzard's is replaced (the quest log, the world map
+  and quest links are hooked). Left out: pfQuest's own quest links from the quest log (the game inserts the name),
+  "hide unexplored areas" (counts every area as explored), the update notice. It switches off when the pfQuest addon
+  itself is enabled. First version: the map markers' size and place on the zoomable 1.14 map are to be seen in game.
+- aux: the errors on opening (string.gfind, sounds by name) are fixed, the row highlight uses the game's own picture
+  (it showed solid green), the window is above the unit frames; /aux debug prints every auction query and the
+  server's answer (the search stayed on "Scanning auctions..." for you: please send what it prints).
+- Threat meter: can be docked in the right chat panel (Combat -> Threat Meter; the panel's button switches chat and
+  meters, as for other meters); says what it waits for when empty; /pfthreat test shows made-up bars for 15 seconds;
+  /pfthreat info tells what the game and the server gave (please send it from a group fight: it shows whether your
+  server sends threat at all).
+- Mark tracking: a marked mob stays listed (dimmed, its last health) when no one targets it, until it dies, loses or
+  changes its mark, or you change zone.
+- TrinketMenu as on 1.12: Shift+click links a worn trinket, Alt+click switches its auto queue, a minimap button
+  (left-click: show / hide the trinkets, right-click: options, drag to move), /trinket too.
+- Shop: the pictures fill their cards again (the crop now stays inside the part of the picture the shop shows).
+- The glancing line of the stats panel at low level (-89.5% at weapon skill 8) is right: against a level 63 boss a
+  glancing blow loses that much damage at that skill; it shrinks as the skill rises.
+
+### Checks in build 74 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 74
+1. pfQuest: quest markers on the world map (and their size when zooming), the minimap, the tracker, /db.
+2. aux: open the auction house without errors; /aux debug, then a search: what does the chat say?
+3. /pfthreat test; /pfthreat info in a group fight.
+4. Mark a mob, target something else: the mark stays.
+5. TrinketMenu minimap button.
+
+## Build 73
 
 - aux did not load on Windows ("aux.xml: no element found"): Windows cannot open a file or folder named "aux" (an old
   device name, like con or nul), so the game read it as empty. Its folder is modules/auxah now, and the test suite

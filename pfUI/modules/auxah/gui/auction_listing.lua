@@ -705,7 +705,7 @@ local methods = {
         for _, cell in pairs(self.headCells) do
             local tex = cell:GetNormalTexture()
             if not gui.blizzard_skin() then
-                tex:SetTexture[[Interface\AddOns\pfUI\modules\auxah\textures\WorldStateFinalScore-Highlight]]
+                tex:SetTexture[[Interface\WorldStateFrame\WorldStateFinalScore-Highlight]]
                 tex:SetTexCoord(.017, 1, .083, .909)
                 tex:SetAlpha(.5)
             if gui.is_pfui() then
@@ -984,7 +984,7 @@ function M.new(parent, rows, columns)
         tex:SetAllPoints()
         highlight:SetAllPoints()
         if not gui.blizzard_skin() then
-            tex:SetTexture([[Interface\AddOns\pfUI\modules\auxah\textures\WorldStateFinalScore-Highlight]])
+            tex:SetTexture([[Interface\WorldStateFrame\WorldStateFinalScore-Highlight]])
             tex:SetTexCoord(.017, 1, .083, .909)
             tex:SetAlpha(.5)
             if gui.is_pfui() then

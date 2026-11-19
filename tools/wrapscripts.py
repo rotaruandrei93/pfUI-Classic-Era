@@ -11,43 +11,51 @@ import re, sys
 OPEN = {'function', 'if', 'do', 'repeat'}
 CLOSE = {'end', 'until'}
 
+LONGCOMMENT = re.compile(r'--\[(=*)\[')
+LONGSTRING = re.compile(r'\[(=*)\[')
+NAME = re.compile(r'[A-Za-z_]\w*')
+NUM = re.compile(r'0[xX][0-9a-fA-F]+|\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+')
+OP = re.compile(r'\.\.\.|\.\.|==|~=|<=|>=|.', re.S)
+
 def tokens(s):
-    """yield (kind, text, start, end); kinds: name, str, num, op, ws/comment skipped"""
+    """yield (kind, text, start, end); kinds: name, str, num, op, ws/comment skipped
+    (patterns matched at a position, never on a copy of the rest: large database files stay fast)"""
     i, n = 0, len(s)
     while i < n:
         c = s[i]
         if c in ' \t\r\n':
             i += 1; continue
         if s.startswith('--', i):
-            m = re.match(r'--\[(=*)\[', s[i:])
+            m = LONGCOMMENT.match(s, i)
             if m:
                 close = ']' + m.group(1) + ']'
-                j = s.find(close, i + len(m.group(0)))
+                j = s.find(close, m.end())
                 i = n if j < 0 else j + len(close)
             else:
                 j = s.find('\n', i)
                 i = n if j < 0 else j
             continue
-        m = re.match(r'\[(=*)\[', s[i:])
-        if m:
-            close = ']' + m.group(1) + ']'
-            j = s.find(close, i + len(m.group(0)))
-            j = n if j < 0 else j + len(close)
-            yield ('str', s[i:j], i, j); i = j; continue
+        if c == '[':
+            m = LONGSTRING.match(s, i)
+            if m:
+                close = ']' + m.group(1) + ']'
+                j = s.find(close, m.end())
+                j = n if j < 0 else j + len(close)
+                yield ('str', s[i:j], i, j); i = j; continue
         if c in '"\'':
             j = i + 1
             while j < n and s[j] != c:
                 j += 2 if s[j] == '\\' else 1
             j += 1
             yield ('str', s[i:j], i, j); i = j; continue
-        m = re.match(r'[A-Za-z_]\w*', s[i:])
+        m = NAME.match(s, i)
         if m:
-            yield ('name', m.group(0), i, i + len(m.group(0))); i += len(m.group(0)); continue
-        m = re.match(r'0[xX][0-9a-fA-F]+|\d+\.?\d*(?:[eE][-+]?\d+)?|\.\d+', s[i:])
+            yield ('name', m.group(0), i, m.end()); i = m.end(); continue
+        m = NUM.match(s, i)
         if m:
-            yield ('num', m.group(0), i, i + len(m.group(0))); i += len(m.group(0)); continue
-        m = re.match(r'\.\.\.|\.\.|==|~=|<=|>=|.', s[i:], re.S)
-        yield ('op', m.group(0), i, i + len(m.group(0))); i += len(m.group(0))
+            yield ('num', m.group(0), i, m.end()); i = m.end(); continue
+        m = OP.match(s, i)
+        yield ('op', m.group(0), i, m.end()); i = m.end()
 
 def process(src):
     toks = list(tokens(src))

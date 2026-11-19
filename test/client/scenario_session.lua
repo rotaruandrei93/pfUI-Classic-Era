@@ -1310,6 +1310,34 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- mark tracking keeps a mark
+do
+  local mt = G.pfUI.marktracking
+  if mt and mt.known then
+    local saved = {}
+    local names = { "UnitExists", "GetRaidTargetIndex", "UnitGUID", "UnitName", "UnitHealth", "UnitHealthMax", "UnitIsDead", "CombatLogGetCurrentEventInfo" }
+    for _, n in ipairs(names) do saved[n] = G[n] end
+    local targeted = true
+    G.UnitExists = function(u) if u == "target" then return targeted end return saved.UnitExists(u) end
+    G.GetRaidTargetIndex = function(u) if u == "target" and targeted then return 8 end end
+    G.UnitGUID = function(u) if u == "target" then return "Creature-0-1-2-3-4-5" end return saved.UnitGUID(u) end
+    G.UnitName = function(u) if u == "target" then return "Boar" end return saved.UnitName(u) end
+    G.UnitHealth = function(u) if u == "target" then return 50 end return saved.UnitHealth(u) end
+    G.UnitHealthMax = function(u) if u == "target" then return 100 end return saved.UnitHealthMax(u) end
+    G.UnitIsDead = function(u) if u == "target" then return false end return saved.UnitIsDead(u) end
+    step("marktracking: a marked target", function() mock.FireEvent("RAID_TARGET_UPDATE") end)
+    check(mt.rows[8]:IsShown(), "marktracking: the skull shows on the target")
+    targeted = false
+    step("marktracking: target cleared", function() mock.FireEvent("RAID_TARGET_UPDATE") end)
+    check(mt.rows[8]:IsShown() and mt.rows[8]:GetAlpha() < 1, "marktracking: the skull stays (dimmed) when the mob is not targeted")
+    G.CombatLogGetCurrentEventInfo = function() return 0, "UNIT_DIED", false, nil, nil, 0, 0, "Creature-0-1-2-3-4-5" end
+    step("marktracking: the mob dies", function() mock.FireEvent("COMBAT_LOG_EVENT_UNFILTERED") end)
+    check(not mt.rows[8]:IsShown() and not mt.known[8], "marktracking: and goes when it dies")
+    for _, n in ipairs(names) do G[n] = saved[n] end
+    step("marktracking: back", function() mock.FireEvent("RAID_TARGET_UPDATE") end)
+  end
+end
+
 -- ---------------------------------------------------------------- trinket bar (TrinketMenu)
 do
   local tm = G.pfUI.trinketmenu

@@ -109,6 +109,11 @@ do
 		else
 			get_state().last_list_query = GetTime()
 			local blizzard_query = get_query().blizzard_query or T.acquire()
+			if aux.account_data.debug then
+				aux.print(format('query: "%s" page %s class %s sub %s slot %s quality %s (can query: %s)', tostring(blizzard_query.name or ''),
+					tostring(get_state().page), tostring(blizzard_query.class), tostring(blizzard_query.subclass), tostring(blizzard_query.slot),
+					tostring(blizzard_query.quality), tostring(CanSendAuctionQuery())))
+			end
 			QueryAuctionItems(
 				blizzard_query.name,
 				blizzard_query.min_level,
@@ -241,6 +246,10 @@ function wait_for_list_results()
     local listener_id = aux.event_listener('AUCTION_ITEM_LIST_UPDATE', function()
         last_update = GetTime()
         updated = true
+        if aux.account_data.debug then
+            local batch, total = GetNumAuctionItems('list')
+            aux.print(format('answer: %s auctions on this page, %s in all', tostring(batch), tostring(total)))
+        end
     end)
     local timeout = aux.later(5, get_state().last_list_query)
     local ignore_owner = get_state().params.ignore_owner or aux.account_data.ignore_owner
@@ -259,6 +268,7 @@ function wait_for_list_results()
 	end, function()
 		aux.kill_listener(listener_id)
 		if not last_update and timeout() then
+			if aux.account_data.debug then aux.print('no answer in 5 seconds, asking again') end
 			return submit_query()
 		else
 			return accept_results()

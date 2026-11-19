@@ -322,6 +322,8 @@ G.C_Timer.NewTicker = function(s, fn, n)
 end
 G.PlaySound = function(id) if type(id) ~= "number" and not tonumber(id) then error("PlaySound: invalid sound kit id " .. tostring(id), 2) end return true end
 G.PlaySoundFile = function() return true end
+-- 1.14 keeps string.gfind only to say it was renamed (desktop Lua 5.1 still runs it)
+string.gfind = function() error("'string.gfind' was renamed to 'string.gmatch'", 2) end
 G.StopSound = function() end
 G.GetSpellInfo = function(id) if id then return "Spell" .. tostring(id), nil, 136243, 0, 0, 0, tonumber(id) or 1 end end
 G.GetSpellTexture = function() return 136243 end

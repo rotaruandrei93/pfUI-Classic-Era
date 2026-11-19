@@ -27,10 +27,18 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     local ew, eh = Size(entry)
     return ew > 0 and eh > 0 and w >= ew * .8 and h >= eh * .6
   end
-  local function FitPicture(tex, entry)
+  -- the shop shows only part of each picture file (its own texture coordinates): the crop is taken
+  -- inside that part, not of the whole file (which squeezed the picture into the card's left side)
+  local function FitPicture(tex, entry, fromShop)
     if rawget(tex, "pfCropping") then return end
     tex.pfCropping = true
-    tex:SetTexCoord(CROP[1], CROP[2], CROP[3], CROP[4])
+    if fromShop or not rawget(tex, "pfCoords") then
+      local ulx, uly, llx, lly, urx, ury = tex:GetTexCoord()
+      tex.pfCoords = { ulx or 0, urx or 1, uly or 0, lly or 1 }
+    end
+    local c = tex.pfCoords
+    local w, h = c[2] - c[1], c[4] - c[3]
+    tex:SetTexCoord(c[1] + w * CROP[1], c[1] + w * CROP[2], c[3] + h * CROP[3], c[3] + h * CROP[4])
     tex:ClearAllPoints()
     tex:SetPoint("TOPLEFT", entry, "TOPLEFT", 3, -3)
     tex:SetPoint("BOTTOMRIGHT", entry, "BOTTOMRIGHT", -3, 3)
@@ -56,7 +64,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
             if IsPicture(region, entry) and layer ~= "BORDER" then
               table.insert(entry.pfPictures, region)
               hooksecurefunc(region, "SetTexture", function(self) FitPicture(self, entry) end)
-              hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry) end)
+              hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
             elseif layer == "BORDER" or (layer == "BACKGROUND" and IsPicture(region, entry) == false) then
               region:SetAlpha(0)
             end

@@ -1525,6 +1525,9 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       p:Number(T["Update Every (Seconds)"], C.threat, "speed", nop, { min = .1, max = 2, step = .1 })
       p:Number(T["Warn At Threat % (0 = Off)"], C.threat, "warn", nop, { min = 0, max = 130, step = 5 })
       p:Checkbox(T["Warning Sound"], C.threat, "sound", nop)
+      p:Checkbox(T["Dock Into The Right Chat Panel (Its Button Switches Chat / Meters)"], C.threat, "dock")
+      p:Buttons({ T["Test (15 Seconds)"], function() if pfUI.threat then pfUI.threat.Test() end end },
+        { T["Why Is It Empty? (/pfthreat info)"], function() if pfUI.threat then pfUI.threat.Info() end end })
     end, { module = "threat" })
   end
 
@@ -2464,6 +2467,7 @@ p:Header(T["Button Background"])
     p:Checkbox(T["Only With Shift Held"], C.trinketmenu, "menuonshift", nop)
     p:Checkbox(T["Keep The Menu Open After A Swap"], C.trinketmenu, "keepopen", nop)
     p:Checkbox(T["Stop The Auto Queue On Manual Swaps"], C.trinketmenu, "stoponswap", nop)
+    p:Checkbox(T["Minimap Button (Left: Show / Hide, Right: Options)"], C.trinketmenu, "minimapbutton", function() if pfUI.trinketmenu then pfUI.trinketmenu.UpdateConfig() end end)
     p:Header(T["Display"])
     p:Checkbox(T["Show Tooltips"], C.trinketmenu, "tooltips", nop)
     p:Checkbox(T["Show Key Bindings"], C.trinketmenu, "hotkeys", U["trinketmenu"])

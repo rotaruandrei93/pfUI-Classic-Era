@@ -193,6 +193,9 @@ pfUI:RegisterModule("trinketmenu", function ()
     b:SetAttribute("item", tostring(SLOTS[which]))
     b:SetAttribute("alt-type1", "")
     b:SetAttribute("alt-type2", "")
+    -- Shift+click links the trinket in chat (as on 1.12: it does not use it)
+    b:SetAttribute("shift-type1", "")
+    b:SetAttribute("shift-type2", "")
     CreateBackdrop(b) -- (as the action bars: the box on its own frame below, so the slot background shows)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     SetAllPointsOffset(b.icon, b, 2)
@@ -215,10 +218,17 @@ pfUI:RegisterModule("trinketmenu", function ()
       if IsAltKeyDown() then
         db.enabled[which] = not db.enabled[which] or nil
         Refresh()
+      elseif IsShiftKeyDown() then
+        local link = GetInventoryItemLink("player", SLOTS[which])
+        if link then ChatEdit_InsertLink(link) end
       end
     end))
     b:SetScript("OnEnter", pfScript("OnEnter", function(self)
       Tooltip(self, "SetInventoryItem", "player", SLOTS[which])
+      if C.trinketmenu.tooltips == "1" then
+        GameTooltip:AddLine(T["Alt+Click: Auto Queue On / Off.  Shift+Click: Link."], .6, .6, .6, true)
+        GameTooltip:Show()
+      end
       if menu then menu:Open() end
     end))
     b:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
@@ -643,11 +653,57 @@ pfUI:RegisterModule("trinketmenu", function ()
     win:Raise()
   end
 
-  _G.SLASH_PFTRINKETMENU1, _G.SLASH_PFTRINKETMENU2 = "/trinketmenu", "/tm"
+  _G.SLASH_PFTRINKETMENU1, _G.SLASH_PFTRINKETMENU2, _G.SLASH_PFTRINKETMENU3 = "/trinketmenu", "/tm", "/trinket"
   _G.SlashCmdList.PFTRINKETMENU = function() tm:OpenQueue() end
+
+  -- [[ the minimap button, as on 1.12: left-click shows / hides the trinkets, right-click the options;
+  -- drag it around the minimap ]] --
+  local icon = CreateFrame("Button", "pfTrinketMenuMinimapButton", Minimap)
+  tm.minimap = icon
+  icon:SetSize(32, 32)
+  icon:SetFrameStrata("MEDIUM")
+  icon:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  icon:RegisterForDrag("LeftButton")
+  icon.tex = icon:CreateTexture(nil, "ARTWORK")
+  icon.tex:SetTexture("Interface\\AddOns\\pfUI\\img\\trinketmenu\\icon")
+  icon.tex:SetAllPoints()
+  local function PlaceIcon()
+    local angle = math.rad(tonumber(C.trinketmenu.minimapangle) or 200)
+    icon:ClearAllPoints()
+    icon:SetPoint("CENTER", Minimap, "CENTER", math.cos(angle) * 80, math.sin(angle) * 80)
+    if C.trinketmenu.minimapbutton == "1" then icon:Show() else icon:Hide() end
+  end
+  icon:SetScript("OnClick", pfScript("OnClick", function(self, button)
+    if button == "RightButton" then
+      tm:OpenQueue()
+    else
+      C.trinketmenu.hide = C.trinketmenu.hide == "1" and "0" or "1"
+      AfterCombat(bar, Layout)
+    end
+  end))
+  icon:SetScript("OnDragStart", pfScript("OnDragStart", function(self)
+    self:SetScript("OnUpdate", pfScript("OnUpdate", function()
+      local mx, my = Minimap:GetCenter()
+      local px, py = GetCursorPosition()
+      local scale = Minimap:GetEffectiveScale()
+      C.trinketmenu.minimapangle = tostring(math.floor(math.deg(math.atan2(py / scale - my, px / scale - mx))))
+      PlaceIcon()
+    end))
+  end))
+  icon:SetScript("OnDragStop", pfScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end))
+  icon:SetScript("OnEnter", pfScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine("TrinketMenu")
+    GameTooltip:AddLine(T["Left Click: Show / Hide The Trinkets"], 1, 1, 1)
+    GameTooltip:AddLine(T["Right Click: Options"], 1, 1, 1)
+    GameTooltip:AddLine(T["Drag: Move The Button"], 1, 1, 1)
+    GameTooltip:Show()
+  end))
+  icon:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
 
   function tm.UpdateConfig()
     AfterCombat(bar, Layout)
+    PlaceIcon()
     Refresh()
   end
   tm.UpdateConfig()
