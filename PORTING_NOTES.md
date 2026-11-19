@@ -3,7 +3,41 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 53 (this build)
+## Build 54 (this build)
+
+### New: Actionbar > Trinkets (TrinketMenu built in)
+TrinketMenu (Gello, Torio; jrc13245's 3.5) rebuilt as the pfUI module `trinketmenu` (1.14 only):
+- **The bar**: the two worn trinkets as secure item buttons (`type = item`, `item = 13 / 14`): on 1.14 an item is
+  used only by a click or key binding on such a button; TrinketMenu called UseInventoryItem. Key Bindings > pfUI:
+  Trinkets (CLICK bindings of Bindings.xml). Alt+click switches the slot's auto queue (an empty `alt-type` uses
+  nothing). Cooldowns with pfUI's numbers, the key binding, a gear for the auto queue (grey: waiting for a Delay,
+  red: paused), the trinket waiting to go in. Moved in pfUI's unlock mode; its size and order change out of combat
+  only (secure buttons; queued with AfterCombat).
+- **The menu**: the bags' trinkets around the bar on mouse-over (side, columns, only with Shift, keep open). Left
+  click: top slot, right click: bottom slot. Swaps happen at once out of combat (EquipItemByName); in combat, dead or
+  casting they wait and happen as soon as possible.
+- **The auto queue** with TrinketMenu's rules (ready = within 30 seconds; Priority; Delay; Pause Queue while the worn
+  one is ready; merged list for both slots; the end mark), checked every second; a window (/trinketmenu, /tm, or
+  the settings page) for each slot's list, its order and each trinket's flags, and profiles (save / load / delete).
+- Not taken over: TrinketMenu replaced UseInventoryItem and UseAction to notice a use (cooldown events tell here),
+  its minimap button, its own docking and rotating (pfUI's unlock mode), its Nampower / SuperWoW paths.
+- Saved per character in `pfUI_trinketmenu`.
+
+### Open
+- Inspect does not open for some players with pfUI (reported in build 50; waiting for a test with the Inspect skin
+  off).
+- Next: AutoMarker, Outfitter (replacing the equipment manager), one per build.
+
+### Checks in build 54 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 54
+1. The trinket bar shows your two trinkets; clicking one uses it (also in combat); bind keys in Key Bindings.
+2. Mouse over the bar: the bags' trinkets; left / right click swaps into the top / bottom slot; in combat the swap
+   happens when combat ends.
+3. /tm: put trinkets in order for a slot, tick Auto Queue; use the worn one: the next ready one goes in.
+
+## Build 53
 
 ### New: Combat > Proc Alerts (ProcDoc built in)
 ProcDoc shows big pulsing pictures around the character while a proc is up, with the seconds left and a sound.

@@ -995,6 +995,95 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- trinket bar (TrinketMenu)
+do
+  local tm = G.pfUI.trinketmenu
+  check(tm and tm.buttons and tm.buttons[0], "trinketmenu: module loaded")
+  if tm and tm.buttons and tm.buttons[0] then
+    local b0 = tm.buttons[0]
+    check(b0:GetAttribute("type") == "item" and b0:GetAttribute("item") == "13" and tm.buttons[1]:GetAttribute("item") == "14",
+      "trinketmenu: the worn trinkets are secure item buttons (slots 13 and 14)")
+    -- bags: two trinkets (A worn in the top slot, B and C in the bags)
+    local saved = {}
+    for _, k in ipairs({ "GetContainerItemLink", "GetItemInfo", "GetInventoryItemLink", "GetInventoryItemCooldown",
+      "GetContainerItemCooldown", "EquipItemByName", "InCombatLockdown", "IsInventoryItemLocked" }) do saved[k] = G[k] end
+    local link = function(id) return "|cffa335ee|Hitem:" .. id .. ":0:0:0|h[T" .. id .. "]|h|r" end
+    local worn = { [13] = 1001, [14] = 1002 }
+    local wornCD = { [13] = 0, [14] = 0 }
+    G.GetContainerItemLink = function(bag, slot)
+      if bag == 0 and slot == 1 then return link(2001) end
+      if bag == 0 and slot == 2 then return link(2002) end
+    end
+    G.GetItemInfo = function(l)
+      local id = type(l) == "number" and l or tonumber(tostring(l):match("item:(%d+)"))
+      if id then return "T" .. id, link(id), 4, 60, 60, "Armor", "Miscellaneous", 1, "INVTYPE_TRINKET", 134400 end
+    end
+    G.GetInventoryItemLink = function(unit, slot) return worn[slot] and link(worn[slot]) end
+    G.GetInventoryItemCooldown = function(unit, slot) if wornCD[slot] > 0 then return G.GetTime() - 1, wornCD[slot], 1 end return 0, 0, 1 end
+    G.GetContainerItemCooldown = function() return 0, 0, 1 end
+    G.IsInventoryItemLocked = function() return false end
+    local equipped = {}
+    G.EquipItemByName = function(id, slot) table.insert(equipped, { id, slot }) end
+
+    -- out of combat a menu click equips at once; in combat it waits for the end of combat
+    step("trinketmenu: equip out of combat", function() tm.Equip(2001, 0) end)
+    check(equipped[1] and equipped[1][1] == 2001 and equipped[1][2] == 13, "trinketmenu: equipped at once out of combat")
+    equipped = {}
+    G.InCombatLockdown = function() return true end
+    step("trinketmenu: equip in combat", function() tm.Equip(2002, 1) end)
+    check(#equipped == 0 and tm.combatQueue[1] == 2002, "trinketmenu: in combat the swap waits")
+    G.InCombatLockdown = function() return false end
+    step("trinketmenu: combat ends", function() mock.FireEvent("PLAYER_REGEN_ENABLED") end)
+    check(equipped[1] and equipped[1][1] == 2002 and equipped[1][2] == 14 and not tm.combatQueue[1],
+      "trinketmenu: the waiting swap happens when combat ends")
+
+    -- the menu lists the bags' trinkets
+    step("trinketmenu: open the menu", function() tm.menu:Open() end)
+    local shown = 0
+    for _, item in ipairs(tm.menu.items) do if item:IsShown() then shown = shown + 1 end end
+    check(tm.menu:IsShown() and shown == 2, "trinketmenu: the menu shows the 2 trinkets in the bags (" .. shown .. ")")
+
+    -- the auto queue: A worn and on a 2 minute cooldown, list A, B -> B goes in
+    local db = tm.db
+    db.sort[0] = { 1001, 2001, 0 }
+    db.enabled[0] = true
+    equipped = {}
+    wornCD[13] = 120
+    step("trinketmenu: queue, worn on cooldown", function() tm.ScanBags(); tm.ProcessQueue(0) end)
+    check(equipped[1] and equipped[1][1] == 2001 and equipped[1][2] == 13, "trinketmenu: auto queue swaps in the next ready trinket")
+    -- worn ready: no swap, unless the next one has Priority
+    equipped = {}
+    wornCD[13] = 0
+    step("trinketmenu: queue, worn ready", function() tm.ProcessQueue(0) end)
+    check(#equipped == 0, "trinketmenu: a ready worn trinket stays")
+    db.sort[0] = { 2001, 1001, 0 }
+    db.stats[2001] = { priority = true }
+    step("trinketmenu: queue, priority", function() tm.ProcessQueue(0) end)
+    check(equipped[1] and equipped[1][1] == 2001, "trinketmenu: a Priority trinket swaps in over a ready one")
+    -- Pause Queue on the worn trinket stops the slot's queue while it is ready (TrinketMenu's rule:
+    -- once it is on cooldown the queue goes on), even over a Priority trinket
+    equipped = {}
+    db.sort[0] = { 2001, 1001, 0 }
+    db.stats[2001] = { priority = true }
+    db.stats[1001] = { keep = true }
+    wornCD[13] = 0
+    step("trinketmenu: queue, paused", function() tm.ProcessQueue(0) end)
+    check(#equipped == 0 and tm.state[0] == "paused", "trinketmenu: Pause Queue keeps the worn trinket")
+
+    -- the queue window
+    local errs = 0; for _ in pairs(mock.errors) do errs = errs + 1 end
+    step("trinketmenu: queue window", function() tm:OpenQueue(0) end)
+    local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
+    check(G.pfTrinketMenuQueue and G.pfTrinketMenuQueue:IsShown() and after == errs, "trinketmenu: the queue window opens")
+    G.pfTrinketMenuQueue:Hide()
+
+    db.sort[0], db.enabled[0], db.stats[1001], db.stats[2001] = {}, nil, nil, nil
+    for k, v in pairs(saved) do G[k] = v end
+    tm.combatQueue[0], tm.combatQueue[1] = nil, nil
+    tm.menu:Hide()
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
