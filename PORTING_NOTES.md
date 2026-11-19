@@ -13,7 +13,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 - Clock: the stopwatch's title and close button no longer fade out; "Show Stopwatch" right under "Alarm Enabled".
 
 ### Checks in build 68 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 236 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 137 modules / skins failed to load; 0 layout findings in 66 windows; 0 protected changes in combat; 0 taint findings not allowed.
 
 ### In-game checklist for build 68
 1. World map: hover Kalimdor: its outline on Kalimdor (if not: /pfmap and send the lines).
