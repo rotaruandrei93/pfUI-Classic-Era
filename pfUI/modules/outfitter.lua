@@ -6,8 +6,9 @@
 --
 -- From Outfitter (by Baylord / John Stephen; pepopo978's version with Pepo's target outfits),
 -- rebuilt for the 1.14 client in pfUI's look:
---  * the outfit list is a pfUI panel beside the character window (in the stats panel's place while
---    open), opened with the Outfits button on the character window or /outfitter; the slots of an
+--  * the outfit list is laid out as Outfitter's (groups that fold, a tick and a menu arrow per
+--    outfit, New Outfit under the list) in a pfUI panel inside the character window (in the stats
+--    panel's place while open), opened with the Outfits button on it or /outfitter; the slots of an
 --    outfit are ticked on the character window itself, as in Outfitter;
 --  * an outfit keeps each item's link (its enchant too) and finds it in the bags or another slot;
 --  * armour cannot be changed in combat, dead or while casting on 1.14: those changes wait and
@@ -241,7 +242,7 @@ pfUI:RegisterModule("outfitter", function ()
     end
   end
 
-  local pending
+  local pending, missing = nil, {}
   local function CanChange(slot)
     if UnitIsDeadOrGhost("player") and not UnitIsGhost("player") then return false end
     if UnitCastingInfo("player") or UnitChannelInfo("player") then return false end
@@ -288,7 +289,8 @@ pfUI:RegisterModule("outfitter", function ()
               PickupInventoryItem(slot)
               done = true
             elseif not where then
-              -- (an item no longer in the bags: nothing to wait for)
+              -- (an item no longer in the bags: nothing to wait for; said once)
+              if not missing[link] then missing[link] = true; Print(format(T["%s is not in your bags"], link)) end
               done = true
             end
           else
@@ -314,12 +316,20 @@ pfUI:RegisterModule("outfitter", function ()
     o.items = items
   end
 
-  function of.New(name, kind)
+  -- empty: no slots yet (they are chosen on the character window); otherwise a complete outfit
+  -- starts from all that is worn, an accessory outfit from the neck, rings, trinkets and back
+  local ACCESSORIES = { 2, 11, 12, 13, 14, 15 }
+  function of.New(name, kind, empty)
     name = strtrim(name or "")
     if name == "" or Find(name) then Print(T["give the outfit a name not used yet"]) return end
     local o = { name = name, kind = kind == "partial" and "partial" or "complete", items = {} }
-    -- a complete outfit starts from what is worn; an accessory outfit with no slots (tick them)
-    if o.kind == "complete" then
+    if empty then
+    elseif o.kind == "partial" then
+      for _, slot in ipairs(ACCESSORIES) do
+        local link = GetInventoryItemLink("player", slot)
+        if link then o.items[slot] = link end
+      end
+    else
       for _, slot in ipairs(SLOTS) do
         local link = GetInventoryItemLink("player", slot)
         if link then o.items[slot] = link end
@@ -340,7 +350,9 @@ pfUI:RegisterModule("outfitter", function ()
     elseif o.kind == "partial" then
       db.worn[name] = not db.worn[name] or nil
     end
+    wipe(missing)
     Apply()
+    if pending then Print(T["the rest goes on after combat (or the cast)"]) end
   end
 
   function of.WearIndex(i)
@@ -388,6 +400,11 @@ pfUI:RegisterModule("outfitter", function ()
   end
 
   -- [[ the panel ]] ------------------------------------------------------------------------------
+  -- Laid out as Outfitter's own on 1.12: a list in three groups that fold away (complete outfits,
+  -- accessories, special occasions), each outfit with a tick (worn) and an arrow opening its menu
+  -- (wear, rename, update, choose slots, disable, delete), and New Outfit under the list opening
+  -- a small dialog (name, kind, start from what is worn or empty).
+  db.folded = db.folded or {}
   local panel = CreateFrame("Frame", "pfOutfitterPanel", PaperDollFrame)
   panel:SetWidth(200)
   -- (part of the character window, inside its border, as the stats panel; a line parts it)
@@ -398,7 +415,7 @@ pfUI:RegisterModule("outfitter", function ()
   panel.line:SetColorTexture(GetStringColor(C.appearance.border.color))
   panel:Hide()
   of.panel = panel
-  local selected, editing
+  local editing, menu, dialog
 
   -- (the stats panel shares the place: it steps aside while the outfits are open)
   panel:SetScript("OnShow", pfScript("OnShow", function()
@@ -411,6 +428,8 @@ pfUI:RegisterModule("outfitter", function ()
     ExtendWindow(CharacterFrame, "outfits", panel, false)
     if pfUI.charpanel and pfUI.charpanel.panel then pfUI.charpanel.panel:SetAlpha(1) end
     editing = nil
+    if menu then menu:Hide() end
+    if dialog then dialog:Hide() end
     if Refresh then Refresh() end
   end))
 
@@ -425,49 +444,137 @@ pfUI:RegisterModule("outfitter", function ()
 
   local title = panel:CreateFontString(nil, "OVERLAY")
   title:SetFont(pfUI.font_default, 13, "OUTLINE")
-  title:SetPoint("TOP", panel, "TOP", 0, -8)
-  title:SetText(T["Outfits"])
+  title:SetTextColor(1, .82, 0)
+  title:SetPoint("TOP", panel, "TOP", 0, -10)
+  title:SetText(T["Outfitter"])
 
   local scroll = CreateFrame("ScrollFrame", nil, panel, "pfUIScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -28)
-  scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, 84)
+  scroll:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -30)
+  scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, 34)
   local content = scroll.Content
   local rows, headers = {}, {}
+  of.rows, of.headers = rows, headers
+  local ROW = 18
+
+  -- [ the outfit's menu ] (pfUI's own small menu: Blizzard's drop down lists are left alone)
+  menu = CreateFrame("Frame", "pfOutfitterMenu", panel)
+  menu:SetFrameStrata("DIALOG")
+  menu:SetWidth(150)
+  CreateBackdrop(menu, nil, true)
+  menu:EnableMouse(true)
+  menu:Hide()
+  menu.items = {}
+  of.menu = menu
+  local function MenuItem(i)
+    local b = menu.items[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, menu)
+    b:SetHeight(16)
+    b:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - (i - 1) * 16)
+    b:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -4, -4 - (i - 1) * 16)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.text:SetPoint("LEFT", b, "LEFT", 6, 0)
+    b.hl = b:CreateTexture(nil, "BACKGROUND")
+    b.hl:SetAllPoints()
+    local r, g, bl = GetHighlightColor()
+    b.hl:SetColorTexture(r, g, bl, .3)
+    b.hl:Hide()
+    b:SetScript("OnEnter", pfScript("OnEnter", function(self) self.hl:Show() end))
+    b:SetScript("OnLeave", pfScript("OnLeave", function(self) self.hl:Hide() end))
+    b:SetScript("OnClick", pfScript("OnClick", function(self)
+      menu:Hide()
+      if self.fn then self.fn() end
+    end))
+    menu.items[i] = b
+    return b
+  end
+
+  local OpenDialog
+  local function OpenMenu(owner, o)
+    if menu:IsShown() and menu.outfit == o then menu:Hide() return end
+    menu.outfit = o
+    local list = {}
+    if o.kind == "special" then
+      table.insert(list, { db.specialOff[o.special] and T["Enable"] or T["Disable"], function()
+        db.specialOff[o.special] = not db.specialOff[o.special] or nil
+        Apply()
+      end })
+    else
+      table.insert(list, { db.worn[o.name] and T["Take off"] or T["Wear"], function()
+        if db.worn[o.name] then db.worn[o.name] = nil; Refresh() else of.Wear(o.name) end
+      end })
+      table.insert(list, { T["Rename"], function() OpenDialog(o) end })
+    end
+    table.insert(list, { T["Update from what I wear"], function() of.Update(o); Refresh() end })
+    table.insert(list, { editing == o and T["Done choosing slots"] or T["Choose slots"], function()
+      editing = editing ~= o and o or nil
+      Refresh()
+    end })
+    if o.kind ~= "special" then
+      table.insert(list, { "|cffff5555" .. DELETE .. "|r", function()
+        if editing == o then editing = nil end
+        of.Delete(o)
+      end })
+    end
+    for i, e in ipairs(list) do
+      local b = MenuItem(i)
+      b.text:SetText(e[1])
+      b.fn = e[2]
+      b:Show()
+    end
+    for i = #list + 1, #menu.items do menu.items[i]:Hide() end
+    menu:SetHeight(#list * 16 + 8)
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPRIGHT", owner, "BOTTOMRIGHT", 0, -2)
+    menu:Show()
+  end
+  -- (a click anywhere else on the panel closes it)
+  panel:SetScript("OnMouseDown", pfScript("OnMouseDown", function() menu:Hide() end))
+  panel:EnableMouse(true)
+
+  -- wears, takes off, or (special) switches on and off: the tick and a click on the name
+  local function Toggle(o)
+    menu:Hide()
+    if o.kind == "special" then
+      db.specialOff[o.special] = not db.specialOff[o.special] or nil
+      Apply()
+    elseif db.worn[o.name] then
+      db.worn[o.name] = nil
+      Refresh()
+    else
+      of.Wear(o.name)
+    end
+  end
 
   local function Row(i)
     local row = rows[i]
     if row then return row end
     row = CreateFrame("Button", nil, content)
-    row:SetHeight(18)
+    row:SetHeight(ROW)
     row.check = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-    row.check:SetSize(16, 16)
-    row.check:SetPoint("LEFT", row, "LEFT", 2, 0)
-    SkinCheckbox(row.check, 14)
-    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontWhite")
-    row.text:SetPoint("LEFT", row.check, "RIGHT", 4, 0)
-    row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
+    row.check:SetSize(14, 14)
+    row.check:SetPoint("LEFT", row, "LEFT", 14, 0)
+    SkinCheckbox(row.check, 12)
+    row.arrow = CreateFrame("Button", nil, row)
+    SkinArrowButton(row.arrow, "down", 14)
+    row.arrow:SetPoint("RIGHT", row, "RIGHT", -3, 0)
+    row.text = row:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    row.text:SetPoint("LEFT", row.check, "RIGHT", 5, 0)
+    row.text:SetPoint("RIGHT", row.arrow, "LEFT", -4, 0)
     row.text:SetJustifyH("LEFT")
-    row.hl = row:CreateTexture(nil, "BACKGROUND")
-    row.hl:SetAllPoints()
-    row.hl:SetColorTexture(1, .82, 0, .15)
-    row.check:SetScript("OnClick", pfScript("OnClick", function(self)
-      local o = row.outfit
-      if not o then return end
-      if o.kind == "special" then
-        db.specialOff[o.special] = not self:GetChecked() or nil
-        Apply()
-      elseif o.kind == "complete" and not self:GetChecked() then
-        db.worn[o.name] = nil
-        Refresh()
-      else
-        of.Wear(o.name)
-      end
-    end))
-    row:SetScript("OnClick", pfScript("OnClick", function()
-      selected = row.outfit
-      Refresh()
-    end))
+    row.text:SetWordWrap(false)
+    -- worn (or choosing its slots): the row is lit, as in Outfitter
+    row.lit = row:CreateTexture(nil, "BACKGROUND")
+    row.lit:SetAllPoints()
+    row.hover = row:CreateTexture(nil, "BACKGROUND")
+    row.hover:SetAllPoints()
+    row.hover:SetColorTexture(1, 1, 1, .06)
+    row.hover:Hide()
+    row.check:SetScript("OnClick", pfScript("OnClick", function() if row.outfit then Toggle(row.outfit) end end))
+    row:SetScript("OnClick", pfScript("OnClick", function() if row.outfit then Toggle(row.outfit) end end))
+    row.arrow:SetScript("OnClick", pfScript("OnClick", function() if row.outfit then OpenMenu(row.arrow, row.outfit) end end))
     row:SetScript("OnEnter", pfScript("OnEnter", function(self)
+      self.hover:Show()
       local o = self.outfit
       if not o then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -476,27 +583,37 @@ pfUI:RegisterModule("outfitter", function ()
         local link = o.items[slot]
         if link then GameTooltip:AddLine(link) elseif link == false then GameTooltip:AddLine("|cff999999" .. T["(empty)"] .. "|r") end
       end
-      if not next(o.items) then GameTooltip:AddLine(T["no slots yet: select it, press Slots and tick them on the character"], .8, .8, .8, true) end
+      if not next(o.items) then GameTooltip:AddLine(T["no slots yet: open its menu (the arrow) and choose them"], .8, .8, .8, true) end
       GameTooltip:Show()
     end))
-    row:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+    row:SetScript("OnLeave", pfScript("OnLeave", function(self) self.hover:Hide(); GameTooltip:Hide() end))
     rows[i] = row
     return row
   end
 
-  local function Header(i, text)
+  -- the groups' headers: [+] / [-] folds the group away and back
+  local function Header(i)
     local h = headers[i]
-    if not h then
-      h = content:CreateFontString(nil, "OVERLAY")
-      h:SetFont(pfUI.font_default, 12, "OUTLINE")
-      h:SetTextColor(1, .82, 0)
-      headers[i] = h
-    end
-    h:SetText(text)
+    if h then return h end
+    h = CreateFrame("Button", nil, content)
+    h:SetHeight(ROW)
+    h.sign = h:CreateFontString(nil, "OVERLAY")
+    h.sign:SetFont(pfUI.font_default, 12, "OUTLINE")
+    h.sign:SetPoint("LEFT", h, "LEFT", 2, 0)
+    h.sign:SetWidth(10)
+    h.text = h:CreateFontString(nil, "OVERLAY")
+    h.text:SetFont(pfUI.font_default, 12, "OUTLINE")
+    h.text:SetPoint("LEFT", h.sign, "RIGHT", 2, 0)
+    h:SetScript("OnClick", pfScript("OnClick", function(self)
+      db.folded[self.kind] = not db.folded[self.kind] or nil
+      menu:Hide()
+      Refresh()
+    end))
+    headers[i] = h
     return h
   end
 
-  -- the slot ticks on the character window while an outfit's slots are edited
+  -- the slot ticks on the character window while an outfit's slots are chosen
   local ticks = {}
   local function Tick(slot)
     if ticks[slot] then return ticks[slot] end
@@ -505,89 +622,177 @@ pfUI:RegisterModule("outfitter", function ()
     local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     cb:SetSize(16, 16)
     cb:SetFrameStrata("HIGH")
-    cb:SetPoint("TOPLEFT", button, "TOPLEFT", -2, 2)
+    cb:SetPoint("TOPRIGHT", button, "TOPRIGHT", 2, 2)
     SkinCheckbox(cb, 14)
     cb:SetScript("OnClick", pfScript("OnClick", function() if editing then of.ToggleSlot(editing, slot) end end))
     ticks[slot] = cb
     return cb
   end
 
-  -- the buttons under the list
-  local function Btn(label, x, y, fn)
-    local b = CreateFrame("Button", nil, panel)
-    b:SetSize(60, 18)
-    b:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", x, y)
+  -- New Outfit (or Done while slots are chosen)
+  local newButton = CreateFrame("Button", "pfOutfitterNewButton", panel)
+  newButton:SetHeight(20)
+  newButton:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 8, 8)
+  newButton:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -6, 8)
+  SkinButton(newButton)
+  newButton:SetText(T["New Outfit"])
+  newButton:SetScript("OnClick", pfScript("OnClick", function()
+    menu:Hide()
+    if editing then editing = nil; Refresh() return end
+    OpenDialog()
+  end))
+  of.newButton = newButton
+
+  -- [ the New Outfit / Rename dialog ]
+  dialog = CreateFrame("Frame", "pfOutfitterDialog", panel)
+  dialog:SetFrameStrata("DIALOG")
+  dialog:SetSize(188, 150)
+  dialog:SetPoint("TOP", panel, "TOP", 0, -40)
+  CreateBackdrop(dialog, nil, true)
+  dialog:EnableMouse(true)
+  dialog:Hide()
+  of.dialog = dialog
+  dialog.title = dialog:CreateFontString(nil, "OVERLAY")
+  dialog.title:SetFont(pfUI.font_default, 12, "OUTLINE")
+  dialog.title:SetTextColor(1, .82, 0)
+  dialog.title:SetPoint("TOP", dialog, "TOP", 0, -8)
+  dialog.label = dialog:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  dialog.label:SetPoint("TOPLEFT", dialog, "TOPLEFT", 10, -30)
+  dialog.label:SetText(NAME .. ":")
+  local nameBox = CreateFrame("EditBox", "pfOutfitterNameBox", dialog)
+  nameBox:SetHeight(18)
+  nameBox:SetPoint("TOPLEFT", dialog, "TOPLEFT", 10, -44)
+  nameBox:SetPoint("TOPRIGHT", dialog, "TOPRIGHT", -10, -44)
+  nameBox:SetAutoFocus(false)
+  nameBox:SetFontObject(GameFontWhite)
+  nameBox:SetTextInsets(4, 4, 0, 0)
+  CreateBackdrop(nameBox, nil, true)
+  of.nameBox = nameBox
+
+  -- two choices of two: kind (complete / accessories) and start (what is worn / empty)
+  local function Choice(y, labels)
+    local set = {}
+    for i, label in ipairs(labels) do
+      local cb = CreateFrame("CheckButton", nil, dialog, "UICheckButtonTemplate")
+      cb:SetSize(14, 14)
+      cb:SetPoint("TOPLEFT", dialog, "TOPLEFT", i == 1 and 10 or 98, y)
+      SkinCheckbox(cb, 12)
+      cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      cb.text:SetPoint("LEFT", cb, "RIGHT", 3, 0)
+      cb.text:SetText(label)
+      cb:SetScript("OnClick", pfScript("OnClick", function()
+        for j, other in ipairs(set) do other:SetChecked(j == i) end
+        set.value = i
+      end))
+      set[i] = cb
+    end
+    function set:Set(i) self.value = i; for j, other in ipairs(self) do other:SetChecked(j == i) end end
+    return set
+  end
+  local kindChoice = Choice(-70, { T["Complete"], T["Accessories"] })
+  local startChoice = Choice(-90, { T["What I wear"], T["Empty"] })
+  of.kindChoice, of.startChoice = kindChoice, startChoice
+
+  local function DialogButton(label, point, x, fn)
+    local b = CreateFrame("Button", nil, dialog)
+    b:SetSize(80, 20)
+    b:SetPoint(point, dialog, point, x, 10)
     SkinButton(b)
     b:SetText(label)
     b:SetScript("OnClick", pfScript("OnClick", fn))
     return b
   end
-  local nameBox = CreateFrame("EditBox", nil, panel)
-  nameBox:SetSize(188, 18)
-  nameBox:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 6, 58)
-  nameBox:SetAutoFocus(false)
-  nameBox:SetFontObject(GameFontWhite)
-  CreateBackdrop(nameBox, nil, true)
-  nameBox:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function(self) self:ClearFocus() end))
-  nameBox:SetScript("OnEnterPressed", pfScript("OnEnterPressed", function(self) self:ClearFocus() end))
-  of.nameBox = nameBox
-  local function BoxName() return nameBox:GetText() end
-  Btn(T["New"], 6, 32, function() selected = of.New(BoxName(), "complete") or selected; nameBox:SetText("") end)
-  Btn(T["New Acc."], 70, 32, function() selected = of.New(BoxName(), "partial") or selected; nameBox:SetText("") end)
-  Btn(T["Rename"], 134, 32, function() if selected and selected.kind ~= "special" then of.Rename(selected, BoxName()); nameBox:SetText("") end end)
-  Btn(T["Slots"], 6, 8, function()
-    if not selected then return end
-    editing = editing ~= selected and selected or nil
-    Refresh()
-  end)
-  Btn(T["Update"], 70, 8, function() if selected then of.Update(selected); Refresh() end end)
-  Btn(DELETE, 134, 8, function() if selected and selected.kind ~= "special" then of.Delete(selected); selected = nil end end)
+  local function Okay()
+    local name = nameBox:GetText()
+    if dialog.outfit then
+      of.Rename(dialog.outfit, name)
+    else
+      of.New(name, kindChoice.value == 2 and "partial" or "complete", startChoice.value == 2)
+    end
+    nameBox:ClearFocus()
+    dialog:Hide()
+  end
+  dialog.okay = DialogButton(OKAY, "BOTTOMLEFT", 10, Okay)
+  dialog.cancel = DialogButton(CANCEL, "BOTTOMRIGHT", -10, function() nameBox:ClearFocus(); dialog:Hide() end)
+  nameBox:SetScript("OnEscapePressed", pfScript("OnEscapePressed", function(self) self:ClearFocus(); dialog:Hide() end))
+  nameBox:SetScript("OnEnterPressed", pfScript("OnEnterPressed", function() Okay() end))
+  dialog:SetScript("OnHide", pfScript("OnHide", function() nameBox:ClearFocus() end))
 
+  -- (o: rename that outfit; none: a new one)
+  OpenDialog = function(o)
+    menu:Hide()
+    dialog.outfit = o
+    dialog.title:SetText(o and T["Rename Outfit"] or T["New Outfit"])
+    nameBox:SetText(o and o.name or "")
+    for _, set in ipairs({ kindChoice, startChoice }) do for _, cb in ipairs(set) do cb:SetShown(not o) end end
+    kindChoice:Set(1); startChoice:Set(1)
+    dialog:SetHeight(o and 96 or 150)
+    dialog:Show()
+    nameBox:SetFocus()
+  end
+  of.OpenDialog = OpenDialog
+
+  local GROUPS = {
+    { "complete", T["Complete outfits"] }, { "partial", T["Accessories"] }, { "special", T["Special occasions"] },
+  }
   Refresh = function()
     if not panel:IsShown() then
       for _, cb in pairs(ticks) do cb:Hide() end
       if of.display then of.display:Update() end
       return
     end
-    local width = scroll:GetWidth() - 10
+    local width = scroll:GetWidth() - 8
     if width <= 0 then width = 180 end
     local y, r = 0, 0
-    local groups = {
-      { "complete", T["Outfits"] }, { "partial", T["Accessories"] }, { "special", T["Special Occasions"] },
-    }
     local active = ActiveSpecials()
-    for gi, g in ipairs(groups) do
-      local h = Header(gi, g[2])
+    local hr, hg, hb = GetHighlightColor()
+    for gi, g in ipairs(GROUPS) do
+      local h = Header(gi)
+      h.kind = g[1]
       h:ClearAllPoints()
-      h:SetPoint("TOPLEFT", content, "TOPLEFT", 2, -y)
-      y = y + 16
-      for _, o in ipairs(db.outfits) do
-        if o.kind == g[1] then
-          r = r + 1
-          local row = Row(r)
-          row.outfit = o
-          row:ClearAllPoints()
-          row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-          row:SetWidth(width)
-          local count = Count(o)
-          local name = o.name
-          if o.kind == "special" then
-            row.check:SetChecked(not db.specialOff[o.special])
-            if active[o.special] and count > 0 then name = "|cff33ff33" .. name .. "|r" end
-          else
-            row.check:SetChecked(db.worn[o.name] and true or false)
+      h:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+      h:SetWidth(width)
+      h.sign:SetText(db.folded[g[1]] and "+" or "-")
+      h.text:SetText(g[2])
+      y = y + ROW + 1
+      if not db.folded[g[1]] then
+        for _, o in ipairs(db.outfits) do
+          if o.kind == g[1] then
+            r = r + 1
+            local row = Row(r)
+            row.outfit = o
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+            row:SetWidth(width)
+            local count = Count(o)
+            local on
+            if o.kind == "special" then
+              on = not db.specialOff[o.special]
+              row.text:SetTextColor(active[o.special] and count > 0 and .2 or 1, active[o.special] and count > 0 and 1 or .82, active[o.special] and count > 0 and .2 or 0)
+            else
+              on = db.worn[o.name] and true or false
+              row.text:SetTextColor(1, .82, 0)
+            end
+            row.check:SetChecked(on)
+            row.text:SetText(o.name)
+            row.text:SetAlpha(o.kind == "special" and count == 0 and .5 or 1)
+            if editing == o then
+              row.lit:SetColorTexture(hr, hg, hb, .35); row.lit:Show()
+            elseif on and o.kind ~= "special" then
+              row.lit:SetColorTexture(1, .82, 0, .15); row.lit:Show()
+            else
+              row.lit:Hide()
+            end
+            row:Show()
+            y = y + ROW + 1
           end
-          row.text:SetText(name .. (count > 0 and (" |cff999999(" .. count .. ")|r") or ""))
-          row.text:SetAlpha(o.kind == "special" and count == 0 and .5 or 1)
-          row.hl:SetShown(o == selected)
-          row:Show()
-          y = y + 19
         end
       end
-      y = y + 4
+      y = y + 2
     end
     for i = r + 1, #rows do rows[i]:Hide() end
     content:SetHeight(math.max(1, y))
+    if content.SetWidth then content:SetWidth(width) end
     scroll:UpdateScrollChildRect()
     for _, slot in ipairs(SLOTS) do
       local cb = Tick(slot)
@@ -596,7 +801,8 @@ pfUI:RegisterModule("outfitter", function ()
         if editing then cb:SetChecked(editing.items[slot] ~= nil) end
       end
     end
-    title:SetText(editing and format(T["Slots of %s"], editing.name) or T["Outfits"])
+    title:SetText(editing and format(T["Slots of %s"], editing.name) or T["Outfitter"])
+    newButton:SetText(editing and T["Done"] or T["New Outfit"])
     if of.display then of.display:Update() end
   end
   of.Refresh = Refresh

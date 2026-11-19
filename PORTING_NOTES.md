@@ -3,7 +3,57 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 60 (this build)
+## Build 61 (this build)
+
+Your build 60 report, three batches.
+
+### Keybind mode, character window, Friends, clock
+- Keybind mode (hoverbind) lights the button under the mouse (a frame in the highlight colour) and no longer prints
+  false "overridden by CLICK pf..." lines.
+- The stats panel and the outfits panel are inside the character window's border now: the border grows round them
+  (one helper, `pfUI.api.ExtendWindow`), so they are no longer a separate, taller box. The cards' titles are centred.
+  Glancing blows stay between 0 and 100 %.
+- Friends window: the status drop down is hidden on 1.14 (it does nothing there); the Who list's drop down has one
+  box, in pfUI's colours.
+- Who list (and the other row lists: quest log, skills, reputation, ...) glide with the mouse wheel, as the
+  other windows.
+- Clock window: the time is centred, the stopwatch button sits in the corner.
+
+### Auction house, scroll bars, trinket bar, map, outfits, model zoom
+- Auction house: the search row (name, level range, rarity, usable, search) is one line of the same height.
+- Scroll bars are wider: General > Appearance > Scroll Bar Width (12 px by default). The game's own scroll bar art
+  behind them (quest window and others) is hidden.
+- Trinket bar and its menu: the action bars' slot background (the eagle in your case) and the glow on mouse-over.
+- World map: smaller again; it can be resized as on 1.12 (the scale setting is back, 0.7 by default). The map is
+  drawn smaller by resizing, not scaling (the 1.14 map needs its own scale), so check in game that the zone outline
+  under the mouse stays on the right spot.
+- Outfits laid out as Outfitter on 1.12: three groups that fold away (complete outfits, accessories, special
+  occasions), each outfit with a tick (worn) and an arrow opening its menu (wear / take off, rename, update from what
+  you wear, choose slots, disable, delete), and New Outfit under the list opening a small dialog (name, complete or
+  accessories, start from what you wear or empty). A click on an outfit's name wears it. While its slots are chosen,
+  the ticks show on the character window's slots and the button reads Done. An item no longer in the bags is named in
+  the chat, as is a change waiting for the end of combat.
+- Character and inspect windows: the mouse wheel zooms the model again.
+
+### Open (need the game)
+- Inspect: the text of /pfcompat inspect after a failed inspect.
+- Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
+  trash mob.
+- Spell hit in the stats panel against the gear's spell hit.
+
+### Checks in build 61 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 61
+1. Keybind mode (/hoverbind): the hovered button lights up.
+2. Character window: stats and outfits inside its border, card titles centred; mouse wheel zooms the model (also
+   inspect).
+3. Outfits: New Outfit, name, Okay; click the name to wear; the arrow's menu; fold a group.
+4. Auction house search row in one line; quest window scroll bar without Blizzard's art; scroll bars wider.
+5. Trinket bar: slot background and glow; world map size and the zone outline under the mouse.
+6. Friends: no status button, Who drop down with one box, Who list glides; clock centred.
+
+## Build 60
 
 ### Outfits button clear of the close button; the offline layout check sees pfUI's own buttons again
 - The layout check leaves out what the same windows show with pfUI's skins off (Blizzard's own layout). That run

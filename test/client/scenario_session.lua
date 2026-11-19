@@ -1274,6 +1274,37 @@ do
     if G.pfUI.charpanel and G.pfUI.charpanel.panel then
       check(G.pfUI.charpanel.panel:GetAlpha() == 0, "outfitter: the stats panel steps aside meanwhile")
     end
+    -- the 1.12 flow: New Outfit -> name -> Okay; a click on the row wears it; its menu; folding
+    step("outfitter: New Outfit dialog", function()
+      of.newButton:Click()
+      of.nameBox:SetText("Dialog Set")
+      of.startChoice[2]:Click()
+      of.dialog.okay:Click()
+    end)
+    local made = of.Find("Dialog Set")
+    check(made and made.kind == "complete" and not next(made.items) and not of.dialog:IsShown(),
+      "outfitter: the New Outfit dialog makes an outfit (here empty) and closes")
+    made.items = { [10] = link(110) }
+    step("outfitter: list refreshed", function() of.Refresh() end)
+    local rowFound
+    for _, r in ipairs(of.rows or {}) do if r.outfit == made and r:IsShown() then rowFound = r end end
+    check(rowFound, "outfitter: the new outfit has a row in its group")
+    if rowFound then
+      step("outfitter: wear by clicking the row", function() rowFound:Click() end)
+      check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: clicking the row wears the outfit")
+      step("outfitter: the row's menu", function() rowFound.arrow:Click() end)
+      check(of.menu:IsShown() and of.menu.items[1]:IsShown(), "outfitter: the arrow opens the outfit's menu")
+      step("outfitter: Choose slots from the menu", function()
+        for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Choose slots" then b:Click() end end
+      end)
+      check(not of.menu:IsShown() and of.newButton:GetText() == "Done", "outfitter: Choose slots shows the slot ticks and a Done button")
+      step("outfitter: Done", function() of.newButton:Click() end)
+      check(of.newButton:GetText() == "New Outfit", "outfitter: Done ends choosing the slots")
+      step("outfitter: fold the complete outfits", function() of.headers[1]:Click() end)
+      check(not rowFound:IsShown() or rowFound.outfit ~= made, "outfitter: a group's header folds it away")
+      step("outfitter: unfold", function() of.headers[1]:Click() end)
+    end
+    of.Delete(made)
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
     check(after == errs, "outfitter: no error with the panel open")
     step("outfitter: close", function() of.panel:Hide(); G.CharacterFrame:Hide() end)
