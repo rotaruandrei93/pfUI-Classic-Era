@@ -169,7 +169,10 @@ return function(mock)
               if p[1]:find("LEFT") then hasL = true end
               if p[1]:find("RIGHT") then hasR = true end
             end
-            local wrapping = od.wordwrap ~= false and (od.h or 0) > 0 and h > (select(2, textSize(od)) * 1.8)
+            -- (a text with a width and no height of its own grows as many lines as it needs in the
+            -- game, as the raid page's description)
+            local autoHeight = (od.h or 0) == 0 and (od.w or 0) > 0
+            local wrapping = od.wordwrap ~= false and (autoHeight or ((od.h or 0) > 0 and h > (select(2, textSize(od)) * 1.8)))
             if ((od.w or 0) > 0 or (hasL and hasR)) and not wrapping then
               local need = textSize(od) * effScale(o)
               if need > w * 1.15 + 4 then

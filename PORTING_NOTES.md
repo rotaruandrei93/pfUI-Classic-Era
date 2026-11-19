@@ -39,6 +39,12 @@ Your build 62 reports.
 - Help window: 1.14's help is a web page in a window (not 1.12's pages of buttons, which pfUI's skin was written for):
   the window gets pfUI's box and the page's grey background tiles go.
 
+### Friends window
+- The title is anchored at the window's top (1.14's own anchor for that name is the window's bottom), and the Who
+  page's search box fills its box instead of reaching 6 px over the buttons under it. (Build 62's offline check listed
+  both; the check also took the Raid page's description, which wraps onto lines of its own in the game, for cut text:
+  fixed in the check.)
+
 ### World map
 - Its size stays between what the top row needs and what the screen holds (your video: the row spilled out of a small
   map, and the map grew past the screen).

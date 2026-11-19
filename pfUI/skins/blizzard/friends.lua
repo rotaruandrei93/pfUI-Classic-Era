@@ -204,6 +204,21 @@ pfUI:RegisterSkin("Friends", function ()
     if _G.FriendsFrame_SelectFriend then hooksecurefunc("FriendsFrame_SelectFriend", UpdateButtons) end
   end
 
+  -- the title at the window's top (pfUI's border): 1.14's XML anchors the title named
+  -- FriendsFrameTitleText to the frame's bottom (the template's title sits on top)
+  if pfUI_Compat114 and _G.FriendsFrameTitleText then
+    FriendsFrameTitleText:ClearAllPoints()
+    FriendsFrameTitleText:SetPoint("TOP", frame.backdrop or frame, "TOP", 0, -6)
+  end
+
+  -- the who page's search box: as large as its box (the inset), not 6 px over the buttons under it
+  if pfUI_Compat114 and _G.WhoFrameEditBox and _G.WhoFrameEditBoxInset then
+    WhoFrameEditBox:ClearAllPoints()
+    WhoFrameEditBox:SetPoint("TOPLEFT", WhoFrameEditBoxInset, "TOPLEFT", 0, 0)
+    WhoFrameEditBox:SetPoint("BOTTOMRIGHT", WhoFrameEditBoxInset, "BOTTOMRIGHT", 0, 0)
+    WhoFrameEditBox:SetTextInsets(6, 6, 0, 0)
+  end
+
   -- raid page: the "all assist" check box
   if _G.RaidFrameAllAssistCheckButton then try(SkinCheckbox, _G.RaidFrameAllAssistCheckButton) end
 
