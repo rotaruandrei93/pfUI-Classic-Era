@@ -38,7 +38,10 @@ buff tooltips. Rebuilt as the pfUI module `charpanel` (1.14 only), hooks only:
 - Next: ProcDoc, TrinketMenu, AutoMarker, Outfitter (replacing the equipment manager), one per build.
 
 ### Checks in build 52 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 107/107 checks (new: enchant database, enchant and temporary
+enchant names, missing enchant mark and its quality filter, enchant text beside the chest slot, stats panel shown and
+filled, the game's stat boxes hidden); 0 pfUI errors, 14 documented exceptions and 0 not-allowed taint, 0 layout
+findings in the default session, all six profiles and with every option on.
 
 ### In-game checklist for build 52
 1. Character window: enchants beside the slots; a red bar on an enchantable epic without enchant.
