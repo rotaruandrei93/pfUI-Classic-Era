@@ -110,7 +110,7 @@ pfUI:RegisterSkin("Auctionhouse", function ()
         BrowsePrevPageButton:ClearAllPoints()
         BrowsePrevPageButton:SetPoint("LEFT", BrowseButton8, "LEFT", 5, 0)
         BrowseNextPageButton:ClearAllPoints()
-        BrowseNextPageButton:SetPoint("RIGHT", BrowseButton8, "RIGHT", -170, 0)
+        BrowseNextPageButton:SetPoint("RIGHT", BrowseButton8, "RIGHT", -5, 0)
         if BrowseSearchCountText then
           BrowseSearchCountText:ClearAllPoints()
           BrowseSearchCountText:SetPoint("CENTER", BrowseButton8, "CENTER", 0, 0)

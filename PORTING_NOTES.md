@@ -12,7 +12,10 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
 - Inspect: your trace stops right after InspectUnit, so the game's InspectFrame_Show stopped part-way (it never asked
   the server). The trace now says whether InspectFrame_Show ran to its end and what CanInspect answered there, plus
   the game's error if one came: please send /pfcompat inspect again when it happens.
-- Auction house page line: as your screenshot shows, right.
+- Auction house page line as in your example: "Prev" at its left end, the count in the middle, "Next" at its right
+  end by the scroll bar (build 66 to 68 kept Next away from the right end, so it stood in the middle). As on
+  Blizzard's own window, the line is the list's last row: it shows over that row's prices when the list is scrolled
+  to a full last row.
 
 ### Checks in build 69 (offline)
 CHECKS_LINE
