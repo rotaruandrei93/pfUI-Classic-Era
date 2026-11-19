@@ -255,10 +255,10 @@ pfUI:RegisterModule("hoverbind", function ()
     lit = frame
     if lit and lit.hl then lit.hl:Show() end
   end))
-  pfUI.hoverbind:HookScript("OnHide", function()
+  pfUI.hoverbind:HookScript("OnHide", pfScript("OnHide", function()
     if lit and lit.hl then lit.hl:Hide() end
     lit = nil
-  end)
+  end))
 
   pfUI.hoverbind:SetScript("OnEvent",pfScript("OnEvent", function()
     -- disable hoverbind so player gets back control of their keyboard to fight

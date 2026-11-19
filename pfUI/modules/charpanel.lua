@@ -298,8 +298,15 @@ pfUI:RegisterModule("charpanel", function ()
   events:RegisterEvent("UNIT_INVENTORY_CHANGED")
   events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
   events:RegisterEvent("PLAYER_LEVEL_UP")
+  -- (an inspected player's items, with their enchants, are complete once the game says so)
+  events:RegisterEvent("INSPECT_READY")
   events:SetScript("OnEvent", pfScript("OnEvent", function(_, event, unit)
     if event == "GET_ITEM_INFO_RECEIVED" and not waiting then return end
+    if event == "INSPECT_READY" then
+      local iu = InspectUnit()
+      if iu and _G.InspectPaperDollFrame and InspectPaperDollFrame:IsVisible() then UpdateAll("Inspect", iu, true) end
+      return
+    end
     if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" and unit ~= InspectUnit() then return end
     RefreshVisible()
   end))

@@ -232,13 +232,7 @@ pfUI:RegisterModule("map", function ()
       btn.text = _G["pfUI_map_autozoneswitchText"]
       CreateBackdrop(btn, nil, true)
       btn:SetSize(14, 14)
-      if WorldMapFrame.ScrollContainer then
-        -- 1.14 has a third drop down (Battle Map) where 1.12 had room: the toggle goes to the
-        -- empty strip below the map, with its label on the right
-        btn:SetPoint("BOTTOMLEFT", WorldMapFrame, "BOTTOMLEFT", 16, 8)
-        btn.text:ClearAllPoints()
-        btn.text:SetPoint("LEFT", btn, "RIGHT", 6, 1)
-        btn.text:SetJustifyH("LEFT")
+      if false then
       else
         if WorldMapContinentDropDown then
           btn:SetPoint("RIGHT", WorldMapContinentDropDown, "LEFT", -8, 2)
@@ -281,9 +275,14 @@ pfUI:RegisterModule("map", function ()
           region:SetPoint("TOP", WorldMapFrame, "TOP", 0, -8)
         end
       end
+      -- (the row as on 1.12: "Switch to current zone", Continent, Zone and Zoom Out across the top,
+      -- the first drop down left of the middle; the title goes, as 1.12 had none)
+      for _, region in ipairs(border and { border:GetRegions() } or {}) do
+        if region:GetObjectType() == "FontString" and region:GetText() == WORLD_MAP then region:SetAlpha(0) end
+      end
       if WorldMapContinentDropDown then
         WorldMapContinentDropDown:ClearAllPoints()
-        WorldMapContinentDropDown:SetPoint("TOPLEFT", WorldMapFrame, "TOPLEFT", -4, -35)
+        WorldMapContinentDropDown:SetPoint("TOPRIGHT", WorldMapFrame, "TOP", -20, -30)
       end
       if WorldMapMagnifyingGlassButton then
         WorldMapMagnifyingGlassButton:ClearAllPoints()
@@ -292,7 +291,7 @@ pfUI:RegisterModule("map", function ()
       local battle = WorldMapZoneMinimapDropDown
       if battle then
         battle:ClearAllPoints()
-        battle:SetPoint("BOTTOMRIGHT", WorldMapFrame, "BOTTOMRIGHT", 0, -3)
+        battle:SetPoint("BOTTOM", WorldMapFrame, "BOTTOM", 40, -3)
         for _, region in ipairs({ battle:GetRegions() }) do
           if region:GetObjectType() == "FontString" and region:GetText() == BATTLEFIELD_MINIMAP then
             region:ClearAllPoints()
@@ -316,10 +315,20 @@ pfUI:RegisterModule("map", function ()
     if not WorldMapButton.coords then
       WorldMapButton.coords = CreateFrame("Frame", "pfWorldMapButtonCoords", WorldMapButton)
       WorldMapButton.coords.text = WorldMapButton.coords:CreateFontString(nil, "OVERLAY")
-      WorldMapButton.coords.text:SetPoint("BOTTOMRIGHT", WorldMapButton, "BOTTOMRIGHT", -10, 10)
+      if resizeMap then
+        -- (as on 1.12 with pfQuest: "Cursor:" below the map on the left, "Player:" on the right)
+        WorldMapButton.coords.text:SetPoint("BOTTOMLEFT", WorldMapFrame, "BOTTOMLEFT", 12, 9)
+        WorldMapButton.coords.player = WorldMapButton.coords:CreateFontString(nil, "OVERLAY")
+        WorldMapButton.coords.player:SetPoint("BOTTOMRIGHT", WorldMapFrame, "BOTTOMRIGHT", -12, 9)
+        WorldMapButton.coords.player:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
+        WorldMapButton.coords.player:SetTextColor(1, .82, 0)
+        WorldMapButton.coords.text:SetTextColor(1, .82, 0)
+      else
+        WorldMapButton.coords.text:SetPoint("BOTTOMRIGHT", WorldMapButton, "BOTTOMRIGHT", -10, 10)
+      end
       WorldMapButton.coords.text:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
-      WorldMapButton.coords.text:SetTextColor(1, 1, 1)
-      WorldMapButton.coords.text:SetJustifyH("RIGHT")
+      if not resizeMap then WorldMapButton.coords.text:SetTextColor(1, 1, 1) end
+      WorldMapButton.coords.text:SetJustifyH(resizeMap and "LEFT" or "RIGHT")
 
       WorldMapButton.coords:SetScript("OnUpdate", pfScript("OnUpdate", function()
         local width, height = WorldMapButton:GetSize()
@@ -338,7 +347,15 @@ pfUI:RegisterModule("map", function ()
           if nx and ny then mx, my = nx * 100, ny * 100 end
         end
 
-        if mx and my and mx >= 0 and mx <= 100 and my >= 0 and my <= 100 and WorldMapButton:IsMouseOver() then
+        local inside = mx and my and mx >= 0 and mx <= 100 and my >= 0 and my <= 100 and WorldMapButton:IsMouseOver()
+        if resizeMap then
+          WorldMapButton.coords.text:SetText(inside and format("%s: %.1f / %.1f", T["Cursor"], mx, my) or (T["Cursor"] .. ": N/A"))
+          local pos = C_Map and C_Map.GetPlayerMapPosition and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
+            and C_Map.GetPlayerMapPosition(WorldMapFrame:GetMapID(), "player")
+          local px, py
+          if pos and pos.GetXY then px, py = pos:GetXY() end
+          WorldMapButton.coords.player:SetText(px and px > 0 and format("%s: %.1f / %.1f", T["Player"], px * 100, py * 100) or (T["Player"] .. ": N/A"))
+        elseif inside then
           WorldMapButton.coords.text:SetFormattedText('%.1f / %.1f', mx, my)
         else
           WorldMapButton.coords.text:SetText("")

@@ -1336,6 +1336,24 @@ do
       check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the row's tick wears the outfit")
       step("outfitter: the row's menu", function() rowFound.arrow:Click() end)
       check(of.menu:IsShown() and of.menu.items[1]:IsShown(), "outfitter: the arrow opens the outfit's menu")
+      -- Key Binding > Outfit 3, then the binding wears it
+      local keyEntry
+      for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Key Binding" then keyEntry = b end end
+      check(keyEntry and keyEntry.entry and keyEntry.entry.sub, "outfitter: the menu has Key Binding with Outfit 1 to 10")
+      if keyEntry then
+        step("outfitter: Key Binding > Outfit 3", function()
+          keyEntry:GetScript("OnEnter")(keyEntry)
+          of.submenu.items[3]:Click()
+        end)
+        check(made.binding == 3 and of.submenu.items[3]:IsVisible() == false, "outfitter: an outfit takes a key binding from its menu")
+        G.pfUI_outfitter.worn["Dialog Set"] = nil
+        step("outfitter: the Outfit 3 key", function() of.WearIndex(3) end)
+        check(G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the key wears the outfit given it")
+        step("outfitter: the menu again", function() rowFound.arrow:Click() end)
+      end
+      local bankEntry
+      for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Deposit all items to bank" then bankEntry = b end end
+      check(bankEntry and bankEntry.entry.disabled, "outfitter: the bank entries are there, greyed with the bank closed")
       step("outfitter: Accessories from the menu", function()
         for _, b in ipairs(of.menu.items) do if b:IsShown() and b.text:GetText() == "Accessories" then b:Click() end end
       end)
@@ -1348,6 +1366,20 @@ do
       step("outfitter: Options and About tabs", function() of.tabs[2]:Click(); of.tabs[3]:Click(); of.tabs[1]:Click() end)
     end
     of.Delete(made)
+    -- Optimize for: the stats read from tooltip lines
+    local agi = of.STATS[1][2][1]
+    local heal
+    for _, st in ipairs(of.STATS[3][2]) do if st.key == "HEAL" then heal = st end end
+    check(of.StatValue({ "+12 agility", "+5 stamina" }, agi) == 12
+      and of.StatValue({ "equip: increases damage and healing done by magical spells and effects by up to 20.",
+        "equip: increases healing done by spells and effects by up to 44." }, heal) == 64,
+      "outfitter: Optimize for reads the stat from the item's lines")
+    step("outfitter: the Options and minimap button", function()
+      G.pfUI_config.outfitter.minimap = "1"; of.UpdateConfig()
+    end)
+    check(of.minimap and of.minimap:IsShown(), "outfitter: Show Minimap Button shows Outfitter's minimap button")
+    step("outfitter: minimap button menu", function() of.minimap:Click(); of.menu:Hide() end)
+    G.pfUI_config.outfitter.minimap = "0"; of.UpdateConfig()
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
     check(after == errs, "outfitter: no error with the window open")
     -- the name stays over the character with the side panels open

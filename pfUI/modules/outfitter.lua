@@ -306,7 +306,14 @@ pfUI:RegisterModule("outfitter", function ()
   of.Apply = Apply
 
   -- [[ the outfits' actions ]] -------------------------------------------------------------------
+  -- Outfitter's "Remember cloak and helm settings": each outfit keeps whether its helm and cloak
+  -- show, put back when it is worn
+  local function KeepVisibility(o)
+    if ShowingHelm then o.helm = ShowingHelm() and true or false end
+    if ShowingCloak then o.cloak = ShowingCloak() and true or false end
+  end
   local function Snapshot(o, onlyIncluded)
+    KeepVisibility(o)
     local items = {}
     for _, slot in ipairs(SLOTS) do
       if not onlyIncluded or o.items[slot] ~= nil then
@@ -337,14 +344,148 @@ pfUI:RegisterModule("outfitter", function ()
   end
   for _, o in ipairs(db.outfits) do Recategorize(o) end
 
+  -- [ Optimize for ] (Outfitter's New Outfit choice: an outfit of the bags' and worn items with the
+  -- most of one stat; the stats are read from the items' tooltips, as Outfitter did, so "Equip:"
+  -- bonuses and a server's own items count; items with red lines (not usable) are left out)
+  local function S(key, label, ...) return { key = key, label = label, patterns = { ... } } end
+  local SPELL = "damage and healing done by magical spells and effects by up to (%d+)"
+  local function School(name) return "damage done by " .. name .. " spells and effects by up to (%d+)" end
+  local function Res(name) return "%+(%d+) " .. name .. " resistance" end
+  local STATS = {
+    { T["Stats"], {
+      S("AGI", T["Agility"], "%+(%d+) agility"), S("ARMOR", ARMOR or T["Armor"], "^(%d+) armor"),
+      S("DEF", T["Defense"], "%+(%d+) defense", "increased defense %+(%d+)"), S("INT", T["Intellect"], "%+(%d+) intellect"),
+      S("SPI", T["Spirit"], "%+(%d+) spirit"), S("STA", T["Stamina"], "%+(%d+) stamina"), S("STR", T["Strength"], "%+(%d+) strength") } },
+    { T["Melee"], {
+      S("AP", T["Attack Power"], "%+(%d+) attack power"), S("CRIT", T["Critical Strike"], "critical strike by (%d+)%%"),
+      S("HIT", T["Hit"], "chance to hit by (%d+)%%"), S("DODGE", T["Dodge"], "dodge an attack by (%d+)%%"),
+      S("PARRY", T["Parry"], "parry an attack by (%d+)%%"), S("BLOCK", T["Block"], "block attacks with a shield by (%d+)%%") } },
+    { T["Healing and Spells"], {
+      S("SPELLCRIT", T["Spell Critical Strike"], "critical strike with spells by (%d+)%%"),
+      S("SPELLDMG", T["Spell Damage"], SPELL), S("FROSTDMG", T["Frost Spell Damage"], SPELL, School("frost")),
+      S("FIREDMG", T["Fire Spell Damage"], SPELL, School("fire")), S("ARCANEDMG", T["Arcane Spell Damage"], SPELL, School("arcane")),
+      S("SHADOWDMG", T["Shadow Spell Damage"], SPELL, School("shadow")), S("NATUREDMG", T["Nature Spell Damage"], SPELL, School("nature")),
+      S("HEAL", T["Healing"], SPELL, "healing done by spells and effects by up to (%d+)"),
+      S("SPELLHIT", T["Spell Hit"], "hit with spells by (%d+)%%") } },
+    { T["Regeneration"], {
+      S("MP5", T["Mana Regeneration"], "restores (%d+) mana per 5 sec"), S("HP5", T["Health Regeneration"], "restores (%d+) health per 5 sec") } },
+    { T["Resistances"], {
+      S("FIRERES", T["Fire Resistance"], Res("fire"), "%+(%d+) all resistances"), S("FROSTRES", T["Frost Resistance"], Res("frost"), "%+(%d+) all resistances"),
+      S("NATURERES", T["Nature Resistance"], Res("nature"), "%+(%d+) all resistances"), S("SHADOWRES", T["Shadow Resistance"], Res("shadow"), "%+(%d+) all resistances"),
+      S("ARCANERES", T["Arcane Resistance"], Res("arcane"), "%+(%d+) all resistances") } },
+    { T["Trade Skills"], {
+      S("FISH", T["Fishing"], "fishing %+(%d+)"), S("HERB", T["Herbalism"], "herbalism %+(%d+)"),
+      S("MINE", T["Mining"], "mining %+(%d+)"), S("SKIN", T["Skinning"], "skinning %+(%d+)") } },
+  }
+  of.STATS = STATS
+
+  local scan = CreateFrame("GameTooltip", "pfOutfitterScan", UIParent, "GameTooltipTemplate")
+  local function ScanLines(setter, ...)
+    scan:SetOwner(WorldFrame, "ANCHOR_NONE")
+    scan:ClearLines()
+    scan[setter](scan, ...)
+    local lines, usable = {}, true
+    for i = 2, scan:NumLines() or 0 do
+      local fs = _G["pfOutfitterScanTextLeft" .. i]
+      local text = fs and fs:GetText()
+      if text then
+        table.insert(lines, strlower(text))
+        local r, g, b = fs:GetTextColor()
+        if r and r > .9 and g < .2 and b < .2 then usable = false end
+      end
+      local right = _G["pfOutfitterScanTextRight" .. i]
+      if right and right:IsShown() and right:GetText() then
+        local r, g, b = right:GetTextColor()
+        if r and r > .9 and g < .2 and b < .2 then usable = false end
+      end
+    end
+    scan:Hide()
+    return lines, usable
+  end
+  of.ScanLines = ScanLines
+  local function Value(lines, stat)
+    local v = 0
+    for _, line in ipairs(lines) do
+      for _, p in ipairs(stat.patterns) do
+        local n = line:match(p)
+        if n then v = v + (tonumber(n) or 0) break end
+      end
+    end
+    return v
+  end
+  of.StatValue = Value
+
+  local INVTYPE = {
+    INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_BODY = { 4 }, INVTYPE_CHEST = { 5 },
+    INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 },
+    INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 },
+    INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 }, INVTYPE_TABARD = { 19 },
+  }
+  function of.Optimize(o, stat)
+    local cands = {} -- { link, value, loc, equipLoc }
+    local function Add(link, setter, a, b, loc)
+      if not link then return end
+      local equipLoc = select(9, GetItemInfo(link))
+      if not equipLoc or equipLoc == "" then return end
+      local lines, usable = ScanLines(setter, a, b)
+      if not usable then return end
+      local v = Value(lines, stat)
+      if v > 0 then table.insert(cands, { link = link, value = v, loc = loc, equipLoc = equipLoc }) end
+    end
+    for _, slot in ipairs(SLOTS) do Add(GetInventoryItemLink("player", slot), "SetInventoryItem", "player", slot, "inv:" .. slot) end
+    for bag = 0, 4 do
+      for slot = 1, GetContainerNumSlots(bag) or 0 do
+        Add(GetContainerItemLink(bag, slot), "SetBagItem", bag, slot, bag .. ":" .. slot)
+      end
+    end
+    table.sort(cands, function(x, y) return x.value > y.value end)
+    local items, used = {}, {}
+    -- armour, jewellery, ranged: the best for each slot (two slots for rings and trinkets)
+    for _, c in ipairs(cands) do
+      local slots = INVTYPE[c.equipLoc]
+      if slots and not used[c.loc] then
+        for _, slot in ipairs(slots) do
+          if items[slot] == nil then items[slot] = c.link; used[c.loc] = true break end
+        end
+      end
+    end
+    -- weapons: the best two-hander against the best main hand and off hand together
+    local two, main, off
+    local dual = CanDualWield and CanDualWield()
+    for _, c in ipairs(cands) do
+      local l = c.equipLoc
+      if l == "INVTYPE_2HWEAPON" and not two then two = c end
+      if (l == "INVTYPE_WEAPON" or l == "INVTYPE_WEAPONMAINHAND") and not main then main = c end
+    end
+    for _, c in ipairs(cands) do
+      local l = c.equipLoc
+      if c ~= main and not off and (l == "INVTYPE_WEAPONOFFHAND" or l == "INVTYPE_SHIELD" or l == "INVTYPE_HOLDABLE"
+        or (dual and l == "INVTYPE_WEAPON")) then off = c end
+    end
+    local pair = (main and main.value or 0) + (off and off.value or 0)
+    if two and two.value >= pair then
+      items[16], items[17] = two.link, false
+    else
+      if main then items[16] = main.link end
+      if off then items[17] = off.link end
+    end
+    o.items = items
+    if not next(items) then Print(format(T["no items with %s found"], stat.label)) end
+    Recategorize(o)
+  end
+
   -- empty: no slots yet (ticked on the character window); otherwise all that is worn
   -- (Outfitter's "Use Current Outfit" and "Create Empty Outfit")
+  -- (empty: true for an empty outfit, or a stat of of.STATS to optimise for)
   function of.New(name, empty)
     name = strtrim(name or "")
     if name == "" or Find(name) then Print(T["give the outfit a name not used yet"]) return end
     local o = { name = name, kind = "partial", items = {} }
-    if not empty then
+    if type(empty) == "table" then
+      of.Optimize(o, empty)
+    elseif not empty then
       for _, slot in ipairs(SLOTS) do o.items[slot] = GetInventoryItemLink("player", slot) or false end
+      KeepVisibility(o)
     end
     Recategorize(o)
     table.insert(db.outfits, o)
@@ -363,19 +504,101 @@ pfUI:RegisterModule("outfitter", function ()
       db.worn[name] = not db.worn[name] or nil
     end
     wipe(missing)
+    if C.outfitter.helmcloak == "1" and db.worn[name] then
+      if o.helm ~= nil and ShowHelm and o.items[1] ~= nil then ShowHelm(o.helm) end
+      if o.cloak ~= nil and ShowCloak and o.items[15] ~= nil then ShowCloak(o.cloak) end
+    end
     Apply()
     if pending then Print(T["the rest goes on after combat (or the cast)"]) end
   end
 
+  -- the key bindings Outfit 1 to 10: the outfit given that key in its menu (Key Binding), as in
+  -- Outfitter; with none given any, the n-th outfit of the list (pfUI's builds 56 to 61)
+  function of.SetBinding(o, i)
+    for _, other in ipairs(db.outfits) do if other.binding == i then other.binding = nil end end
+    if o.binding == i then o.binding = nil else o.binding = i end
+  end
   function of.WearIndex(i)
-    local n = 0
+    local target, any
     for _, o in ipairs(db.outfits) do
-      if o.kind ~= "special" then
-        n = n + 1
-        if n == i then of.Wear(o.name) return end
+      if o.binding then any = true end
+      if o.binding == i then target = o end
+    end
+    if not any then
+      local n = 0
+      for _, o in ipairs(db.outfits) do
+        if o.kind ~= "special" then
+          n = n + 1
+          if n == i then target = o break end
+        end
       end
     end
+    if not target then return end
+    if target.kind == "special" then
+      db.specialOff[target.special] = not db.specialOff[target.special] or nil
+      Apply()
+    else
+      of.Wear(target.name)
+    end
+    -- Outfitter's "Show key binding outfit changes"
+    if C.outfitter.hotkeymsg == "1" and UIErrorsFrame then
+      local on = target.kind == "special" and not db.specialOff[target.special] or db.worn[target.name]
+      UIErrorsFrame:AddMessage(format(on and T["Outfitter: %s"] or T["Outfitter: %s off"], target.name), 1, .82, 0)
+    end
   end
+
+  -- [ the bank ] (Outfitter's Deposit / Withdraw: an outfit's items between the bags and the bank,
+  -- with the bank open; worn items stay; unique: items no other outfit uses)
+  local BANK = { BANK_CONTAINER or -1 }
+  for b = (NUM_BAG_SLOTS or 4) + 1, (NUM_BAG_SLOTS or 4) + (NUM_BANKBAGSLOTS or 6) do table.insert(BANK, b) end
+  local BAGS = { 0, 1, 2, 3, 4 }
+  local function FreeSlots(containers)
+    local free = {}
+    for _, bag in ipairs(containers) do
+      for slot = 1, GetContainerNumSlots(bag) or 0 do
+        if not GetContainerItemLink(bag, slot) then table.insert(free, { bag, slot }) end
+      end
+    end
+    return free
+  end
+  local function Move(o, from, to, unique)
+    local ids = {}
+    for _, link in pairs(o.items) do
+      local id = link and ItemID(link)
+      if id then ids[id] = true end
+    end
+    if unique then
+      for _, other in ipairs(db.outfits) do
+        if other ~= o then for _, link in pairs(other.items) do local id = link and ItemID(link); if id then ids[id] = nil end end end
+      end
+    end
+    local free = FreeSlots(to)
+    local moved, full = 0, false
+    for _, bag in ipairs(from) do
+      for slot = 1, GetContainerNumSlots(bag) or 0 do
+        local link = GetContainerItemLink(bag, slot)
+        local id = link and ItemID(link)
+        if id and ids[id] then
+          local target = table.remove(free, 1)
+          if not target then full = true break end
+          PickupContainerItem(bag, slot)
+          PickupContainerItem(target[1], target[2])
+          ids[id] = nil
+          moved = moved + 1
+        end
+      end
+      if full then break end
+    end
+    ClearCursor()
+    if full then Print(T["no room left for the rest"]) end
+    return moved
+  end
+  function of.Deposit(o, unique) if of.bankOpen then Move(o, BAGS, BANK, unique) end end
+  function of.Withdraw(o) if of.bankOpen then Move(o, BANK, BAGS) end end
+  local bankEvents = CreateFrame("Frame")
+  bankEvents:RegisterEvent("BANKFRAME_OPENED")
+  bankEvents:RegisterEvent("BANKFRAME_CLOSED")
+  bankEvents:SetScript("OnEvent", pfScript("OnEvent", function(_, event) of.bankOpen = event == "BANKFRAME_OPENED" or nil end))
 
   function of.Update(o) Snapshot(o, true); Print(format(T["%s updated from what you wear"], o.name)); if Refresh then Refresh() end end
   function of.Delete(o)
@@ -502,7 +725,7 @@ pfUI:RegisterModule("outfitter", function ()
     return p
   end
   local list, options, about = Page(), Page(), Page()
-  options.heading:SetText(T["Options"])
+  options.heading:SetText(T["Outfitter Options"])
   about.heading:SetText(T["About Outfitter"])
 
   local tabs = {}
@@ -535,10 +758,15 @@ pfUI:RegisterModule("outfitter", function ()
   -- [ Options ]: the module's settings (also in pfUI's settings: Character > Outfits)
   do
     local y = -40
+    -- (Outfitter's options, then pfUI's two of its own)
     for _, o in ipairs({
+      { "minimap", T["Show Minimap Button"] },
+      { "helmcloak", T["Remember cloak and helm settings"] },
+      { "hotkeymsg", T["Show key binding outfit changes"] },
+      { "display", T["Display current outfit in small window"] },
+      { "hidedisabled", T["Hide disabled outfits from list"] },
       { "auto", T["Wear Special Outfits By Themselves (Riding, City, Forms, ...)"] },
       { "target", T["Outfits For The Target (Boss, Level 63, Trash, ...)"] },
-      { "display", T["Show The Outfits Worn On Screen"] },
     }) do
       local cb = CreateFrame("CheckButton", nil, options, "UICheckButtonTemplate")
       cb:SetSize(16, 16)
@@ -553,6 +781,7 @@ pfUI:RegisterModule("outfitter", function ()
       cb:SetScript("OnClick", pfScript("OnClick", function(self)
         C.outfitter[o[1]] = self:GetChecked() and "1" or "0"
         if o[1] == "target" and C.outfitter.target ~= "1" then wipe(targetState) end
+        if o[1] == "minimap" and of.minimap then of.minimap:Update() end
         Apply()
       end))
       y = y - 26
@@ -579,55 +808,99 @@ pfUI:RegisterModule("outfitter", function ()
   local rows, headers = {}, {}
   of.rows, of.headers = rows, headers
 
-  -- [ menus ] (pfUI's own small menu: Blizzard's drop down lists are left alone)
-  menu = CreateFrame("Frame", "pfOutfitterMenu", UIParent)
-  menu:SetFrameStrata("FULLSCREEN_DIALOG")
-  menu:SetWidth(170)
-  CreateBackdrop(menu, nil, true)
-  menu:EnableMouse(true)
-  menu:Hide()
-  menu.items = {}
-  of.menu = menu
-  local function MenuItem(i)
-    local b = menu.items[i]
+  -- [ menus ] (pfUI's own small menus, as Outfitter's: a title, entries with a tick, greyed ones,
+  -- and a second menu beside an entry with an arrow; Blizzard's drop down lists are left alone)
+  local function NewMenu(name)
+    local m = CreateFrame("Frame", name, UIParent)
+    m:SetFrameStrata("FULLSCREEN_DIALOG")
+    m:SetWidth(190)
+    CreateBackdrop(m, nil, true)
+    m:EnableMouse(true)
+    m:Hide()
+    m.items = {}
+    return m
+  end
+  menu = NewMenu("pfOutfitterMenu")
+  local submenu = NewMenu("pfOutfitterSubMenu")
+  submenu:SetFrameLevel(menu:GetFrameLevel() + 10)
+  menu:HookScript("OnHide", pfScript("OnHide", function() submenu:Hide() end))
+  of.menu, of.submenu = menu, submenu
+  local Fill
+  local function MenuItem(m, i)
+    local b = m.items[i]
     if b then return b end
-    b = CreateFrame("Button", nil, menu)
+    b = CreateFrame("Button", nil, m)
     b:SetHeight(16)
-    b:SetPoint("TOPLEFT", menu, "TOPLEFT", 4, -4 - (i - 1) * 16)
-    b:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -4, -4 - (i - 1) * 16)
+    b:SetPoint("TOPLEFT", m, "TOPLEFT", 4, -4 - (i - 1) * 16)
+    b:SetPoint("TOPRIGHT", m, "TOPRIGHT", -4, -4 - (i - 1) * 16)
     b.check = b:CreateTexture(nil, "OVERLAY")
     b.check:SetSize(14, 14)
     b.check:SetPoint("LEFT", b, "LEFT", 2, 0)
     b.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
     b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.text:SetPoint("LEFT", b, "LEFT", 18, 0)
+    b.arrow = b:CreateTexture(nil, "OVERLAY")
+    b.arrow:SetSize(10, 10)
+    b.arrow:SetPoint("RIGHT", b, "RIGHT", -2, 0)
+    b.arrow:SetTexture(pfUI.media["img:right"])
+    b.arrow:SetVertexColor(1, .82, 0)
     b.hl = b:CreateTexture(nil, "BACKGROUND")
     b.hl:SetAllPoints()
     local r, g, bl = GetHighlightColor()
     b.hl:SetColorTexture(r, g, bl, .3)
     b.hl:Hide()
-    b:SetScript("OnEnter", pfScript("OnEnter", function(self) self.hl:Show() end))
+    b:SetScript("OnEnter", pfScript("OnEnter", function(self)
+      if self.entry and (self.entry.header or self.entry.disabled) then return end
+      self.hl:Show()
+      -- (an entry with a list opens it beside; another entry of the first menu closes it)
+      if m == menu then
+        if self.entry and self.entry.sub then
+          Fill(submenu, self.entry.sub)
+          submenu:ClearAllPoints()
+          submenu:SetPoint("TOPLEFT", self, "TOPRIGHT", 6, 4)
+          submenu:Show()
+        else
+          submenu:Hide()
+        end
+      end
+    end))
     b:SetScript("OnLeave", pfScript("OnLeave", function(self) self.hl:Hide() end))
     b:SetScript("OnClick", pfScript("OnClick", function(self)
+      local e = self.entry
+      if not e or e.header or e.disabled or e.sub then return end
       menu:Hide()
-      if self.fn then self.fn() end
+      if e[2] then e[2]() end
     end))
-    menu.items[i] = b
+    m.items[i] = b
     return b
   end
-  -- entries: { text, fn, checked }
+  -- entries: { text, fn, checked, header = bool, disabled = bool, sub = entries }
+  Fill = function(m, entries)
+    for i, e in ipairs(entries) do
+      local b = MenuItem(m, i)
+      b.entry = e
+      b.text:SetText(e[1])
+      if e.header then
+        b.text:SetTextColor(1, .82, 0)
+        b.text:SetPoint("LEFT", b, "LEFT", 2, 0)
+      else
+        local grey = e.disabled and .5 or 1
+        b.text:SetTextColor(grey, grey, grey)
+        b.text:SetPoint("LEFT", b, "LEFT", 18, 0)
+      end
+      b.check:SetShown(e[3] and true or false)
+      b.arrow:SetShown(e.sub and true or false)
+      b.hl:Hide()
+      b:Show()
+    end
+    for i = #entries + 1, #m.items do m.items[i]:Hide() end
+    m:SetHeight(#entries * 16 + 8)
+  end
   local function ShowMenu(owner, key, entries, point, relPoint)
     if menu:IsShown() and menu.key == key then menu:Hide() return end
     menu.key = key
-    for i, e in ipairs(entries) do
-      local b = MenuItem(i)
-      b.text:SetText(e[1])
-      b.fn = e[2]
-      b.check:SetShown(e[3] and true or false)
-      b:Show()
-    end
-    for i = #entries + 1, #menu.items do menu.items[i]:Hide() end
-    menu:SetHeight(#entries * 16 + 8)
+    submenu:Hide()
+    Fill(menu, entries)
     menu:ClearAllPoints()
     menu:SetPoint(point or "TOPRIGHT", owner, relPoint or "BOTTOMRIGHT", 0, -2)
     menu:Show()
@@ -635,26 +908,37 @@ pfUI:RegisterModule("outfitter", function ()
   of.ShowMenu = ShowMenu
 
   local OpenDialog
-  -- an outfit's menu (Outfitter's: disable, rename, delete, update to the current outfit, its group)
+  -- an outfit's menu, as Outfitter's: its name, Rename (Disable for a special one), Key Binding
+  -- (Outfit 1 to 10), Delete, Update to current, its group, and Bank (with the bank open)
   local function OutfitMenu(owner, o)
-    local entries = {}
+    local entries = { { o.name, header = true } }
     if o.kind == "special" then
       table.insert(entries, { T["Disable"], function() db.specialOff[o.special] = not db.specialOff[o.special] or nil; Apply() end,
         db.specialOff[o.special] })
     else
       table.insert(entries, { T["Rename"], function() OpenDialog(o) end })
     end
-    table.insert(entries, { T["Update to current outfit"], function() of.Update(o) end })
-    if o.kind == "partial" then
-      table.insert(entries, { T["Mix-n-match"], function() o.accessory = nil; Refresh() end, not o.accessory })
-      table.insert(entries, { T["Accessories"], function() o.accessory = true; Refresh() end, o.accessory })
+    local keys = {}
+    for i = 1, 10 do
+      table.insert(keys, { format(T["Outfit %d"], i), function() of.SetBinding(o, i) end, o.binding == i })
     end
+    table.insert(entries, { T["Key Binding"], sub = keys })
     if o.kind ~= "special" then
-      table.insert(entries, { "|cffff5555" .. DELETE .. "|r", function()
+      table.insert(entries, { DELETE, function()
         if selected == o then selected = nil end
         of.Delete(o)
       end })
     end
+    table.insert(entries, { T["Update to current"], function() of.Update(o) end })
+    if o.kind == "partial" then
+      table.insert(entries, { T["Mix-n-match"], function() o.accessory = nil; Refresh() end, not o.accessory })
+      table.insert(entries, { T["Accessories"], function() o.accessory = true; Refresh() end, o.accessory })
+    end
+    local closed = not of.bankOpen
+    table.insert(entries, { T["Bank"], header = true })
+    table.insert(entries, { T["Deposit all items to bank"], function() of.Deposit(o) end, nil, disabled = closed })
+    table.insert(entries, { T["Deposit unique items to bank"], function() of.Deposit(o, true) end, nil, disabled = closed })
+    table.insert(entries, { T["Withdraw items from bank"], function() of.Withdraw(o) end, nil, disabled = closed })
     ShowMenu(owner, o, entries)
   end
 
@@ -825,7 +1109,7 @@ pfUI:RegisterModule("outfitter", function ()
   of.nameBox = nameBox
   local usingLabel = dialog:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   usingLabel:SetPoint("TOPRIGHT", dialog, "TOPLEFT", 100, -68)
-  usingLabel:SetText(T["Create using:"])
+  usingLabel:SetText(T["Optimize for:"])
   local using = CreateFrame("Button", "pfOutfitterCreateUsing", dialog)
   using:SetSize(165, 20)
   using:SetPoint("LEFT", usingLabel, "RIGHT", 8, 0)
@@ -836,12 +1120,19 @@ pfUI:RegisterModule("outfitter", function ()
   using.arrow:SetTexture(pfUI.media["img:down"])
   using.value = 1
   local USING = { T["Use Current Outfit"], T["Create Empty Outfit"] }
-  local function SetUsing(i) using.value = i; using:SetText(USING[i]) end
+  -- (i: 1 the current outfit, 2 empty, or a stat to optimise for)
+  local function SetUsing(i) using.value = i; using:SetText(type(i) == "table" and i.label or USING[i]) end
   using:SetScript("OnClick", pfScript("OnClick", function(self)
-    ShowMenu(self, "using", {
+    local entries = {
       { USING[1], function() SetUsing(1) end, using.value == 1 },
       { USING[2], function() SetUsing(2) end, using.value == 2 },
-    }, "TOPLEFT", "BOTTOMLEFT")
+    }
+    for _, group in ipairs(STATS) do
+      local sub = {}
+      for _, stat in ipairs(group[2]) do table.insert(sub, { stat.label, function() SetUsing(stat) end, using.value == stat }) end
+      table.insert(entries, { group[1], sub = sub })
+    end
+    ShowMenu(self, "using", entries, "TOPLEFT", "BOTTOMLEFT")
   end))
   of.using, of.SetUsing = using, SetUsing
 
@@ -851,7 +1142,7 @@ pfUI:RegisterModule("outfitter", function ()
     if dialog.outfit then
       of.Rename(dialog.outfit, name)
     else
-      o = of.New(name, using.value == 2)
+      o = of.New(name, type(using.value) == "table" and using.value or using.value == 2)
       if not o then return end
       -- (selected: its slots show on the character, as in Outfitter)
       selected = o
@@ -930,7 +1221,8 @@ pfUI:RegisterModule("outfitter", function ()
       y = y + ROW
       if not db.folded[g[1]] then
         for _, o in ipairs(db.outfits) do
-          if Group(o) == g[1] then
+          local hidden = C.outfitter.hidedisabled == "1" and o.kind == "special" and db.specialOff[o.special]
+          if Group(o) == g[1] and not hidden then
             r = r + 1
             local row = Row(r)
             row.outfit = o
@@ -1037,7 +1329,62 @@ pfUI:RegisterModule("outfitter", function ()
     end
   end))
 
-  function of.UpdateConfig() Refresh() end
+  -- [[ the minimap button ]] (Outfitter's, with Options > Show Minimap Button): a click lists the
+  -- outfits to wear, dragging moves it round the minimap
+  do
+    local mb = CreateFrame("Button", "pfOutfitterMinimapButton", Minimap)
+    mb:SetSize(32, 32)
+    mb:SetFrameStrata("MEDIUM")
+    mb:SetFrameLevel(Minimap:GetFrameLevel() + 8)
+    mb:SetNormalTexture("Interface\\AddOns\\pfUI\\img\\outfitter\\minimap")
+    mb:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
+    mb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    mb:RegisterForDrag("LeftButton")
+    db.minimapAngle = db.minimapAngle or 200
+    local function Place()
+      local a = math.rad(db.minimapAngle)
+      local r = (Minimap:GetWidth() or 140) / 2 + 6
+      mb:ClearAllPoints()
+      mb:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
+    end
+    function mb:Update()
+      Place()
+      self:SetShown(C.outfitter.minimap == "1")
+    end
+    mb:SetScript("OnDragStart", pfScript("OnDragStart", function(self)
+      self:SetScript("OnUpdate", pfScript("OnUpdate", function()
+        local mx, my = Minimap:GetCenter()
+        local cx, cy = GetCursorPosition()
+        local s = Minimap:GetEffectiveScale()
+        db.minimapAngle = math.deg(math.atan2(cy / s - my, cx / s - mx))
+        Place()
+      end))
+    end))
+    mb:SetScript("OnDragStop", pfScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end))
+    mb:SetScript("OnClick", pfScript("OnClick", function(self)
+      local entries = { { T["Outfitter"], header = true } }
+      for _, o in ipairs(db.outfits) do
+        if o.kind ~= "special" then
+          table.insert(entries, { o.name, function() Toggle(o) end, db.worn[o.name] })
+        end
+      end
+      ShowMenu(self, "minimap", entries, "TOPRIGHT", "BOTTOMLEFT")
+    end))
+    mb:SetScript("OnEnter", pfScript("OnEnter", function(self)
+      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+      GameTooltip:SetText(T["Outfitter Minimap Button"], 1, 1, 1)
+      GameTooltip:AddLine(T["Click to select a different outfit or drag to re-position this button."], .8, .8, .8, true)
+      GameTooltip:Show()
+    end))
+    mb:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
+    of.minimap = mb
+    mb:Update()
+  end
+
+  function of.UpdateConfig()
+    if of.minimap then of.minimap:Update() end
+    Refresh()
+  end
 
   _G.SLASH_PFOUTFITTER1 = "/outfitter"
   _G.SlashCmdList.PFOUTFITTER = function(msg)

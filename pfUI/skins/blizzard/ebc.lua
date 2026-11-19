@@ -19,26 +19,32 @@ pfUI:RegisterSkin("Everlook Broadcasting", function ()
     end
   end
 
-  -- Dropdown panel
-  if EBCMinimapDropdown then
-    StripTextures(EBCMinimapDropdown)
-    CreateBackdrop(EBCMinimapDropdown, nil, nil, .75)
-    CreateBackdropShadow(EBCMinimapDropdown)
+  end)
 
-    -- Checkbuttons
+  -- the drop down panel: made on the radio's first open, after the minimap button (it stayed
+  -- Blizzard-looking when skinned with the button only)
+  WhenExists("EBCMinimapDropdown", function()
+    local dd = EBCMinimapDropdown
+    StripTextures(dd)
+    -- (a backdrop of its own, or a NineSlice, besides textures)
+    if dd.SetBackdrop and dd.GetBackdrop and dd:GetBackdrop() then dd:SetBackdrop(nil) end
+    if type(rawget(dd, "NineSlice")) == "table" then dd.NineSlice:SetAlpha(0) end
+    CreateBackdrop(dd, nil, nil, .75)
+    CreateBackdropShadow(dd)
+
     for i = 1, 2 do
       local cb = _G["EBCMinimapDropdownCheckButton" .. i]
-      if cb then
-        SkinCheckbox(cb)
-      end
+      if cb then SkinCheckbox(cb) end
     end
+    if _G.EBCMinimapDropdownSlider then SkinSlider(EBCMinimapDropdownSlider) end
 
-    -- Volume slider
-    if EBCMinimapDropdownSlider then
-      SkinSlider(EBCMinimapDropdownSlider)
+    -- "Join the Radio Discord!": three plain textures (a red panel button) and a text
+    local discord = _G.EBCDiscordBtn
+    if discord then
+      StripTextures(discord)
+      SkinButton(discord)
     end
-  end
-  -- the rest of the panel's controls, and its "Join the Radio Discord!" button
-  if _G.EBCMinimapDropdown then SkinControls(EBCMinimapDropdown) end
+    -- the rest of the panel's controls
+    SkinControls(dd)
   end)
 end)
