@@ -272,6 +272,7 @@ pfUI:RegisterModule("share", function ()
           end
         else
           f.readButton:Disable()
+          f.readButton.func = nil
           f.readButton.text:SetText(NOT_APPLICABLE)
         end
       end, f)
@@ -353,8 +354,10 @@ pfUI:RegisterModule("share", function ()
       f.readButton.text:SetAllPoints(f.readButton)
       f.readButton.text:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
       f.readButton.text:SetText(NOT_APPLICABLE)
+      -- (N/A until the text is a profile to decode or encode: nothing to do on a click then)
+      f.readButton:Disable()
       f.readButton:SetScript("OnClick", pfScript("OnClick", function()
-        this.func()
+        if this.func then this.func() end
       end))
     end
 

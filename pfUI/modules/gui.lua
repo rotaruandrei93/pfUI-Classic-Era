@@ -203,6 +203,14 @@ pfUI:RegisterModule("gui", function ()
     table.insert(order, page)
   end
 
+  -- the settings window's own scroll bars in pfUI's cyan (its logo and headings), as asked; the
+  -- other windows keep the highlight colour
+  local function CyanBar(bar)
+    local thumb = bar and bar.Track and bar.Track.Thumb
+    local fill = thumb and thumb.Fill
+    if fill and fill.SetColorTexture then fill:SetColorTexture(.2, 1, .8, .7) end
+  end
+
   -- [[ Window ]]
   pfUI.gui = CreateFrame("Frame", "pfConfigGUI", UIParent)
   pfUI.gui:SetMovable(true)
@@ -416,6 +424,7 @@ pfUI:RegisterModule("gui", function ()
   navView:SetElementExtent(20)
   navView:SetElementInitializer("Button", InitNavButton)
   ScrollUtil.InitScrollBoxListWithScrollBar(nav.ScrollBox, nav.ScrollBar, navView)
+  CyanBar(nav.ScrollBar)
   nav.ScrollBox:SetDataProvider(tree)
 
   -- the open page, or the search results
@@ -542,6 +551,7 @@ pfUI:RegisterModule("gui", function ()
   end)
 
   ScrollUtil.InitScrollBoxListWithScrollBar(list.ScrollBox, list.ScrollBar, listView)
+  CyanBar(list.ScrollBar)
 
   -- An open dropdown would set the setting that its row shows next, so the
   -- menus close when the rows move. OnScroll also fires on every layout pass
@@ -653,6 +663,7 @@ pfUI:RegisterModule("gui", function ()
 
       if page.populate then
         local scroll = CreateFrame("ScrollFrame", nil, page.frame, "pfUIScrollFrameTemplate")
+        CyanBar(scroll.ScrollBar)
         SetAllPointsOffset(scroll, page.frame, 2)
         page.frame.scroll = scroll
 

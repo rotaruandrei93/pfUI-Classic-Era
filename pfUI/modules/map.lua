@@ -62,8 +62,17 @@ pfUI:RegisterModule("map", function ()
   -- to the map art's shape (1002 x 668 at full size), or the art leaves an empty strip beside it
   local baseW, baseH = WorldMapFrame:GetSize()
   local artW, artH = baseW - 22, baseH - 100
+  -- the smallest map that holds the top row (Switch to current zone, Continent, Zone, Zoom Out,
+  -- about 620 px) and the largest the screen holds
+  local function MinScale() return math.min(1, (620 - 22) / artW) end
+  local function MaxScale()
+    local w, h = UIParent:GetWidth() or 0, UIParent:GetHeight() or 0
+    if w <= 0 or h <= 0 then return 2 end
+    return math.max(MinScale(), math.min((w - 40 - 22) / artW, (h - 40 - 100) / artH))
+  end
   local function ApplyScale(s)
     scale = s or scale or .85
+    if resizeMap then scale = math.max(MinScale(), math.min(MaxScale(), scale)) end
     -- 1.14 (build 61): resized again (build 51 kept Blizzard's full size, which was too big in the
     -- game). Its canvas works out the cursor with the frame's scale taken as 1 (raw
     -- GetCursorPosition / the canvas' own scale against Child:GetLeft()), so the map keeps scale 1
@@ -136,6 +145,9 @@ pfUI:RegisterModule("map", function ()
           local oldscale = resizeMap and scale or WorldMapFrame:GetScale()
           local point, rel, relpoint, offx, offy = WorldMapFrame:GetPoint()
           scale = Clamp(oldscale + delta/10, 0.1, 2.0)
+          -- 1.14 (a resize): not smaller than the row of controls at the top needs, not larger than
+          -- the screen (the video of build 62: the row spilled out, the map outgrew the screen)
+          if resizeMap then scale = Clamp(scale, MinScale(), MaxScale()) end
 
           -- recalculate world frame position based on old and new scale
           if point == "TOPLEFT" and relpoint == "TOPLEFT" and not resizeMap then
@@ -198,6 +210,22 @@ pfUI:RegisterModule("map", function ()
     LoadMovable(WorldMapFrame)
     -- (LoadMovable puts the saved scale on the frame; on 1.14 that is a size)
     if resizeMap then ApplyScale(scale) end
+
+    -- 1.14: the yellow outline of the area under the cursor (the game's MapHighlight pin). On the
+    -- RavenCraft / CapyCraft client it is drawn beside the area it outlines (a tenth of the map to
+    -- the left at any map size: the game's own data, not pfUI's resize). Map > "Outline The Area
+    -- Under The Cursor" turns it off; the pin itself is left alone, its texture is hidden after
+    -- each of the game's refreshes.
+    if pfUI_Compat114 and WorldMapFrame.EnumeratePinsByTemplate and not pfUI.map.outlineHooked then
+      for pin in WorldMapFrame:EnumeratePinsByTemplate("MapHighlightPinTemplate") do
+        if pin.Refresh and pin.HighlightTexture then
+          pfUI.map.outlineHooked = true
+          hooksecurefunc(pin, "Refresh", function(self)
+            if C.appearance.worldmap.outline == "0" then self.HighlightTexture:Hide() end
+          end)
+        end
+      end
+    end
 
     -- 1.14: Blizzard registers the map as a panel (with maximizePoint) and centres it on every
     -- open (ToggleWorldMap -> MaximizeUIPanel); pfUI's saved place and size go back on after that

@@ -266,6 +266,16 @@ function CheckboxRowMixin:OnLoad()
   end))
 end
 
+-- a click on the setting's text ticks it too, not only one on the box (a right-click still
+-- offers the default)
+function CheckboxRowMixin:OnMouseUp(button)
+  if button == "LeftButton" and self.setting and IsEnabled(self.setting) and self.input:IsMouseEnabled() then
+    self.input:Click()
+    return
+  end
+  RowMixin.OnMouseUp(self, button)
+end
+
 function CheckboxRowMixin:Refresh()
   self.input:SetChecked((self:GetValue() == "1") ~= (self.setting.invert or false))
 end

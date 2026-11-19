@@ -527,7 +527,16 @@ function impl:SetAtlas(a) D(self).atlas = a; D(self).texture = nil end
 function impl:GetAtlas() return D(self).atlas end
 function impl:SetVertexColor(r, g, b, a) D(self).vc = { r, g, b, a } end
 function impl:GetVertexColor() local c = D(self).vc or { 1, 1, 1, 1 }; return c[1], c[2], c[3], c[4] or 1 end
-function impl:GetTexCoord() return 0, 0, 0, 1, 1, 0, 1, 1 end
+-- (kept as the game does: left, right, top, bottom, read back as the eight corner values)
+function impl:SetTexCoord(l, r, t, b, ...)
+  if select("#", ...) > 0 then return end
+  D(self).texcoord = { tonumber(l) or 0, tonumber(r) or 1, tonumber(t) or 0, tonumber(b) or 1 }
+end
+function impl:GetTexCoord()
+  local c = D(self).texcoord
+  if not c then return 0, 0, 0, 1, 1, 0, 1, 1 end
+  return c[1], c[3], c[1], c[4], c[2], c[3], c[2], c[4]
+end
 function impl:GetBlendMode() return "BLEND" end
 function impl:IsDesaturated() return false end
 function impl:GetDesaturation() return 0 end
@@ -594,7 +603,20 @@ function impl:GetChecked() return D(self).checked end
 -- bars, sliders
 function impl:SetMinMaxValues(a, b) D(self).min, D(self).max = tonumber(a) or 0, tonumber(b) or 0 end
 function impl:GetMinMaxValues() return D(self).min, D(self).max end
-function impl:SetValue(v) local d = D(self); d.value = tonumber(v) or 0; mock.RunScript(self, "OnValueChanged", d.value, false) end
+function impl:SetValue(v)
+  local d = D(self)
+  v = tonumber(v) or 0
+  -- (as the game: a slider keeps its value in its range and on its value step -- a row list's
+  -- bar snaps to whole rows)
+  if d.type == "Slider" then
+    local lo, hi = self:GetMinMaxValues()
+    if lo and hi and hi >= lo then v = math.max(lo, math.min(hi, v)) end
+    local step = d.step or 0
+    if step > 0 then v = (lo or 0) + math.floor((v - (lo or 0)) / step + .5) * step end
+  end
+  d.value = v
+  mock.RunScript(self, "OnValueChanged", d.value, false)
+end
 function impl:GetValue() return D(self).value end
 function impl:SetValueStep(v) D(self).step = v end
 function impl:GetValueStep() return D(self).step or 0 end

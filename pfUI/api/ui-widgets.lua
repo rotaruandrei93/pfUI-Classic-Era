@@ -870,14 +870,23 @@ function pfUI.api.SmoothScroll(scroll, bar)
       for b, st in pairs(smooth.active) do
         local cur = b:GetValue() or 0
         local diff = (st.target or cur) - cur
+        -- a row list's bar snaps to whole rows (its value step): a smaller move is put back at
+        -- once, and the glide stalled short of the start and the end. Such a bar moves at
+        -- least a row at a time.
+        local rowStep = b.GetValueStep and b:GetValueStep() or 0
+        local done = math.max(.5, rowStep > 0 and rowStep / 2 or 0)
         st.moving = true
-        if not st.target or math.abs(diff) < .5 or not b:IsVisible() then
+        if not st.target or math.abs(diff) < done or not b:IsVisible() then
           if st.target then b:SetValue(st.target) end
           st.target = nil
           smooth.active[b] = nil
         else
           -- (about a tenth of a second to get there, slowing down at the end)
-          b:SetValue(cur + diff * math.min(1, (elapsed or 0) * 14))
+          local move = diff * math.min(1, (elapsed or 0) * 14)
+          if rowStep > 0 and math.abs(move) < rowStep then
+            move = math.min(math.abs(diff), rowStep) * (diff > 0 and 1 or -1)
+          end
+          b:SetValue(cur + move)
           busy = true
         end
         st.moving = nil

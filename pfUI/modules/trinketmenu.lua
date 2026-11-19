@@ -266,7 +266,7 @@ pfUI:RegisterModule("trinketmenu", function ()
     if C.trinketmenu.menuonshift == "1" and not IsShiftKeyDown() then return end
     ScanBags()
     if #bagged == 0 then self:Hide() return end
-    local size, gap = Num("size", 34), 4
+    local size, gap = Num("size", 34), Num("spacing", 4)
     local cols = Num("columns", 0)
     if cols < 1 then
       cols = #bagged > 24 and 5 or #bagged > 18 and 4 or #bagged > 12 and 3 or #bagged > 4 and 2 or 1
@@ -318,6 +318,8 @@ pfUI:RegisterModule("trinketmenu", function ()
   -- size, order and visibility of the secure buttons: out of combat only (queued until then)
   local function Layout()
     local size = Num("size", 34)
+    -- (Actionbar > Trinkets > Button Spacing: the room between the two buttons)
+    local space = Num("spacing", 4)
     local vertical = C.trinketmenu.orientation == "VERTICAL"
     for which = 0, 1 do
       local b = buttons[which]
@@ -326,12 +328,12 @@ pfUI:RegisterModule("trinketmenu", function ()
       if which == 0 then
         b:SetPoint("TOPLEFT", bar, "TOPLEFT", 0, 0)
       elseif vertical then
-        b:SetPoint("TOP", buttons[0], "BOTTOM", 0, -4)
+        b:SetPoint("TOP", buttons[0], "BOTTOM", 0, -space)
       else
-        b:SetPoint("LEFT", buttons[0], "RIGHT", 4, 0)
+        b:SetPoint("LEFT", buttons[0], "RIGHT", space, 0)
       end
     end
-    bar:SetSize(vertical and size or size * 2 + 4, vertical and size * 2 + 4 or size)
+    bar:SetSize(vertical and size or size * 2 + space, vertical and size * 2 + space or size)
     bar:SetShown(C.trinketmenu.hide ~= "1")
   end
 

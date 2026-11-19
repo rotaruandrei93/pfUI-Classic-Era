@@ -50,6 +50,39 @@ pfUI:RegisterSkin("Time Manager", function ()
       local stopwatch = _G.TimeManagerStopwatchCheck
       local sample = _G.TimeManagerMilitaryTimeCheck
       if stopwatch then SkinCheckbox(stopwatch, sample and sample:GetWidth() or 20) end
+
+      -- "Show Stopwatch" on the "Alarm Enabled" line, its box in the column of the boxes below
+      -- (24 Hour Mode, Use Local Time), as asked; and the window's first place above the panel at
+      -- the bottom right (until it is moved)
+      frame:HookScript("OnShow", pfScript("OnShow", function(self)
+        local alarm = _G.TimeManagerAlarmEnabledButton
+        if stopwatch and alarm and sample then
+          -- (one anchor: the box column's right edge, moved up to the alarm line's height)
+          local at, st = alarm:GetTop(), sample:GetTop()
+          local ah, sh = alarm:GetHeight() or 0, stopwatch:GetHeight() or 0
+          if at and st then
+            stopwatch:ClearAllPoints()
+            stopwatch:SetPoint("TOPRIGHT", sample, "TOPRIGHT", 0, (at - st) - (ah - sh) / 2)
+          end
+          local label = _G.TimeManagerStopwatchCheckText or rawget(stopwatch, "text")
+          if _G.TimeManagerStopwatchFrame then
+            for _, region in ipairs({ TimeManagerStopwatchFrame:GetRegions() }) do
+              if region.GetObjectType and region:GetObjectType() == "FontString" then
+                region:ClearAllPoints()
+                region:SetPoint("RIGHT", stopwatch, "LEFT", -4, 0)
+              end
+            end
+          end
+          if label and label.ClearAllPoints then
+            label:ClearAllPoints()
+            label:SetPoint("RIGHT", stopwatch, "LEFT", -4, 0)
+          end
+        end
+        if not self:IsUserPlaced() and _G.pfPanelRight then
+          self:ClearAllPoints()
+          self:SetPoint("BOTTOMRIGHT", pfPanelRight, "TOPRIGHT", 0, 6)
+        end
+      end))
     end
 
     local watch = _G.StopwatchFrame
@@ -59,6 +92,15 @@ pfUI:RegisterSkin("Time Manager", function ()
       CreateBackdrop(watch, nil, nil, .75)
       CreateBackdropShadow(watch)
       if _G.StopwatchCloseButton then SkinCloseButton(_G.StopwatchCloseButton, watch.backdrop or watch, -2, -2) end
+      -- (first opened above the clock window, or above the bottom right panel; until it is moved)
+      watch:HookScript("OnShow", pfScript("OnShow", function(self)
+        if self:IsUserPlaced() then return end
+        local below = _G.TimeManagerFrame and TimeManagerFrame:IsShown() and TimeManagerFrame or _G.pfPanelRight
+        if below then
+          self:ClearAllPoints()
+          self:SetPoint("BOTTOMRIGHT", below, "TOPRIGHT", 0, 6)
+        end
+      end))
       if _G.StopwatchTicker then
         for _, key in ipairs({ "StopwatchTickerHour", "StopwatchTickerMinute", "StopwatchTickerSecond" }) do
           local fs = _G[key]

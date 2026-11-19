@@ -9,17 +9,72 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- ============================================================
   --  Helper: skin the 8 entry frames
   -- ============================================================
-  local function SkinEntryFrames()
-    for i = 1, 8 do
-      local entry = _G["ShopFrameEntryFrame" .. i]
-      if entry and not entry._pfSkinned then
-        entry._pfSkinned = true
-        for _, region in ipairs({ entry:GetRegions() }) do
-          if region.GetDrawLayer and region:GetDrawLayer() == "BORDER" then
-            region:SetTexture(nil)
+  -- Every card the same pfUI box (reported: some cards were black boxes, others the item's picture
+  -- with its own grey rounded frame drawn in). The card's own frame art goes; a picture as large as
+  -- the card stays inside the box, its drawn-in frame cropped away (again each time the shop sets a
+  -- new picture); 3D models stay as they are, on the same box.
+  local CROP = { .05, .95, .04, .96 }
+  local function IsPicture(region, entry)
+    if not (region.GetObjectType and region:GetObjectType() == "Texture") then return end
+    if region == rawget(entry, "pfCardBox") then return end
+    -- (sizes from the corners: a texture anchored on all sides can report no width of its own)
+    local function Size(f)
+      local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+      if l and r and t and b then return r - l, t - b end
+      return f:GetWidth() or 0, f:GetHeight() or 0
+    end
+    local w, h = Size(region)
+    local ew, eh = Size(entry)
+    return ew > 0 and eh > 0 and w >= ew * .8 and h >= eh * .6
+  end
+  local function FitPicture(tex, entry)
+    if rawget(tex, "pfCropping") then return end
+    tex.pfCropping = true
+    tex:SetTexCoord(CROP[1], CROP[2], CROP[3], CROP[4])
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPLEFT", entry, "TOPLEFT", 3, -3)
+    tex:SetPoint("BOTTOMRIGHT", entry, "BOTTOMRIGHT", -3, 3)
+    tex.pfCropping = nil
+  end
+  local function SkinEntry(entry)
+    if not entry._pfSkinned then
+      entry._pfSkinned = true
+      -- (one box for every card: pfUI's, behind everything on the card)
+      CreateBackdrop(entry, nil, true, .9)
+      local holders = { entry }
+      for _, child in ipairs({ entry:GetChildren() }) do
+        if not (child.GetObjectType and (child:GetObjectType() == "Model" or child:GetObjectType() == "PlayerModel"
+          or child:GetObjectType() == "DressUpModel")) then
+          table.insert(holders, child)
+        end
+      end
+      entry.pfPictures = {}
+      for _, holder in ipairs(holders) do
+        for _, region in ipairs({ holder:GetRegions() }) do
+          if region.GetObjectType and region:GetObjectType() == "Texture" then
+            local layer = region:GetDrawLayer()
+            if IsPicture(region, entry) and layer ~= "BORDER" then
+              table.insert(entry.pfPictures, region)
+              hooksecurefunc(region, "SetTexture", function(self) FitPicture(self, entry) end)
+              hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry) end)
+            elseif layer == "BORDER" or (layer == "BACKGROUND" and IsPicture(region, entry) == false) then
+              region:SetAlpha(0)
+            end
           end
         end
       end
+      -- (the card's frame art: BORDER textures, and backdrops or nine-slices of its own)
+      for _, region in ipairs({ entry:GetRegions() }) do
+        if region.GetDrawLayer and region:GetDrawLayer() == "BORDER" then region:SetAlpha(0) end
+      end
+      if type(rawget(entry, "NineSlice")) == "table" then entry.NineSlice:SetAlpha(0) end
+    end
+    for _, tex in ipairs(entry.pfPictures or {}) do FitPicture(tex, entry) end
+  end
+  local function SkinEntryFrames()
+    for i = 1, 8 do
+      local entry = _G["ShopFrameEntryFrame" .. i]
+      if entry then SkinEntry(entry) end
     end
   end
 

@@ -186,15 +186,20 @@ pfUI:RegisterModule("hoverbind", function ()
     -- the button the cursor is on: a fill and border in the highlight colour (the button's own
     -- highlight does not show under the cover)
     local r, g, b = GetHighlightColor()
-    frame.hl = CreateFrame("Frame", nil, frame)
+    -- (the whole button: a fill over it, a 2 px border on its edge and a glow round it; build 62's
+    -- light fill and thin border were too faint over a dark button)
+    frame.hl = CreateFrame("Frame", nil, frame, BackdropTemplateMixin and "BackdropTemplate" or nil)
     frame.hl:SetAllPoints(frame)
-    CreateBackdrop(frame.hl, nil, true, 0)
-    -- (an inset backdrop is drawn on the frame itself: no .backdrop child)
-    local edge = rawget(frame.hl, "backdrop") or frame.hl
-    if edge.SetBackdropBorderColor then edge:SetBackdropBorderColor(r, g, b, 1) end
-    frame.hl.fill = frame.hl:CreateTexture(nil, "OVERLAY")
+    frame.hl:SetBackdrop({ edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 2 })
+    frame.hl:SetBackdropBorderColor(r, g, b, 1)
+    frame.hl.fill = frame.hl:CreateTexture(nil, "ARTWORK")
     frame.hl.fill:SetAllPoints(frame)
-    frame.hl.fill:SetColorTexture(r, g, b, .25)
+    frame.hl.fill:SetColorTexture(r, g, b, .45)
+    frame.hl.glow = CreateFrame("Frame", nil, frame.hl, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    frame.hl.glow:SetPoint("TOPLEFT", frame, "TOPLEFT", -6, 6)
+    frame.hl.glow:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 6, -6)
+    frame.hl.glow:SetBackdrop({ edgeFile = pfUI.media["img:glow"], edgeSize = 8 })
+    frame.hl.glow:SetBackdropBorderColor(r, g, b, 1)
     frame.hl:Hide()
     frame.hl:SetFrameLevel(frame:GetFrameLevel() + 2)
 
@@ -232,6 +237,7 @@ pfUI:RegisterModule("hoverbind", function ()
     for _, frame in ipairs(pfUI.hoverbind.frames) do
       -- above the button's own parts (cooldown, texts), which can be raised after the cover is made
       frame:SetFrameLevel(frame.button:GetFrameLevel() + 10)
+      if frame.hl then frame.hl:SetFrameLevel(frame:GetFrameLevel() + 2) end
       frame:Show()
     end
   end

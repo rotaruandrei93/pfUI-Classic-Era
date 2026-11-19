@@ -9,7 +9,7 @@
 --  * the window is Outfitter's as it looked with pfUI on 1.12 (its own pfUI skin): docked right of
 --    the character window, its button above the right slot column, groups that fold, a tick and a
 --    menu arrow per outfit, a click selecting an outfit to tick its slots on the character (Enable
---    all / none), the New Outfit dialog, the Outfitter / Options / About tabs; /outfitter opens it;
+--    all / none), the New Outfit dialog (its options in pfUI's settings); /outfitter opens it;
 --  * an outfit keeps each item's link (its enchant too) and finds it in the bags or another slot;
 --  * armour cannot be changed in combat, dead or while casting on 1.14: those changes wait and
 --    happen as soon as possible; weapons change in combat;
@@ -250,57 +250,70 @@ pfUI:RegisterModule("outfitter", function ()
     return true
   end
 
-  -- puts on what is wanted; slots that cannot change now wait (combat, casting, dead)
+  -- an item the game is still moving (greyed in the bags or on the character)
+  local function Locked()
+    for _, slot in ipairs(SLOTS) do
+      if IsInventoryItemLocked and IsInventoryItemLocked(slot) then return true end
+    end
+    for bag = 0, 4 do
+      for slot = 1, GetContainerNumSlots(bag) or 0 do
+        local _, _, locked = GetContainerItemInfo(bag, slot)
+        if locked then return true end
+      end
+    end
+  end
+
+  -- puts on what is wanted, one item at a time: each move waits until the game has finished the
+  -- one before (no item locked) -- build 62 moved them all at once, and the items stayed greyed
+  -- and unworn until a relog. The game's own EquipItemByName takes the item from the bags or from
+  -- another slot. Slots that cannot change now wait (combat, casting, dead); so do moves while
+  -- the cursor holds an item.
   local Refresh
   local function Apply()
-    if CursorHasItem() then return end
     pending = nil
+    if CursorHasItem() or Locked() then
+      pending = true
+      if Refresh then Refresh() end
+      return
+    end
     local want, restoring = Wanted()
-    local used = {}
     -- (the main hand before the off hand: a two-hand weapon frees the off hand)
     for _, slot in ipairs(SLOTS) do
       local link = want[slot]
       if link ~= nil then
         local worn = GetInventoryItemLink("player", slot)
         local same = link and worn and (worn == link or ItemID(worn) == ItemID(link))
-        local done = same or (link == false and not worn)
-        if link == false and worn then
-          if CanChange(slot) then
-            local bag = FreeBagSlot()
-            if bag then
-              PickupInventoryItem(slot)
-              if bag == 0 then PutItemInBackpack() else PutItemInBag(ContainerIDToInventoryID(bag)) end
-              done = true
-            end
-          else
+        if same or (link == false and not worn) then
+          if restoring[slot] then db.restore[slot] = nil end
+        elseif not CanChange(slot) then
+          pending = true
+        elseif link == false then
+          -- (taken off into the first free bag slot)
+          local bag, bslot = FreeBagSlot()
+          if bag then
+            PickupInventoryItem(slot)
+            PickupContainerItem(bag, bslot)
             pending = true
+            break
+          elseif not missing["bags"] then
+            missing["bags"] = true
+            Print(T["no room in the bags to take an item off"])
           end
-        elseif link and not same then
-          if CanChange(slot) then
-            local where, a, b = FindItem(link, used)
-            if where == "bag" then
-              used[a .. ":" .. b] = true
-              PickupContainerItem(a, b)
-              EquipCursorItem(slot)
-              done = true
-            elseif where == "inv" and a ~= slot then
-              used["inv:" .. a] = true
-              PickupInventoryItem(a)
-              PickupInventoryItem(slot)
-              done = true
-            elseif not where then
-              -- (an item no longer in the bags: nothing to wait for; said once)
-              if not missing[link] then missing[link] = true; Print(format(T["%s is not in your bags"], link)) end
-              done = true
-            end
-          else
+        else
+          local where, a, b = FindItem(link, {})
+          if where == "bag" or (where == "inv" and a ~= slot) then
+            local real = where == "bag" and GetContainerItemLink(a, b) or GetInventoryItemLink("player", a)
+            EquipItemByName(real or link, slot)
             pending = true
+            break
+          elseif not where then
+            -- (an item no longer in the bags: nothing to wait for; said once)
+            if not missing[link] then missing[link] = true; Print(format(T["%s is not in your bags"], link)) end
+            if restoring[slot] then db.restore[slot] = nil end
           end
         end
-        if done and restoring[slot] then db.restore[slot] = nil end
       end
     end
-    ClearCursor()
     if Refresh then Refresh() end
   end
   of.Apply = Apply
@@ -509,7 +522,10 @@ pfUI:RegisterModule("outfitter", function ()
       if o.cloak ~= nil and ShowCloak and o.items[15] ~= nil then ShowCloak(o.cloak) end
     end
     Apply()
-    if pending then Print(T["the rest goes on after combat (or the cast)"]) end
+    -- (moves now wait for each other: only a wait for combat or a cast is worth saying)
+    if pending and (InCombatLockdown() or UnitAffectingCombat("player") or UnitCastingInfo("player") or UnitChannelInfo("player")) then
+      Print(T["the rest goes on after combat (or the cast)"])
+    end
   end
 
   -- the key bindings Outfit 1 to 10: the outfit given that key in its menu (Key Binding), as in
@@ -642,8 +658,7 @@ pfUI:RegisterModule("outfitter", function ()
   -- the outfits in groups that fold (complete wardrobes, mix-n-match, accessories, special
   -- occasions), each with a tick (worn) and an arrow (its menu); a click on an outfit selects it:
   -- ticks on the character's slots choose its slots, with Enable all / Enable none; New Outfit opens
-  -- Outfitter's dialog (name, Use Current Outfit / Create Empty Outfit); tabs Outfitter, Options and
-  -- About under it.
+  -- Outfitter's dialog (name, Use Current Outfit / Create Empty Outfit / Optimize for a stat).
   db.folded = db.folded or {}
   local WIDTH, HEIGHT, ROW = 300, 400, 22
   local panel = CreateFrame("Frame", "pfOutfitterFrame", PaperDollFrame)
@@ -660,7 +675,11 @@ pfUI:RegisterModule("outfitter", function ()
     panel:ClearAllPoints()
     -- (right of the window's border, which also holds the stats panel when it shows)
     local _, border = GetBorderSize()
-    panel:SetPoint("TOPLEFT", CharacterFrame.backdrop or CharacterFrame, "TOPRIGHT", 2 * border + 2, -40)
+    -- (top and bottom level with the character window's border: reported out of line at 40 px
+    -- down, as Outfitter's own was)
+    local edge = CharacterFrame.backdrop or CharacterFrame
+    panel:SetPoint("TOPLEFT", edge, "TOPRIGHT", 2 * border + 2, 0)
+    panel:SetPoint("BOTTOMLEFT", edge, "BOTTOMRIGHT", 2 * border + 2, 0)
   end
   -- the window manager leaves room for it (a second window opens right of it)
   local function Reserve(shown)
@@ -687,13 +706,14 @@ pfUI:RegisterModule("outfitter", function ()
 
   -- Outfitter's button (its pfUI look), above the right slot column
   local toggle = CreateFrame("Button", "pfOutfitterButton", PaperDollFrame)
-  toggle:SetSize(48, 24)
+  toggle:SetSize(60, 30)
   toggle:SetNormalTexture("Interface\\AddOns\\pfUI\\img\\outfitter\\button")
   toggle:GetNormalTexture():SetTexCoord(0, 1, 0, .5)
   toggle:SetPushedTexture("Interface\\AddOns\\pfUI\\img\\outfitter\\button")
   toggle:GetPushedTexture():SetTexCoord(0, 1, .5, 1)
   toggle:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
-  toggle:SetPoint("BOTTOMRIGHT", CharacterHandsSlot, "TOPRIGHT", 4, 4)
+  -- (centred over the slot under it)
+  toggle:SetPoint("BOTTOM", CharacterHandsSlot, "TOP", 0, 4)
   toggle:SetScript("OnClick", pfScript("OnClick", function() panel:SetShown(not panel:IsShown()) end))
   toggle:SetScript("OnEnter", pfScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -703,106 +723,18 @@ pfUI:RegisterModule("outfitter", function ()
   toggle:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
   of.toggle = toggle
 
-  panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  panel.title:SetPoint("TOP", panel, "TOP", 0, -6)
-  panel.title:SetText(T["Outfitter"])
   panel.close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
   SkinCloseButton(panel.close, panel.backdrop or panel, -6, -6)
   panel.close:SetScript("OnClick", pfScript("OnClick", function() panel:Hide() end))
 
-  -- the pages: Outfitter (the list), Options, About
-  local pages = {}
-  local function Page()
-    local p = CreateFrame("Frame", nil, panel)
-    p:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -24)
-    p:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
-    p.heading = p:CreateFontString(nil, "OVERLAY")
-    p.heading:SetFont(pfUI.font_default, 18, "OUTLINE")
-    p.heading:SetTextColor(1, .82, 0)
-    p.heading:SetPoint("TOP", p, "TOP", 0, -6)
-    p.heading:SetText(T["Outfitter"])
-    table.insert(pages, p)
-    return p
-  end
-  local list, options, about = Page(), Page(), Page()
-  options.heading:SetText(T["Outfitter Options"])
-  about.heading:SetText(T["About Outfitter"])
-
-  local tabs = {}
-  local function ShowPage(i)
-    for j, p in ipairs(pages) do
-      p:SetShown(i == j)
-      tabs[j]:SetAlpha(i == j and 1 or .65)
-      tabs[j].text:SetTextColor(1, i == j and 1 or .82, i == j and 1 or 0)
-    end
-    if i ~= 1 then selected = nil; if menu then menu:Hide() end end
-    if Refresh then Refresh() end
-  end
-  -- (right to left, as Outfitter's: Outfitter, Options, About)
-  for i, label in ipairs({ T["Outfitter"], T["Options"], T["About"] }) do
-    local tab = CreateFrame("Button", nil, panel)
-    tab:SetSize(76, 22)
-    SkinButton(tab)
-    tab:SetText(label)
-    tab.text = tab:GetFontString()
-    if i == 1 then
-      tab:SetPoint("TOPRIGHT", panel, "BOTTOMRIGHT", 0, -6)
-    else
-      tab:SetPoint("TOPRIGHT", tabs[i - 1], "TOPLEFT", -6, 0)
-    end
-    tab:SetScript("OnClick", pfScript("OnClick", function() ShowPage(i) end))
-    tabs[i] = tab
-  end
-  of.tabs = tabs
-
-  -- [ Options ]: the module's settings (also in pfUI's settings: Character > Outfits)
-  do
-    local y = -40
-    -- (Outfitter's options, then pfUI's two of its own)
-    for _, o in ipairs({
-      { "minimap", T["Show Minimap Button"] },
-      { "helmcloak", T["Remember cloak and helm settings"] },
-      { "hotkeymsg", T["Show key binding outfit changes"] },
-      { "display", T["Display current outfit in small window"] },
-      { "hidedisabled", T["Hide disabled outfits from list"] },
-      { "auto", T["Wear Special Outfits By Themselves (Riding, City, Forms, ...)"] },
-      { "target", T["Outfits For The Target (Boss, Level 63, Trash, ...)"] },
-    }) do
-      local cb = CreateFrame("CheckButton", nil, options, "UICheckButtonTemplate")
-      cb:SetSize(16, 16)
-      cb:SetPoint("TOPLEFT", options, "TOPLEFT", 14, y)
-      SkinCheckbox(cb, 14)
-      cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-      cb.text:SetPoint("LEFT", cb, "RIGHT", 6, 0)
-      cb.text:SetPoint("RIGHT", options, "RIGHT", -10, 0)
-      cb.text:SetJustifyH("LEFT")
-      cb.text:SetText(o[2])
-      cb:SetScript("OnShow", pfScript("OnShow", function(self) self:SetChecked(C.outfitter[o[1]] == "1") end))
-      cb:SetScript("OnClick", pfScript("OnClick", function(self)
-        C.outfitter[o[1]] = self:GetChecked() and "1" or "0"
-        if o[1] == "target" and C.outfitter.target ~= "1" then wipe(targetState) end
-        if o[1] == "minimap" and of.minimap then of.minimap:Update() end
-        Apply()
-      end))
-      y = y - 26
-    end
-  end
-
-  -- [ About ]
-  do
-    local t = about:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    t:SetPoint("TOPLEFT", about, "TOPLEFT", 14, -40)
-    t:SetPoint("RIGHT", about, "RIGHT", -14, 0)
-    t:SetJustifyH("LEFT")
-    t:SetSpacing(3)
-    t:SetText(T["Outfitter by John Stephen (Baylord), with pepopo978's outfits for the target, rebuilt as a pfUI module for the 1.14 client."] ..
-      "\n\n" .. T["Tick an outfit to wear it. Click an outfit to choose its slots with the ticks on the character. The arrow opens its menu."] ..
-      "\n\n" .. T["Key bindings: Outfit 1 to 10. Chat: /outfitter <name>."])
-  end
+  -- (the list only: no title, no Options / About pages or tabs, as asked; the options are in
+  -- pfUI's settings, Character > Outfits)
+  local list = CreateFrame("Frame", nil, panel)
+  list:SetAllPoints(panel)
 
   -- [ the list ]
   local scroll = CreateFrame("ScrollFrame", nil, list, "pfUIScrollFrameTemplate")
-  scroll:SetPoint("TOPLEFT", list, "TOPLEFT", 8, -32)
+  scroll:SetPoint("TOPLEFT", list, "TOPLEFT", 8, -26)
   scroll:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -6, 34)
   local content = scroll.Content
   local rows, headers = {}, {}
@@ -876,17 +808,24 @@ pfUI:RegisterModule("outfitter", function ()
   end
   -- entries: { text, fn, checked, header = bool, disabled = bool, sub = entries }
   Fill = function(m, entries)
+    -- (one left edge for every line, titles too: room for the tick only in a menu that has ticks;
+    -- titles and entries at different edges looked off)
+    local ticks = false
+    for _, e in ipairs(entries) do if e[3] ~= nil and not e.header then ticks = true end end
+    local x = ticks and 20 or 8
     for i, e in ipairs(entries) do
       local b = MenuItem(m, i)
       b.entry = e
       b.text:SetText(e[1])
+      b.text:ClearAllPoints()
+      b.text:SetPoint("LEFT", b, "LEFT", x, 0)
+      b.text:SetPoint("RIGHT", b, "RIGHT", -14, 0)
+      b.text:SetJustifyH("LEFT")
       if e.header then
         b.text:SetTextColor(1, .82, 0)
-        b.text:SetPoint("LEFT", b, "LEFT", 2, 0)
       else
         local grey = e.disabled and .5 or 1
         b.text:SetTextColor(grey, grey, grey)
-        b.text:SetPoint("LEFT", b, "LEFT", 18, 0)
       end
       b.check:SetShown(e[3] and true or false)
       b.arrow:SetShown(e.sub and true or false)
@@ -1259,7 +1198,6 @@ pfUI:RegisterModule("outfitter", function ()
     scroll:UpdateScrollChildRect()
   end
   of.Refresh = Refresh
-  ShowPage(1)
 
   -- [[ the outfits worn, on screen ]] (Pepo's display; moved in pfUI's unlock mode) --------
   local display = CreateFrame("Frame", "pfOutfitterDisplay", UIParent)
@@ -1290,7 +1228,7 @@ pfUI:RegisterModule("outfitter", function ()
   for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "PLAYER_TARGET_CHANGED", "UNIT_AURA",
     "UPDATE_SHAPESHIFT_FORM", "PLAYER_REGEN_ENABLED", "PLAYER_UNGHOST", "PLAYER_ALIVE", "PLAYER_DEAD",
     "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_STOP", "MIRROR_TIMER_START",
-    "MIRROR_TIMER_STOP", "UNIT_INVENTORY_CHANGED" }) do
+    "MIRROR_TIMER_STOP", "UNIT_INVENTORY_CHANGED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_DELAYED" }) do
     events:RegisterEvent(e)
   end
   local last
@@ -1306,7 +1244,15 @@ pfUI:RegisterModule("outfitter", function ()
     if event == "PLAYER_TARGET_CHANGED" then
       if C.outfitter.target ~= "1" then wipe(targetState) else TargetSpecials() end
     end
-    if event == "UNIT_INVENTORY_CHANGED" then Refresh() return end
+    -- (a move finished: the next one)
+    if event == "ITEM_LOCK_CHANGED" or event == "BAG_UPDATE_DELAYED" then
+      if pending then Apply() end
+      return
+    end
+    if event == "UNIT_INVENTORY_CHANGED" then
+      if pending then Apply() else Refresh() end
+      return
+    end
     if C.outfitter.auto ~= "1" and not pending then Refresh() return end
     -- what applies changed, or changes were waiting: wear again
     local state = State()
@@ -1326,63 +1272,12 @@ pfUI:RegisterModule("outfitter", function ()
     if C.outfitter.auto == "1" then
       local state = State()
       if state ~= last or pending then last = state; Apply() end
+    elseif pending then
+      Apply()
     end
   end))
 
-  -- [[ the minimap button ]] (Outfitter's, with Options > Show Minimap Button): a click lists the
-  -- outfits to wear, dragging moves it round the minimap
-  do
-    local mb = CreateFrame("Button", "pfOutfitterMinimapButton", Minimap)
-    mb:SetSize(32, 32)
-    mb:SetFrameStrata("MEDIUM")
-    mb:SetFrameLevel(Minimap:GetFrameLevel() + 8)
-    mb:SetNormalTexture("Interface\\AddOns\\pfUI\\img\\outfitter\\minimap")
-    mb:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", "ADD")
-    mb:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    mb:RegisterForDrag("LeftButton")
-    db.minimapAngle = db.minimapAngle or 200
-    local function Place()
-      local a = math.rad(db.minimapAngle)
-      local r = (Minimap:GetWidth() or 140) / 2 + 6
-      mb:ClearAllPoints()
-      mb:SetPoint("CENTER", Minimap, "CENTER", math.cos(a) * r, math.sin(a) * r)
-    end
-    function mb:Update()
-      Place()
-      self:SetShown(C.outfitter.minimap == "1")
-    end
-    mb:SetScript("OnDragStart", pfScript("OnDragStart", function(self)
-      self:SetScript("OnUpdate", pfScript("OnUpdate", function()
-        local mx, my = Minimap:GetCenter()
-        local cx, cy = GetCursorPosition()
-        local s = Minimap:GetEffectiveScale()
-        db.minimapAngle = math.deg(math.atan2(cy / s - my, cx / s - mx))
-        Place()
-      end))
-    end))
-    mb:SetScript("OnDragStop", pfScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end))
-    mb:SetScript("OnClick", pfScript("OnClick", function(self)
-      local entries = { { T["Outfitter"], header = true } }
-      for _, o in ipairs(db.outfits) do
-        if o.kind ~= "special" then
-          table.insert(entries, { o.name, function() Toggle(o) end, db.worn[o.name] })
-        end
-      end
-      ShowMenu(self, "minimap", entries, "TOPRIGHT", "BOTTOMLEFT")
-    end))
-    mb:SetScript("OnEnter", pfScript("OnEnter", function(self)
-      GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-      GameTooltip:SetText(T["Outfitter Minimap Button"], 1, 1, 1)
-      GameTooltip:AddLine(T["Click to select a different outfit or drag to re-position this button."], .8, .8, .8, true)
-      GameTooltip:Show()
-    end))
-    mb:SetScript("OnLeave", pfScript("OnLeave", function() GameTooltip:Hide() end))
-    of.minimap = mb
-    mb:Update()
-  end
-
   function of.UpdateConfig()
-    if of.minimap then of.minimap:Update() end
     Refresh()
   end
 

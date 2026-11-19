@@ -2,6 +2,30 @@ pfUI:RegisterSkin("Help", function ()
   local rawborder, border = GetBorderSize()
   local bpad = rawborder > 1 and border - GetPerfectPixel() or GetPerfectPixel()
 
+  -- 1.14: the help window is a web page in a window (HelpBrowser), not 1.12's pages of buttons.
+  -- The window gets pfUI's box (its frame art, inset and buttons: SkinWindowArt); the browser's
+  -- grey background tiles go, so the page sits on pfUI's dark background.
+  if pfUI_Compat114 then
+    WhenExists("HelpFrame", function()
+      local f = HelpFrame
+      SkinWindowArt(f)
+      if not rawget(f, "backdrop") then
+        CreateBackdrop(f, nil, nil, .75)
+        CreateBackdropShadow(f)
+      end
+      local browser = _G.HelpBrowser or rawget(f, "Browser")
+      if browser then
+        for _, region in ipairs({ browser:GetRegions() }) do
+          if region.GetObjectType and region:GetObjectType() == "Texture" then region:SetAlpha(0) end
+        end
+        CreateBackdrop(browser, nil, true, .8)
+      end
+      -- (again when it opens: the window art comes back with some of its pages)
+      f:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(f) end))
+    end)
+    return
+  end
+
   StripTextures(HelpFrame)
   CreateBackdrop(HelpFrame, nil, nil, .75)
   CreateBackdropShadow(HelpFrame)

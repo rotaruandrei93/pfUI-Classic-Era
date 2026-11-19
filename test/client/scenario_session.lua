@@ -43,6 +43,17 @@ end
 for _, id in ipairs({ "combat.automarker", "combat.procdoc", "character.outfitter", "character.charpanel" }) do
   check(pages[id], "config: the page " .. id .. " is in the settings")
 end
+-- a click on a checkbox setting's text ticks it (not only one on the box)
+do
+  local ok, row = pcall(G.CreateFrame, "Frame", nil, G.UIParent, "pfUIConfigCheckboxRowTemplate")
+  if ok and row and row.Init then
+    local t = { k = "0" }
+    step("config: a checkbox row", function() row:Init({ type = "checkbox", table = t, key = "k", label = "Test" }) end)
+    step("config: click the setting's text", function() row:OnMouseUp("LeftButton") end)
+    check(t.k == "1", "config: a click on a setting's text ticks it")
+    row:Hide()
+  end
+end
 step("close /pfui", function() G.pfUI.gui:Hide() end)
 
 -- ---------------------------------------------------------------- Blizzard windows
@@ -1226,8 +1237,35 @@ do
     local saved = {}
     for _, k in ipairs({ "GetInventoryItemLink", "GetContainerItemLink", "PickupContainerItem", "PickupInventoryItem",
       "EquipCursorItem", "ClearCursor", "CursorHasItem", "InCombatLockdown", "UnitAffectingCombat", "IsMounted",
-      "UnitLevel", "UnitExists", "UnitIsDead", "UnitIsPlayer", "UnitCreatureType", "UnitName", "GetContainerNumSlots" }) do saved[k] = G[k] end
+      "UnitLevel", "UnitExists", "UnitIsDead", "UnitIsPlayer", "UnitCreatureType", "UnitName", "GetContainerNumSlots",
+      "EquipItemByName", "IsInventoryItemLocked", "GetContainerItemInfo" }) do saved[k] = G[k] end
     local cursor
+    -- (the game's EquipItemByName: from the bags or another slot; the item stays locked, greyed,
+    -- until the game has moved it: here until the test lets ITEM_LOCK_CHANGED come)
+    local locked, equips = false, 0
+    G.IsInventoryItemLocked = function() return locked end
+    G.GetContainerItemInfo = function() return nil, nil, locked end
+    G.EquipItemByName = function(l, slot)
+      if locked then error("EquipItemByName while an item is still locked") end
+      equips = equips + 1
+      local id = tonumber(tostring(l):match("item:(%d+)"))
+      for k, v in pairs(bags) do
+        if tonumber(v:match("item:(%d+)")) == id then
+          bags[k] = worn[slot]; worn[slot] = v; locked = true; return
+        end
+      end
+      for other, v in pairs(worn) do
+        if other ~= slot and tonumber(v:match("item:(%d+)")) == id then
+          worn[slot], worn[other] = v, worn[slot]; locked = true; return
+        end
+      end
+    end
+    -- the game finishing each move in turn
+    local function settle()
+      for _ = 1, 25 do
+        if locked then locked = false; mock.FireEvent("ITEM_LOCK_CHANGED") else mock.Tick(1, .5) end
+      end
+    end
     G.GetInventoryItemLink = function(unit, slot) return worn[slot] end
     G.GetContainerNumSlots = function(bag) return bag == 0 and 16 or 0 end
     G.GetContainerItemLink = function(bag, slot) return bags[bag .. ":" .. slot] end
@@ -1256,17 +1294,18 @@ do
     end)
     local old = of.Find("Old")
     check(old and old.items[10] == link(10) and old.items[1] == link(1), "outfitter: a new outfit starts from what is worn")
-    step("outfitter: wear New", function() of.Wear("New") end)
+    step("outfitter: wear New", function() of.Wear("New"); settle() end)
     check(worn[10] == link(110) and worn[16] == link(116), "outfitter: wearing an outfit takes its items from the bags")
+    check(equips == 2, "outfitter: one move at a time, each after the game finished the one before (" .. equips .. " moves)")
 
     -- in combat the weapon changes, the gloves wait for the end of combat
     G.InCombatLockdown = function() return true end
     G.UnitAffectingCombat = function() return true end
-    step("outfitter: wear Old in combat", function() of.Wear("Old") end)
+    step("outfitter: wear Old in combat", function() of.Wear("Old"); settle() end)
     check(worn[16] == link(16) and worn[10] == link(110), "outfitter: in combat only the weapon changes")
     G.InCombatLockdown = function() return false end
     G.UnitAffectingCombat = function() return false end
-    step("outfitter: combat ends", function() mock.FireEvent("PLAYER_REGEN_ENABLED") end)
+    step("outfitter: combat ends", function() mock.FireEvent("PLAYER_REGEN_ENABLED"); settle() end)
     check(worn[10] == link(10), "outfitter: the gloves follow when combat ends")
 
     -- the riding outfit: gloves 210 while mounted, the old ones back afterwards
@@ -1274,10 +1313,10 @@ do
     riding.items = { [10] = link(210) }
     G.pfUI_config.outfitter.auto = "1"
     G.IsMounted = function() return true end
-    step("outfitter: mount", function() of.Apply() end)
+    step("outfitter: mount", function() of.Apply(); settle() end)
     check(worn[10] == link(210), "outfitter: mounted, the riding gloves go on")
     G.IsMounted = function() return false end
-    step("outfitter: dismount", function() of.Apply() end)
+    step("outfitter: dismount", function() of.Apply(); settle() end)
     check(worn[10] == link(10), "outfitter: off the mount the gloves worn before come back")
     riding.items = {}
 
@@ -1301,8 +1340,9 @@ do
       local stats = G.pfUI.charpanel.panel
       check(stats:IsShown() and of.panel:GetLeft() >= stats:GetRight() - .5, "outfitter: the window docks right of the stats panel, which stays")
     end
-    check(of.toggle:GetBottom() >= G.CharacterHandsSlot:GetTop() - .5 and math.abs(of.toggle:GetRight() - G.CharacterHandsSlot:GetRight()) < 6,
-      "outfitter: its button sits above the right slot column")
+    local tc, sc = of.toggle:GetCenter(), G.CharacterHandsSlot:GetCenter()
+    check(of.toggle:GetBottom() >= G.CharacterHandsSlot:GetTop() - .5 and tc and sc and math.abs(tc - sc) < .5,
+      "outfitter: its button sits centred over the right slot column")
     -- New Outfit -> name -> Create Empty Outfit -> Okay: selected, its slot ticks on the character
     step("outfitter: New Outfit dialog", function()
       of.newButton:Click()
@@ -1332,7 +1372,7 @@ do
       check(not of.ticks[10]:IsShown() and not rowFound.lit:IsShown(), "outfitter: clicking it again unselects (ticks hidden)")
       step("outfitter: click the row", function() rowFound:Click() end)
       check(of.ticks[10]:IsShown() and not G.pfUI_outfitter.worn["Dialog Set"], "outfitter: a click selects the outfit, it does not wear it")
-      step("outfitter: wear by its tick", function() rowFound.check:Click() end)
+      step("outfitter: wear by its tick", function() rowFound.check:Click(); settle() end)
       check(worn[10] == link(110) and G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the row's tick wears the outfit")
       step("outfitter: the row's menu", function() rowFound.arrow:Click() end)
       check(of.menu:IsShown() and of.menu.items[1]:IsShown(), "outfitter: the arrow opens the outfit's menu")
@@ -1347,7 +1387,7 @@ do
         end)
         check(made.binding == 3 and of.submenu.items[3]:IsVisible() == false, "outfitter: an outfit takes a key binding from its menu")
         G.pfUI_outfitter.worn["Dialog Set"] = nil
-        step("outfitter: the Outfit 3 key", function() of.WearIndex(3) end)
+        step("outfitter: the Outfit 3 key", function() of.WearIndex(3); settle() end)
         check(G.pfUI_outfitter.worn["Dialog Set"], "outfitter: the key wears the outfit given it")
         step("outfitter: the menu again", function() rowFound.arrow:Click() end)
       end
@@ -1363,7 +1403,6 @@ do
       for _, r in ipairs(of.rows) do if r:IsShown() and r.outfit == made then shown = true end end
       check(not shown, "outfitter: a group's header folds it away")
       step("outfitter: unfold", function() of.headers[3]:Click() end)
-      step("outfitter: Options and About tabs", function() of.tabs[2]:Click(); of.tabs[3]:Click(); of.tabs[1]:Click() end)
     end
     of.Delete(made)
     -- Optimize for: the stats read from tooltip lines
@@ -1374,12 +1413,6 @@ do
       and of.StatValue({ "equip: increases damage and healing done by magical spells and effects by up to 20.",
         "equip: increases healing done by spells and effects by up to 44." }, heal) == 64,
       "outfitter: Optimize for reads the stat from the item's lines")
-    step("outfitter: the Options and minimap button", function()
-      G.pfUI_config.outfitter.minimap = "1"; of.UpdateConfig()
-    end)
-    check(of.minimap and of.minimap:IsShown(), "outfitter: Show Minimap Button shows Outfitter's minimap button")
-    step("outfitter: minimap button menu", function() of.minimap:Click(); of.menu:Hide() end)
-    G.pfUI_config.outfitter.minimap = "0"; of.UpdateConfig()
     local after = 0; for _ in pairs(mock.errors) do after = after + 1 end
     check(after == errs, "outfitter: no error with the window open")
     -- the name stays over the character with the side panels open
@@ -1532,6 +1565,18 @@ do
     local p, rel = ticker:GetPoint(1)
     check(p == "TOP" and rel == G.TimeManagerFrame, "clock: the time is centred under the title")
   end
+  -- the clock window first opens above the bottom right panel; Show Stopwatch on the alarm line
+  local tm = G.TimeManagerFrame
+  if tm and G.pfPanelRight and G.TimeManagerStopwatchCheck and G.TimeManagerAlarmEnabledButton then
+    step("clock: open", function() tm:Hide(); tm:Show() end)
+    local p, rel = tm:GetPoint(1)
+    check(p == "BOTTOMRIGHT" and rel == G.pfPanelRight, "clock: the window first opens above the bottom right panel")
+    local sw, al = G.TimeManagerStopwatchCheck, G.TimeManagerAlarmEnabledButton
+    local a1, a2 = sw:GetTop(), al:GetTop()
+    check(a1 and a2 and math.abs((a1 - sw:GetHeight() / 2) - (a2 - al:GetHeight() / 2)) < 1,
+      "clock: Show Stopwatch sits on the Alarm Enabled line")
+    step("clock: close", function() tm:Hide() end)
+  end
   -- keybind mode: the hovered button lights up
   local hb = G.pfUI.hoverbind
   if hb then
@@ -1561,6 +1606,36 @@ do
   local sc = cp and cp.scroll
   if sc and sc.ScrollBar then
     check(sc.ScrollBar:GetFrameLevel() > sc.Content:GetFrameLevel(), "stats panel: the scroll bar is drawn over the cards")
+  end
+end
+
+-- the server's shop (RavenCraft): every card the same pfUI box; a picture as large as the card
+-- sits inside it with its drawn-in frame cropped, again after the shop sets a new picture
+do
+  -- (the mock has a ShopFrame of the game's own: the cards go into it, skinned on its OnShow)
+  if G.ShopFrame and not G.ShopFrameEntryFrame1 then
+    local shop = G.ShopFrame
+    shop:Hide()
+    local cards = {}
+    for i = 1, 8 do
+      local e = G.CreateFrame("Frame", "ShopFrameEntryFrame" .. i, shop)
+      e:SetSize(140, 200); e:SetPoint("TOPLEFT", shop, "TOPLEFT", 10 + (i - 1) % 4 * 145, -10 - math.floor((i - 1) / 4) * 205)
+      local frameArt = e:CreateTexture(nil, "BORDER"); frameArt:SetAllPoints(); frameArt:SetTexture("Interface\\Buttons\\WHITE8X8")
+      cards[i] = { e = e, art = frameArt }
+    end
+    local pic = cards[1].e:CreateTexture(nil, "ARTWORK")
+    pic:SetAllPoints(cards[1].e); pic:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    step("shop: the window opens", function() shop:Show() end)
+    local e1 = cards[1].e
+    check(rawget(e1, "pfSkinned") or rawget(e1, "_pfSkinned"), "shop: the cards are skinned")
+    local l, t, r, b = pic:GetTexCoord()
+    local p1, rel1, _, x1, y1 = pic:GetPoint(1)
+    check(cards[1].art:GetAlpha() == 0 and cards[2].art:GetAlpha() == 0 and l and l > 0 and rel1 == e1 and x1 == 3 and y1 == -3,
+      "shop: every card loses its own frame art; a picture sits inside the box, cropped")
+    step("shop: a new picture", function() pic:SetTexCoord(0, 1, 0, 1); pic:SetTexture("Interface\\Icons\\INV_Misc_Bag_08") end)
+    local l2 = pic:GetTexCoord()
+    check(l2 and l2 > 0, "shop: the crop holds when the shop sets a new picture")
+    shop:Hide()
   end
 end
 
@@ -1597,6 +1672,15 @@ do
     local landed = bar:GetValue()
     check(sf:IsVisible() and at == 0 and early > 0 and early < landed,
       ("who: the list glides with the wheel (%s, %s, %s)"):format(tostring(at), tostring(early), tostring(landed)))
+    -- to the very start and end (a row list's bar snaps to whole rows: the glide stalled short)
+    for _ = 1, 30 do mock.safecall("who wheel down", mock.RunScript, sf, "OnMouseWheel", -1); mock.Tick(3, .016) end
+    mock.Tick(40, .016)
+    local _, high = bar:GetMinMaxValues()
+    local atEnd = bar:GetValue()
+    for _ = 1, 30 do mock.safecall("who wheel up", mock.RunScript, sf, "OnMouseWheel", 1); mock.Tick(3, .016) end
+    mock.Tick(40, .016)
+    check(high and high > 0 and math.abs(atEnd - high) < .5 and bar:GetValue() == 0,
+      ("who: the wheel reaches the list's end and its start (%s of %s, then %s)"):format(tostring(atEnd), tostring(high), tostring(bar:GetValue())))
     bar:SetValue(0)
     G.C_FriendList.GetNumWhoResults, G.C_FriendList.GetWhoInfo = count, info
     step("who: close", function() G.FriendsFrame:Hide() end)
