@@ -14,7 +14,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   skin) are fixed; the suite checks every file for them.
 
 ### Checks in build 73 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 290 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 142 modules / skins failed to load; 0 layout findings in 66 windows; no file names Windows cannot read; no Lua 5.0 loops.
 
 ### In-game checklist for build 73
 1. No Lua warning at login; the auction house opens in aux.
