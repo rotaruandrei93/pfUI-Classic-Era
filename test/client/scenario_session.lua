@@ -1506,13 +1506,40 @@ do
     step("keybind: on", function() hb:Show() end)
     local cover = hb.frames and hb.frames[1]
     if cover and cover.hl then
-      step("keybind: hover", function() cover:GetScript("OnEnter")(cover) end)
+      -- (by the cursor's position, without OnEnter: in the game the covers did not get it)
+      local over = true
+      cover.IsMouseOver = function() return over end
+      step("keybind: cursor over a button", function() mock.Tick(3, .05) end)
       local lit = cover.hl:IsShown()
-      step("keybind: leave", function() cover:GetScript("OnLeave")(cover) end)
-      check(lit and not cover.hl:IsShown(), "keybind: the hovered button lights up, and goes dark after")
+      over = false
+      step("keybind: cursor away", function() mock.Tick(3, .05) end)
+      check(lit and not cover.hl:IsShown(), "keybind: the button under the cursor lights up (by position), and goes dark after")
+      cover.IsMouseOver = nil
     end
     step("keybind: off", function() hb:Hide() end)
     if G.pfUI.gui then G.pfUI.gui:Hide() end
+  end
+end
+
+-- the stats panel's scroll bar is above its cards, the cards leave it room
+do
+  local cp = G.pfUI.charpanel
+  local sc = cp and cp.scroll
+  if sc and sc.ScrollBar then
+    check(sc.ScrollBar:GetFrameLevel() > sc.Content:GetFrameLevel(), "stats panel: the scroll bar is drawn over the cards")
+  end
+end
+
+-- the gold / bag space fields of the panel: a click opens the bags, another closes them
+do
+  local toggle = G.pfUI.panel and G.pfUI.panel.ToggleBags
+  local right = G.pfUI.bag and G.pfUI.bag.right
+  if toggle and right then
+    step("panel: bags closed", function() G.CloseAllBags() end)
+    step("panel: gold click", function() toggle() end)
+    local open = right:IsShown()
+    step("panel: gold click again", function() toggle() end)
+    check(open and not right:IsShown(), "panel: clicking the gold opens the bags, again closes them")
   end
 end
 
@@ -1590,6 +1617,18 @@ do
   end
 end
 
+-- a slim scroll bar takes the place of the hidden arrows: its track (and so the thumb's travel)
+-- spans the whole list, not 16 px short at each end
+do
+  local sf, bar = G.FriendsFrameIgnoreScrollFrame or G.WhoListScrollFrame, nil
+  sf = G.QuestLogListScrollFrame or sf
+  bar = sf and G[sf:GetName() .. "ScrollBar"]
+  if bar and rawget(bar, "pfSlim") and sf:GetTop() and bar:GetTop() then
+    check(math.abs(bar:GetTop() - sf:GetTop()) <= 1 and math.abs(bar:GetBottom() - sf:GetBottom()) <= 1,
+      ("scroll bars: the bar spans its list (bar %s..%s, list %s..%s)"):format(bar:GetTop(), bar:GetBottom(), sf:GetTop(), sf:GetBottom()))
+  end
+end
+
 -- the quest window's scroll track art (QuestScrollFrameTemplate: $parentTop / Middle / Bottom) is gone
 do
   local top = G.QuestDetailScrollFrameTop
@@ -1619,6 +1658,19 @@ do
     local box = G.BrowseDropDown.backdrop:GetHeight()
     check(h == G.BrowseSearchButton:GetHeight() and math.abs(box - h) < .5,
       ("auction: the search row has one height (%s, %s, %s)"):format(tostring(h), tostring(G.BrowseSearchButton:GetHeight()), tostring(box)))
+  end
+end
+
+-- the auction house: room from the screen's left edge (the window manager's offset), the page
+-- arrows on the bid line left of "Bid", not under the list's rows
+do
+  local f = G.AuctionFrame
+  if f and G.BrowseNextPageButton and G.BrowseBidText then
+    check(f:GetAttribute("UIPanelLayout-xoffset") == 8, "auction: the window manager leaves room from the screen's left edge")
+    local _, rel = G.BrowseNextPageButton:GetPoint(1)
+    local _, rel2 = G.BrowsePrevPageButton:GetPoint(1)
+    check(rel == G.BrowseBidText and (rel2 == G.BrowseSearchCountText or rel2 == G.BrowseNextPageButton),
+      "auction: the page arrows sit on the bid line, left of Bid")
   end
 end
 

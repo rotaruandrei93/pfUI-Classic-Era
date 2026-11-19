@@ -265,7 +265,7 @@ pfUI:RegisterModule("panel", function()
           end
         end
         local freeslots = maxslots - usedslots
-        pfUI.panel:OutputPanel("bagspace", freeslots .. " (" .. usedslots .. "/" .. maxslots .. ")", nil, OpenAllBags)
+        pfUI.panel:OutputPanel("bagspace", freeslots .. " (" .. usedslots .. "/" .. maxslots .. ")", nil, pfUI.panel.ToggleBags)
       end))
     end
 
@@ -284,7 +284,7 @@ pfUI:RegisterModule("panel", function()
           pfUI_cache["gold"][realm] = { [unit] = money }
           GameTooltip:Hide()
         else
-          OpenAllBags()
+          pfUI.panel.ToggleBags()
         end
       end
       widget.Tooltip = function()
@@ -623,6 +623,11 @@ pfUI:RegisterModule("panel", function()
 
   pfUI.panel = {}
   pfUI.panel.modules = {}
+  -- the gold and bag space fields open the bags and close them again: on 1.12 pfUI made
+  -- OpenAllBags a toggle; on 1.14 it only opens (ToggleAllBags is the game's toggle)
+  pfUI.panel.ToggleBags = function()
+    if pfUI_Compat114 and ToggleAllBags then ToggleAllBags() else OpenAllBags() end
+  end
 
   -- list of available panel fields
   pfUI.panel.options = { "time", "fps", "exp", "gold", "friends",

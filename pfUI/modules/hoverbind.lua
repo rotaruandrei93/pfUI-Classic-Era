@@ -158,14 +158,12 @@ pfUI:RegisterModule("hoverbind", function ()
   -- as the hoverbind frame swallows the mouse events of the button.
   local function HoverEnter(self)
     pfUI.hoverbind.hovered = self
-    if self.hl then self.hl:Show() end
     local script = self.button:GetScript("OnEnter")
     if script then script(self.button) end
   end
 
   local function HoverLeave(self)
     if pfUI.hoverbind.hovered == self then pfUI.hoverbind.hovered = nil end
-    if self.hl then self.hl:Hide() end
     local script = self.button:GetScript("OnLeave")
     if script then script(self.button) end
   end
@@ -198,6 +196,7 @@ pfUI:RegisterModule("hoverbind", function ()
     frame.hl.fill:SetAllPoints(frame)
     frame.hl.fill:SetColorTexture(r, g, b, .25)
     frame.hl:Hide()
+    frame.hl:SetFrameLevel(frame:GetFrameLevel() + 2)
 
     frame:SetScript("OnMouseUp", pfScript("OnMouseUp", mouseHandler))
     frame:SetScript("OnMouseWheel", pfScript("OnMouseWheel", wheelHandler))
@@ -242,6 +241,24 @@ pfUI:RegisterModule("hoverbind", function ()
       frame:Hide()
     end
   end
+
+  -- the highlight follows the cursor by position, as the keys do (CoverUnderCursor): in the game
+  -- the covers' OnEnter did not come (build 61 lit the button there: no highlight showed)
+  local lit, wait = nil, 0
+  pfUI.hoverbind:SetScript("OnUpdate", pfScript("OnUpdate", function(self, elapsed)
+    wait = wait - (elapsed or 0)
+    if wait > 0 then return end
+    wait = .03
+    local frame = self:CoverUnderCursor()
+    if frame == lit then return end
+    if lit and lit.hl then lit.hl:Hide() end
+    lit = frame
+    if lit and lit.hl then lit.hl:Show() end
+  end))
+  pfUI.hoverbind:HookScript("OnHide", function()
+    if lit and lit.hl then lit.hl:Hide() end
+    lit = nil
+  end)
 
   pfUI.hoverbind:SetScript("OnEvent",pfScript("OnEvent", function()
     -- disable hoverbind so player gets back control of their keyboard to fight

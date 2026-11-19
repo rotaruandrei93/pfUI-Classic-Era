@@ -12,10 +12,17 @@ pfUI:RegisterSkin("Auctionhouse", function ()
       AuctionFrame:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(AuctionFrame) end))
     end
 
-    hooksecurefunc("AuctionFrame_OnShow", function()
-      AuctionFrame:ClearAllPoints()
-      AuctionFrame:SetPoint("TOPLEFT", 10, -104)
-    end)
+    if pfUI_Compat114 and SetUIPanelAttribute and UIPanelWindows and UIPanelWindows.AuctionFrame then
+      -- 1.14: the game's window manager places the window (after its OnShow, so a point set there
+      -- does not hold), 16 px left of the edge for Blizzard's shadowed art; pfUI's border starts at
+      -- the frame's edge, which then touched the screen's left edge. Blizzard's own setting for it:
+      AfterCombat("auction:xoffset", function() SetUIPanelAttribute(AuctionFrame, "xoffset", 8) end)
+    else
+      hooksecurefunc("AuctionFrame_OnShow", function()
+        AuctionFrame:ClearAllPoints()
+        AuctionFrame:SetPoint("TOPLEFT", 10, -104)
+      end)
+    end
 
     StripTextures(AuctionFrame, true)
     CreateBackdrop(AuctionFrame, nil, nil, .75)
@@ -92,6 +99,28 @@ pfUI:RegisterSkin("Auctionhouse", function ()
 
       SkinArrowButton(BrowsePrevPageButton, "left", 18)
       SkinArrowButton(BrowseNextPageButton, "right", 18)
+      -- 1.14: the page arrows sit on the last row of the list (anchored to BrowseButton8), under the
+      -- rows: on the bid line instead, left of "Bid", with the result count between them
+      -- (their "Prev" / "Next" words go: the arrows say it)
+      if pfUI_Compat114 and BrowseBidText then
+        for _, b in ipairs({ BrowsePrevPageButton, BrowseNextPageButton }) do
+          for _, r in ipairs({ b:GetRegions() }) do
+            if r.GetObjectType and r:GetObjectType() == "FontString" then r:SetAlpha(0) end
+          end
+          b:SetFrameLevel(BrowseBidButton:GetFrameLevel() + 2)
+        end
+        BrowseNextPageButton:ClearAllPoints()
+        BrowseNextPageButton:SetPoint("RIGHT", BrowseBidText, "LEFT", -16, 0)
+        if BrowseSearchCountText then
+          BrowseSearchCountText:ClearAllPoints()
+          BrowseSearchCountText:SetPoint("RIGHT", BrowseNextPageButton, "LEFT", -6, 0)
+          BrowsePrevPageButton:ClearAllPoints()
+          BrowsePrevPageButton:SetPoint("RIGHT", BrowseSearchCountText, "LEFT", -6, 0)
+        else
+          BrowsePrevPageButton:ClearAllPoints()
+          BrowsePrevPageButton:SetPoint("RIGHT", BrowseNextPageButton, "LEFT", -6, 0)
+        end
+      end
 
       SkinCheckbox(IsUsableCheckButton, 22)
       SkinCheckbox(ShowOnPlayerCheckButton)

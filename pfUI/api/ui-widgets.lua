@@ -968,9 +968,35 @@ function pfUI.api.SkinScrollbar(frame, always)
     for _, b in pairs({ up, down }) do
       if b then b:SetAlpha(0); b:EnableMouse(false) end
     end
+    -- (the bar reaches where the arrows were, so its thumb goes to both ends of the list: the
+    -- arrows hang above and below the bar, and the bar itself is where the thumb travels)
+    local function Grow(button, sign)
+      if not button or not button.GetHeight then return end
+      local h = button:GetHeight() or 0
+      if h <= 0 then return end
+      local points = {}
+      for i = 1, frame:GetNumPoints() do points[i] = { frame:GetPoint(i) } end
+      local moved
+      for _, p in ipairs(points) do
+        if (sign > 0 and p[1]:find("^TOP")) or (sign < 0 and p[1]:find("^BOTTOM")) then
+          p[5] = (p[5] or 0) + sign * h
+          moved = true
+        end
+      end
+      if moved then
+        frame:ClearAllPoints()
+        for _, p in ipairs(points) do frame:SetPoint(p[1], p[2], p[3], p[4], p[5]) end
+      end
+    end
+    if up and up:GetParent() == frame then Grow(up, 1) end
+    if down and down:GetParent() == frame then Grow(down, -1) end
     frame.bg:ClearAllPoints()
     frame.bg:SetPoint("TOP", frame, "TOP", 0, 0)
     frame.bg:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
+    -- the thumb as tall as the game's (its texture's padding was left out: a gap at each end)
+    frame.thumb:ClearAllPoints()
+    frame.thumb:SetPoint("TOP", thumb, "TOP", 0, 0)
+    frame.thumb:SetPoint("BOTTOM", thumb, "BOTTOM", 0, 0)
     -- (General > Appearance > Scroll Bar Width: the thumb's width; the track is a border wider. Read
     -- when the bar is skinned)
     local width = tonumber(pfUI_config.appearance.scrollbar and pfUI_config.appearance.scrollbar.width) or 12

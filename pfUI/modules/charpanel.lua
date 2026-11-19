@@ -341,7 +341,9 @@ pfUI:RegisterModule("charpanel", function ()
     -- (Better Character Stats gives the damage a glancing blow keeps; shown here as the damage lost)
     -- (kept between 0 and 100: below level 60 the weapon skill is far from the formulas' range, and
     -- Turtle WoW's gave -619% at level 1)
-    if IsTurtleServer() then
+    -- (Turtle WoW's formula holds from 300 skill; below it the game's own, which has floors:
+    -- Turtle's gave "-100%" at level 1, all damage lost)
+    if IsTurtleServer() and skill >= 300 then
       return math.max(0, math.min(100, 100 - (65 + (skill - 300) * 2)))
     end
     local diff = 315 - skill
@@ -572,6 +574,8 @@ pfUI:RegisterModule("charpanel", function ()
   scroll:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -4, 6)
   local content = scroll.Content
   charpanel.scroll = scroll
+  -- (the bar over the cards, and room left for it: the cards covered it, so no bar showed)
+  if scroll.ScrollBar then scroll.ScrollBar:SetFrameLevel(content:GetFrameLevel() + 10) end
 
   local size = tonumber(C.charpanel.stats_font_size) or 11
   local rowHeight = size + 4
@@ -616,8 +620,9 @@ pfUI:RegisterModule("charpanel", function ()
       f.text:SetText(color .. (total or 0))
     end
 
-    local width = scroll:GetWidth() - 10
-    if width <= 0 then width = panel:GetWidth() - 22 end
+    local barWidth = scroll.ScrollBar and scroll.ScrollBar:GetWidth() or 7
+    local width = scroll:GetWidth() - barWidth - 6
+    if width <= 0 then width = panel:GetWidth() - 22 - barWidth end
     local y = 0
     for ci, cat in ipairs(categories) do
       local card = cards[ci]
@@ -663,6 +668,8 @@ pfUI:RegisterModule("charpanel", function ()
     end
     content:SetHeight(math.max(1, y))
     scroll:UpdateScrollChildRect()
+    -- (measured again once the cards are laid out: a range measured too early hid the bar)
+    if RunNextFrame then RunNextFrame(function() scroll:UpdateScrollChildRect() end) end
   end
   charpanel.Update = Update
 

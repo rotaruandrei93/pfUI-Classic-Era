@@ -506,6 +506,7 @@ G.UnitAttackBothHands = function() return 300, 0, 300, 0 end
 G.BNGetNumFriends = function() return 0, 0, 0, 0 end -- (no Battle.net friends: FriendsList_Update does arithmetic on these)
 G.BNGetNumFriendInvites = function() return 0 end
 G.GetSummonFriendCooldown = function() return 0, 0 end
+G.Kiosk = G.Kiosk or { IsEnabled = function() return false end }
 G.UnitRangedAttack = function() return 300, 0 end
 G.GetLifetimeHonorableKills = nil
 G.GetPVPSessionStats = function() return 0, 0 end
