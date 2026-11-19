@@ -36,7 +36,11 @@ Builds 52 to 55 took Turtle WoW's content for something the 1.14 servers do not 
   pack, compared with automarker_data.lua.
 
 ### Checks in build 57 (offline)
-CHECKS_LINE
+0 syntax errors; unit tests 237/237; mock session 155/155 checks (new: Turtle WoW content always / never / by
+RavenCraft's name; boss miss by Turtle WoW's or the 1.12 game's formula; a Turtle WoW-only enchant counted only on a
+Turtle WoW server; AutoMarker's Orgrimmar pack marked from 1.14 GUIDs by creature and spawn; packs made with /am kept
+by creature and spawn); 0 pfUI errors, 14 documented exceptions and 0 not-allowed taint, 0 layout findings in the
+default session, all six profiles and with every option on.
 
 ### In-game checklist for build 57
 1. In Molten Core (or any raid of AutoMarker's lists) target a trash mob, /am get: it names a pack; Shift+Ctrl over
