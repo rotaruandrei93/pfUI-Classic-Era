@@ -3,7 +3,68 @@
 Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; build 45 merged 5978aa08..be738b67). Built in since build 47: pfUI-addonskinner, pfUI-chatscrollbutton, pfUI-CustomMedia, pfUI-DQB, pfUI-eliteoverlay. Target: the unmodified 1.14.2 client
 (build 42597; checked against the 1.14.2 build 42214 UI source and API dumps, which is the same patch).
 
-## Build 62 (this build)
+## Build 63 (this build)
+
+Your build 62 reports.
+
+### Outfitter
+- Switching outfits greyed the items until a relog and did not switch them: every move was sent at once, before the
+  game had finished the one before. Outfits now go on one item at a time with the game's own EquipItemByName (from the
+  bags or another slot), each move after the game has unlocked the item before it (ITEM_LOCK_CHANGED). The test runs
+  it the same way and fails if a move is sent while an item is still locked.
+- The window is level with the character window, top and bottom.
+- As asked: no title, no About / Options / Outfitter tabs and no Options page (the options are in pfUI's settings,
+  Character > Outfits), no minimap button or its option; Outfitter's button a little bigger and centred over the slot
+  under it; the menu's lines start at one left edge.
+
+### Settings window
+- A click on a checkbox setting's text ticks it, not only a click on the box.
+- Its scroll bars are pfUI's cyan; the other windows keep theirs.
+- Share window: the N/A button raised an error when clicked; it does nothing (and starts disabled) until there is
+  something to decode or encode.
+
+### Scroll bars, keybind mode, trinket bar
+- Lists that move by whole rows (auction house, who list, quest log, ...) could not be scrolled to their start or end:
+  the smooth scroll moved their bar a little at a time, and the game puts such a bar back on a whole row, so it stalled
+  short. It now moves those a row at a time. (The offline mock now snaps such bars as the game does; the test scrolls
+  the who list to both ends.)
+- Keybind mode: the hovered button is covered: a fill in the highlight colour, a 2 px border and a glow round it.
+- Actionbar > Trinkets > Button Spacing: the room between the two trinket buttons (and the menu's buttons).
+
+### Windows
+- Clock: first opens above the bottom right panel (until you move it); the stopwatch above the clock; "Show
+  Stopwatch" on the "Alarm Enabled" line, its box in the column of the boxes below.
+- Shop (RavenCraft): every card the same pfUI box. An item with a picture had the picture's own grey rounded frame
+  drawn in: the picture now sits inside the box with that frame cropped away (again each time the shop sets a picture).
+- Help window: 1.14's help is a web page in a window (not 1.12's pages of buttons, which pfUI's skin was written for):
+  the window gets pfUI's box and the page's grey background tiles go.
+
+### World map
+- Its size stays between what the top row needs and what the screen holds (your video: the row spilled out of a small
+  map, and the map grew past the screen).
+- The yellow area outline: in your video it sits a tenth of the map to the left at every size, with the right height:
+  the game's own outline for that map, not pfUI's resize (which would scale it, not shift it). Map > "Outline The Area
+  Under The Cursor" turns it off. Whether it is right on the zone maps (a continent's zones) is to be checked.
+
+### Open (need the game)
+- Inspect: the text of /pfcompat inspect after a failed inspect.
+- Whether RavenCraft / CapyCraft keep Turtle WoW's spawn numbers (AutoMarker's built-in packs): /am get on a raid
+  trash mob.
+- Spell hit in the stats panel against the gear's spell hit.
+- The map outline on a continent's zones; the drop-down boxes of the map's top row (faint in your video).
+
+### Checks in build 63 (offline)
+CHECKS_LINE
+
+### In-game checklist for build 63
+1. Outfitter: switch between two outfits with different items; the items move, none stays grey.
+2. Outfitter's window level with the character window, its button over the slot; the menu.
+3. Auction house and other lists scroll to their first and last row.
+4. Settings: click a setting's text; cyan bars; Share window's N/A button.
+5. Keybind mode highlight; trinket button spacing.
+6. Clock and stopwatch placement; the shop's cards; the help window; the map's size limits and outline setting.
+
+## Build 62
 
 Your reports after build 61.
 
