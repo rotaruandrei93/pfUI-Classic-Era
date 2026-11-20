@@ -900,7 +900,7 @@ local function RebindUnitResultTooltips()
     if not button.rankTooltipHooked then
       local originalOnEnter = button:GetScript("OnEnter")
       button:SetScript("OnEnter", pfScript("OnEnter", function()
-        if originalOnEnter then originalOnEnter() end
+        if originalOnEnter then pfUI.api.CallScript(originalOnEnter) end
         AddRankLine(GameTooltip, this.id, pfQuest_Loc["Unit"])
         GameTooltip:Show()
       end))
@@ -922,7 +922,7 @@ end))
 if pfBrowser and pfBrowser.input then
   local previous = pfBrowser.input:GetScript("OnTextChanged")
   pfBrowser.input:SetScript("OnTextChanged", pfScript("OnTextChanged", function()
-    if previous then previous() end
+    if previous then pfUI.api.CallScript(previous) end
     rankTooltipRebind.delay = 0.7
     rankTooltipRebind:Show()
   end))

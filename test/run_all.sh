@@ -32,6 +32,9 @@ python3 tools/argcheck.py $(find pfUI -name '*.lua') \
 # with or without an extension: the game then finds it empty
 bad=$(find pfUI | awk -F/ '{print $NF}' | grep -iE '^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\..*)?$')
 if [ -n "$bad" ]; then echo "   names Windows cannot read: $bad"; fail=1; else echo "   no file or folder named like a Windows device"; fi
+# a handler saved with GetScript and called with nothing: 1.14's take the frame and values as parameters
+python3 tools/savedscripts.py pfUI \
+  && echo "   every saved script handler is called with its frame (pfUI.api.CallScript)" || fail=1
 # Lua 5.0 loops over a table given directly (for k, v in t) stop the code on 5.1
 python3 tools/lua50.py --check $(find pfUI -name '*.lua' -not -path '*/db/*') \
   && echo "   no Lua 5.0 table loops" || fail=1

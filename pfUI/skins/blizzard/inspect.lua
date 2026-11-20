@@ -95,7 +95,7 @@ pfUI:RegisterSkin("Inspect", function ()
               GameTooltip:SetHyperlink("item:"..cache[bid]["id"])
               GameTooltip:Show()
             else
-              funce()
+              pfUI.api.CallScript(funce)
             end
           end))
         end

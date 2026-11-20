@@ -200,14 +200,14 @@ pfUI.api.SkinButton = pfUI.api.SkinButton
     local funcl = b:GetScript("OnLeave")
     b:SetScript("OnEnter", pfScript("OnEnter", function()
       if funce then
-        funce()
+        pfUI.api.CallScript(funce)
       end
       pfUI.api.CreateBackdrop(b, nil, true)
       b:SetBackdropBorderColor(cr, cg, cb, 1)
     end))
     b:SetScript("OnLeave", pfScript("OnLeave", function()
       if funcl then
-        funcl()
+        pfUI.api.CallScript(funcl)
       end
       pfUI.api.CreateBackdrop(b, nil, true)
     end))

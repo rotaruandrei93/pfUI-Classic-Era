@@ -2381,6 +2381,37 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- pfQuest keeps its saved variables
+do
+  check(G.pfQuest_config and G.pfQuest_config.pfUI_saved and G.pfQuest_config.welcome == "1"
+    and G.pfQuest_history and G.pfQuest_history.pfUI_saved and G.pfQuest_colors and G.pfQuest_colors.pfUI_saved
+    and G.pfBrowser_fav and G.pfBrowser_fav.pfUI_saved,
+    "pfquest: its settings, quest history, colours and favourites are kept from the last session")
+  check(not (G.pfQuestInit and G.pfQuestInit:IsShown()), "pfquest: the welcome screen stays closed once it was saved")
+end
+
+-- ---------------------------------------------------------------- saved script handlers (pfQuest's map level button)
+-- pfQuest saves the drop down button's handlers (Blizzard's, which start with self:...) and called them
+-- with nothing: "attempt to index local 'self' (a nil value)" on every hover and click
+do
+  local pfQuest = G.pfQuest114_env and G.pfQuest114_env.pfQuest or G.pfQuest
+  step("pfquest: open the world map", function() G.ShowUIPanel(G.WorldMapFrame) end)
+  local level = pfQuest and pfQuest.mapLevelButton
+  local toggle = level and (level.Button or G.pfQuestMapLevelDropdownButton)
+  check(toggle and toggle.pfQuestLevelMenuHook, "pfquest: the map level button is there, with its hover and click handlers")
+  if toggle then
+    for _, script in ipairs({ "OnEnter", "OnLeave", "OnClick" }) do
+      local fn = toggle:GetScript(script)
+      mock.safecall("pfquest: map level button " .. script, fn, toggle, script == "OnClick" and "LeftButton" or false, false)
+    end
+    local errs = 0
+    for _, e in pairs(mock.errors or {}) do if tostring(e.context):find("map level button", 1, true) then errs = errs + 1 end end
+    check(errs == 0, "pfquest: hovering and clicking the map level button runs without errors")
+    G.CloseDropDownMenus()
+  end
+  step("pfquest: close the world map", function() G.HideUIPanel(G.WorldMapFrame) end)
+end
+
 -- ---------------------------------------------------------------- DPSMate reads the 1.14 combat log
 do
   local P = G.DPSMate and G.DPSMate.Parser

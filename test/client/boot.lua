@@ -207,6 +207,15 @@ if os.getenv("SKINS_OFF") == "1" and G.pfUI and G.pfUI.skins then
   for _, name in ipairs(G.pfUI.skins) do G.pfUI_config.disabled["skin_" .. name] = "1" end
   print("== every pfUI skin off")
 end
+-- pfQuest's saved variables as a second session finds them (the game sets them before ADDON_LOADED):
+-- the scenario checks pfQuest keeps them (it had replaced them with empty tables, so its welcome
+-- screen came back on every reload)
+if G.pfQuest_config == nil then
+  G.pfQuest_config = { welcome = "1", pfUI_saved = true }
+  G.pfQuest_history = { [1] = { 0, 1 }, pfUI_saved = true }
+  G.pfQuest_colors = { pfUI_saved = true }
+  G.pfBrowser_fav = { units = {}, objects = {}, items = {}, quests = {}, pfUI_saved = true }
+end
 mock.FireEvent("ADDON_LOADED", "pfUI", false)
 mock.FireEvent("SPELLS_CHANGED")
 mock.FireEvent("VARIABLES_LOADED")
