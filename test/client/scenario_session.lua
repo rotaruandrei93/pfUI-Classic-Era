@@ -2381,6 +2381,21 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- 1.12 colour textures
+-- SetTexture(r, g, b, a) painted a colour on 1.12; 1.14 reads the number as a texture file (missing:
+-- bright green). pfQuest's tracker rows, menus and browser use it
+do
+  local f = G.pfUI_Compat114.CreateFrame("Frame", nil, G.UIParent)
+  local tex = f:CreateTexture(nil, "BACKGROUND")
+  tex:SetTexture(0, 0, 0, .5)
+  check(tex:GetTexture() == "color", "textures: SetTexture(r, g, b, a) paints a colour, as on 1.12 (" .. tostring(tex:GetTexture()) .. ")")
+  tex:SetTexture(136235)
+  check(tex:GetTexture() == 136235, "textures: and one number is still a texture file")
+  local tracker = G.pfQuest114_env and G.pfQuest114_env.pfQuest and G.pfQuest114_env.pfQuest.tracker or G.pfQuest and G.pfQuest.tracker
+  local bg = tracker and tracker.backdrop and tracker.backdrop.bg
+  if bg then check(bg:GetTexture() == "color", "textures: pfQuest's tracker background is a colour, not a missing texture") end
+end
+
 -- ---------------------------------------------------------------- pfQuest keeps its saved variables
 do
   check(G.pfQuest_config and G.pfQuest_config.pfUI_saved and G.pfQuest_config.welcome == "1"
@@ -2449,10 +2464,39 @@ do
     check(heal and heal[1] == 200, "dpsmate: effective healing leaves out overhealing")
     check(not U["Stranger"], "dpsmate: fights outside the group are left out")
     -- its page in pfUI's settings: docking and the pfUI look, and a button to DPSMate's own settings
-    check(pages["combat.dpsmate"], "dpsmate: a page in pfUI's settings (Combat -> DPSMate)")
-    step("dpsmate: open its settings", function() G.SlashCmdList.DPSMate("config") end)
-    check(G.DPSMate_ConfigMenu and G.DPSMate_ConfigMenu:IsShown(), "dpsmate: /dps config opens its settings")
-    if G.DPSMate_ConfigMenu then G.DPSMate_ConfigMenu:Hide() end
+    -- its settings are pages of pfUI's settings window; DPSMate's own window opens them instead
+    local all = G.pfUI.gui:GetPages()
+    for _, id in ipairs({ "dpsmate.general", "dpsmate.windows", "dpsmate.bars", "dpsmate.titlebar", "dpsmate.content",
+      "dpsmate.dataresets", "dpsmate.columns", "dpsmate.tooltips", "dpsmate.modes", "dpsmate.broadcasting" }) do
+      check(all[id], "dpsmate: settings page " .. id)
+    end
+    G.pfUI.gui:Hide()
+    step("dpsmate: /dps config", function() G.SlashCmdList.DPSMate("config") end)
+    check(G.pfUI.gui:IsShown() and not G.DPSMate_ConfigMenu:IsShown(), "dpsmate: /dps config opens pfUI's settings, not its own window")
+    -- a change applies to the window: bar height 20, hide the title bar, a switch with side effects
+    local wname = G.DPSMateSettings.windows[1].name
+    local function set(page, variant, label, value)
+      local row
+      step("dpsmate: page " .. page, function() G.pfUI.gui:OpenPage(page, variant) end)
+      local pg = G.pfUI.gui:GetPages()[page]
+      for _, setting in ipairs(pg and pg.settings and pg.settings[variant or ""] or {}) do
+        if setting.key == label then row = setting end
+      end
+      if row then mock.safecall("dpsmate: set " .. label, function() row.table[row.key] = value; if row.update then row.update() end end) end
+      return row
+    end
+    local r1 = set("dpsmate.bars", "1", "barheight", "20")
+    check(r1 and G.DPSMateSettings.windows[1].barheight == 20
+      and math.abs(G["DPSMate_" .. wname .. "_ScrollFrame_Child_StatusBar1"]:GetHeight() - 20) < .1, "dpsmate: bar height 20 is stored as a number and drawn")
+    local r2 = set("dpsmate.titlebar", "1", "titlebar", "0")
+    check(r2 and G.DPSMateSettings.windows[1].titlebar == false and not G["DPSMate_" .. wname .. "_Head"]:IsShown(), "dpsmate: the title bar switch hides it")
+    set("dpsmate.titlebar", "1", "titlebar", "1")
+    check(G.DPSMateSettings.windows[1].titlebar == true and G["DPSMate_" .. wname .. "_Head"]:IsShown(), "dpsmate: and shows it again")
+    local before = G.DPSMateSettings.showminimapbutton
+    set("dpsmate.general", nil, "showminimapbutton", before and "0" or "1")
+    check(G.DPSMateSettings.showminimapbutton == not before and G.DPSMate_MiniMap:IsShown() == not before, "dpsmate: the minimap button switch shows / hides it")
+    set("dpsmate.general", nil, "showminimapbutton", before and "1" or "0")
+    G.pfUI.gui:Hide()
   end
 end
 
