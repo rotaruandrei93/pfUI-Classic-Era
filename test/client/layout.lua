@@ -73,8 +73,12 @@ return function(mock)
     cache[o] = { left, bottom, w, h }
     return left, bottom, w, h
   end
-  -- (a fresh resolve each time: frames move between calls)
-  layout.rect = function(o) cache, resolving = {}, {}; return rect(o) end
+  -- (resolved again once a frame moved, resized or changed text: mock.geometry counts those)
+  local resolvedAt
+  layout.rect = function(o)
+    if resolvedAt ~= mock.geometry or not mock.geometry then cache, resolving, resolvedAt = {}, {}, mock.geometry end
+    return rect(o)
+  end
   layout.effScale = effScale
 
   local function name(o)

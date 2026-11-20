@@ -755,6 +755,17 @@ function impl:HasCustomCamera() return false end
 -- backdrop (1.14: only through BackdropTemplateMixin)
 function impl:GetObjectType() return D(self).type end
 
+-- the anchor resolver (layout.rect) keeps what it resolved while no frame moves, resizes, rescales,
+-- changes parent or text: GetWidth / GetHeight resolve anchors, and a fresh resolve per call cost the
+-- instruction budget of "script ran too long" in the larger profiles (before the method tables below
+-- copy the setters)
+mock.geometry = 0
+for _, name in ipairs({ "SetParent", "SetPoint", "SetAllPoints", "ClearAllPoints", "SetWidth", "SetHeight",
+  "SetSize", "SetScale", "SetText", "SetFont", "SetFontObject" }) do
+  local f = impl[name]
+  if f then impl[name] = function(...) mock.geometry = mock.geometry + 1; return f(...) end end
+end
+
 local valueGetters = { -- generic Get*/Is*/Has* methods: a type-correct default
   Is = false, Has = false, Can = false,
 }
@@ -885,6 +896,7 @@ local function applyNode(o, node, isTemplate)
       d.attrs[a[1]] = val
     end
   end
+  mock.geometry = mock.geometry + 1
   if node.w then d.w = node.w end
   if node.h then d.h = node.h end
   -- XML anchors (for the layout check): relativeTo by name ($parent resolved), relativeKey as a
