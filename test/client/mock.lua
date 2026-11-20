@@ -120,7 +120,7 @@ mock.state = {
   combat = false, time = 1000, frame = 0, locale = "enUS",
   build = { "1.14.2", "42597", "Feb 8 2022", 11402 },
   cvars = {}, bindings = {}, addonsLoaded = {}, timers = {},
-  player = { name = "Tester", class = "Shaman", classFile = "SHAMAN", race = "Human", raceFile = "Human", level = 60, guid = "Player-1-00000001", faction = "Alliance" },
+  player = { name = "Tester", class = os.getenv("MOCK_CLASS") or "Shaman", classFile = string.upper(os.getenv("MOCK_CLASS") or "SHAMAN"), race = "Human", raceFile = "Human", level = 60, guid = "Player-1-00000001", faction = "Alliance" },
 }
 local state = mock.state
 
