@@ -2,6 +2,10 @@
 
 ## 1.0.4
 
+### Added
+- **Rinse** built in (Combat → Rinse, `/rinse`): your group's debuffs you can remove; click a line to cure that member.
+- **Cursive** built in (Combat → Cursive, `/cursive`): nearby enemies with your DoTs and curses and their time left; left-click a bar to target the mob, right-click to cast the spell you set.
+
 ### Changed
 - DPSMate's settings moved under **Combat → DPSMate**.
 - About page: the Donate button is gone, GitHub and Website are centred; Resolution shows the screen size.
@@ -10,6 +14,8 @@
 - Transmog window: the Items / Outfits tabs stay in pfUI's look; the search box is one line above the outfits list and Save, as wide as both.
 
 ### Fixed
+- The game crashing when the RavenCraft / Turtle shop opens.
+- Clock window: the gap between the check boxes and their words.
 - Mark tracker: clicking a row targets the marked mob.
 - DPSMate's report window and pop-ups have pfUI's look.
 - pfQuest: the world map's quest filter showed "Custom" and ticked nothing after a choice.

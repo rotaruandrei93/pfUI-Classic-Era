@@ -5,8 +5,7 @@
 **The complete pfUI interface for the WoW Classic Era client (1.14)**
 Made for Turtle WoW based servers on that client — RavenCraft *Mysteries of Azeroth* and CapyCraft / Capybara Paradise — and works on any 1.14 Classic Era server.
 
-[![Latest release](https://img.shields.io/github/v/release/rotaruandrei93/pfUI-Classic-Era?label=latest&color=33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/rotaruandrei93/pfUI-Classic-Era/total?color=33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases)
+[![Version](https://img.shields.io/badge/version-1.0.4-33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases/latest)
 ![Client](https://img.shields.io/badge/client-1.14%20Classic%20Era-blue)
 ![No DLLs](https://img.shields.io/badge/DLLs-none%20needed-green)
 
@@ -47,6 +46,8 @@ The manager takes the newest release and keeps it updated.
 | 💍 **TrinketMenu** | Trinket bar, swap menu and auto queue |
 | 📊 **Character stats** | A full stats panel and enchant checks beside the character window |
 | 📈 **DPSMate** | Damage, healing, deaths, dispels, interrupts and more, per fight and in total |
+| 🧼 **Rinse** | Your group's debuffs you can remove — click a line to cure it |
+| 💀 **Cursive** | Nearby enemies with your DoTs and curses and their timers — click to target, right-click to cast |
 | ⚔️ **Threat meter** | Group threat with the pull-aggro line and a warning sound |
 | 🎯 **Combat helpers** | Proc alerts, auto marker, mark tracking, swing timer with Flurry charges |
 | 🤖 **Automation** | Skip gossip, quest with Alt, accept invites and summons, auto loot rolls, chat filters (from _LazyPig) |
@@ -84,6 +85,7 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | `/sas` | Action sets |
 | `/trinket` | TrinketMenu options |
 | `/dps` | DPSMate menu |
+| `/rinse` · `/cursive` | Rinse / Cursive settings |
 | `/pfthreat test` · `/pfthreat info` | Threat meter test / diagnostics |
 | `/pfmail log` | Mail log |
 | `/pfcompat` | What the compatibility layer filled in |
@@ -113,6 +115,8 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | [SP_SwingTimer](https://github.com/MarcelineVQ/SP_SwingTimer) | EinBaum |
 | [_LazyPig](https://github.com/jrc13245/_LazyPig) | Ogrisch, jrc13245 |
 | [TurtleMail](https://github.com/sica42/TurtleMail) | sica42 |
+| [Rinse](https://github.com/Otari98/Rinse) | Otari, Spit |
+| [Cursive](https://github.com/KameleonUK/Cursive) | Pepopo, Heallios; KameleonUK's version |
 | [DPSMate](https://github.com/jrc13245/DPSMate) | Shino &lt;Synced&gt; (Kronos), Torio; jrc13245's version (GPL-3.0) |
 | [SimpleActionSets](https://github.com/pepopo978/SimpleActionSets) | Brodrick, Weird Vibes |
 | [pfUI-CustomMedia](https://github.com/mr-rosh/pfUI-CustomMedia) | Mr_Rosh (MIT) |

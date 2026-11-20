@@ -13,9 +13,23 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   copy `pfUI/`, README.md and CHANGELOG.md to `main` (`git checkout dev -- pfUI README.md CHANGELOG.md` on main) and
   commit and push main. The GitHub Action (.github/workflows/release.yml) sees the new version and publishes the
   tag vx.y.z with pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
+  README's version badge is static (the repository is private: shields.io cannot read its releases): set it too.
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
 ## 1.0.4
+
+- Rinse (modules/rinse.lua) and Cursive (modules/cursive.lua, cursive_data.lua: Cursive's spell durations) are
+  pfUI modules, not the addons' files: both cast or target, which 1.14 lets only a click on a secure button do.
+  Each has a secure button per unit name that never changes (Rinse: player, pet, party, raid and their pets,
+  target, one per cure spell; Cursive: target, nameplate1-40, left target / right the chosen spell), made out of
+  combat, anchored to a frame of its own that the list puts on the line showing that unit (off the screen else).
+  Left out: Rinse's key binding and Cursive's curse / multicurse commands (they cast on their own); Cursive's
+  mobs come from the units the game names (nameplates, targets), not a GUID scan.
+- Shop crash: compat114 gave SetBackdrop to every widget type; the shop's 3D model cards got a backdrop from code
+  that found it on them and the client crashed. The model types are left out (pfUI never puts a backdrop on one).
+- README: the repository is private, so the release / download badges (shields.io) could not read it.
+- OpenMap (openmap-world) was looked at and not ported: its zones, art and routes are generated from official
+  WoW Forever / retail builds, not read from the client (no Turtle / RavenCraft zones).
 
 - Settings groups: pfUI.gui:AddPage / AddVariantPage take opts.group, a group entry inside the category (Combat »
   DPSMate » Bars); a group opens its first page and shows its pages while one is open. Button rows size their
