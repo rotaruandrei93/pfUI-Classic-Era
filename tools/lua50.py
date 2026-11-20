@@ -11,7 +11,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from wrapscripts import tokens
 
-KEEP = {"pairs", "ipairs", "next", "gfind", "gmatch", "strgfind", "string_gfind", "inventory", "SortedPairs"}  # inventory, SortedPairs: iterators of aux and pfQuest
+KEEP = {"pairs", "ipairs", "next", "gfind", "gmatch", "strgfind", "string_gfind", "inventory", "SortedPairs", "GetSortedCurses"}  # inventory, SortedPairs, GetSortedCurses: iterators of aux, pfQuest and Cursive
 
 
 def rewrite(s):

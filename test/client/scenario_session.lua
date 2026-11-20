@@ -2482,44 +2482,116 @@ do
     restore()
   end
 
-  -- Cursive: a hostile target with your Corruption: a bar with the debuff's time, and the target's
-  -- secure button on it
-  local cursive = G.pfUI.cursive
-  check(cursive and cursive.Refresh, "cursive: module loaded")
-  if cursive and cursive.Refresh then
-    cursive.tracked["Corruption"] = 18
-    mock.safecall("cursive: clickers", cursive.MakeClickers)
+  restore()
+end
+
+-- Cursive, its own code (modules/cursive): a hostile target, the player's Corruption cast at it
+-- (1.14's cast events made into Nampower's), its bar with the debuff's time, the target's secure
+-- button on the bar, the multicurse pick, Dark Harvest, a resist, the settings pages, and the mob
+-- kept with its timers once no unit shows it
+do
+  local C = G.Cursive
+  check(C and C.nampower and C.ui and C.curses, "cursive: loaded (its own files)")
+  if C and C.nampower and C.ui and C.curses then
+    local curses = C.curses
+    local saved = {}
+    local names = { "UnitExists", "UnitGUID", "UnitName", "UnitHealth", "UnitHealthMax", "UnitCanAttack", "UnitIsEnemy",
+      "UnitAffectingCombat", "UnitIsDead", "UnitIsVisible", "UnitReaction", "UnitAura", "UnitClassification", "UnitIsPlayer",
+      "CheckInteractDistance", "UnitChannelInfo", "CombatLogGetCurrentEventInfo" }
+    for _, n in ipairs(names) do saved[n] = G[n] end
+    local tracked = curses.trackedCurseIds
+    local GUID = "Creature-0-1-2-3-99-1"
+    local now = G.GetTime()
     G.UnitExists = function(u) return u == "target" or saved.UnitExists(u) end
-    G.UnitCanAttack = function(_, u) return u == "target" end
-    G.UnitIsDead = function() return false end
-    G.UnitGUID = function(u) if u == "target" then return "Creature-0-1-2-3-99-1" end return saved.UnitGUID(u) end
+    G.UnitGUID = function(u) if u == "target" then return GUID end return saved.UnitGUID(u) end
     G.UnitName = function(u) if u == "target" then return "Kobold" end return saved.UnitName(u) end
     G.UnitHealth = function(u) if u == "target" then return 60 end return saved.UnitHealth(u) end
     G.UnitHealthMax = function(u) if u == "target" then return 100 end return saved.UnitHealthMax(u) end
+    G.UnitCanAttack = function(_, u) return u == "target" end
+    G.UnitIsEnemy = function(_, u) return u == "target" end
+    G.UnitReaction = function(a, b) if a == "target" or b == "target" then return 2 end return 5 end
     G.UnitAffectingCombat = function(u) return u == "target" end
-    G.GetRaidTargetIndex = function(u) if u == "target" then return 8 end end
-    local now = G.GetTime()
-    G.UnitDebuff = function(u, i) if u == "target" and i == 1 then return "Corruption", 136118, 1, "Magic", 18, now + 12, "player" end end
-    step("cursive: a mob", function() cursive.Refresh() end)
-    local bar = cursive.bars[1]
-    check(bar:IsShown() and bar.name:GetText() == "Kobold" and bar.pct:GetText() == "60%" and bar.icons[1]:IsShown()
-      and tonumber(bar.icons[1].time:GetText()) and tonumber(bar.icons[1].time:GetText()) > 10,
-      "cursive: the mob's bar, its health and your Corruption with its time")
-    local c = cursive.clickers.target
-    check(c and c.button:GetAttribute("type1") == "target" and math.abs(c.button:GetLeft() - bar:GetLeft()) < 1,
-      "cursive: a click on the bar targets the mob (its secure button on the bar)")
-    -- multicurse: the mob without your Curse of Agony is marked as the next one
-    local rs, hn = G.pfUI_config.cursive.rightspell, G.pfUI_config.cursive.highlightnext
-    G.pfUI_config.cursive.rightspell, G.pfUI_config.cursive.highlightnext = "Curse of Agony", "1"
-    step("cursive: next mob", function() cursive.Refresh() end)
-    check(bar.next:IsShown(), "cursive: the next mob for the right-click spell is marked (multicurse)")
-    G.pfUI_config.cursive.rightspell = "Corruption"
-    step("cursive: already on it", function() cursive.Refresh() end)
-    check(not bar.next:IsShown(), "cursive: not when your spell is already on it")
-    G.pfUI_config.cursive.rightspell, G.pfUI_config.cursive.highlightnext = rs, hn
-    restore()
-    step("cursive: gone", function() cursive.Refresh() end)
-    cursive.tracked["Corruption"] = nil
+    G.UnitIsDead = function() return false end
+    G.UnitIsPlayer = function(u) if u == "target" then return false end return saved.UnitIsPlayer(u) end
+    G.UnitClassification = function() return "normal" end
+    G.UnitIsVisible = function(u) return u == "target" or saved.UnitIsVisible(u) end
+    G.CheckInteractDistance = function(u) return u == "target" end
+    G.UnitAura = function(u, i, f)
+      if u == "target" and i == 1 and f == "HARMFUL" then return "Corruption", 136118, 0, "Magic", 18, now + 18, "player", nil, nil, 11672 end
+    end
+    curses.trackedCurseIds = C.spells.getWarlockSpells()
+
+    step("cursive: a target", function() mock.FireEvent("PLAYER_TARGET_CHANGED") end)
+    check(C.core.guids[GUID], "cursive: the target is one of its mobs")
+    step("cursive: Corruption", function()
+      mock.FireEvent("UNIT_SPELLCAST_SENT", "player", "Kobold", "cast-1", 11672)
+      mock.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-1", 11672)
+    end)
+    local rec = curses.guids[GUID] and curses.guids[GUID]["corruption"]
+    check(rec and rec.spellID == 11672 and curses:TimeLeft(rec) > 15,
+      "cursive: the cast is tracked with its time (" .. tostring(rec and curses:TimeLeft(rec)) .. ")")
+    mock.Tick(3)
+    local bar = C.ui.unitFrames[1] and C.ui.unitFrames[1][1]
+    check(bar and bar:IsShown() and bar.guid == GUID and bar.nameText:GetText() == "Kobold" and bar.curse1:IsShown()
+      and tonumber(bar.curse1.timer:GetText()), "cursive: the mob's bar with Corruption and its time")
+
+    local clicker
+    for _, f in ipairs({ G.UIParent:GetChildren() }) do
+      if f.GetAttribute and f:GetAttribute("unit") == "target" and f:GetAttribute("macrotext2") then clicker = f end
+    end
+    check(clicker and bar and math.abs(clicker:GetLeft() - bar.secondSection:GetLeft()) < 1
+      and math.abs(clicker:GetTop() - bar.secondSection:GetTop()) < 1 and clicker:GetAttribute("type1") == "target",
+      "cursive: a click on the bar targets the mob (the target's secure button on the bar)")
+
+    step("cursive: multicurse", function() G.SlashCmdList.CURSIVE("multicurse curse of agony|HIGHEST_HP") end)
+    check(bar and bar.pfPick and bar.pfPick:IsShown(), "cursive: multicurse lights up the mob it picks")
+    check(G.pfUI_Cursive_InGUIDList({ ["0xF1300030A9014A44"] = true }, "Creature-0-1-2-3-12457-77")
+      and not G.pfUI_Cursive_InGUIDList({ ["0xF1300030A9014A44"] = true }, GUID),
+      "cursive: its 1.12 lists of special mobs match 1.14 GUIDs by npc id")
+
+    local dh = next(curses.darkHarvestSpellIds)
+    G.UnitChannelInfo = function(u) if u == "player" then return "Dark Harvest", nil, nil, 1000, 9000 end end
+    step("cursive: Dark Harvest", function()
+      mock.FireEvent("UNIT_SPELLCAST_SENT", "player", "Kobold", "cast-dh", dh)
+      mock.FireEvent("UNIT_SPELLCAST_CHANNEL_START", "player", "cast-dh", dh)
+    end)
+    check(curses.isChanneling and curses.darkHarvestData.targetGuid == GUID and curses.darkHarvestData.castDuration == 8,
+      "cursive: Dark Harvest's channel at the mob is known (its timers run faster)")
+    step("cursive: Dark Harvest ends", function() mock.FireEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player", "cast-dh", dh) end)
+    check(not curses.isChanneling, "cursive: and its end")
+
+    G.CombatLogGetCurrentEventInfo = function()
+      return 0, "SPELL_MISSED", false, G.UnitGUID("player"), "Me", 0x511, 0, GUID, "Kobold", 0x10a48, 0, 0,
+        G.GetSpellInfo(11713), 32, "RESIST"
+    end
+    step("cursive: resisted", function()
+      mock.FireEvent("UNIT_SPELLCAST_SENT", "player", "Kobold", "cast-3", 11713)
+      mock.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "cast-3", 11713)
+      mock.FireEvent("COMBAT_LOG_EVENT_UNFILTERED")
+    end)
+    check(not curses.guids[GUID]["curse of agony"], "cursive: a resisted curse is not tracked")
+    G.CombatLogGetCurrentEventInfo = saved.CombatLogGetCurrentEventInfo
+
+    step("cursive: settings", function() G.SlashCmdList.CURSIVE("") end)
+    local pages = G.pfUI.gui:GetPages()
+    check(G.pfUI.gui:IsShown() and pages["cursive.cursive"] and pages["cursive.bars"] and pages["cursive.mobfilters"]
+      and pages["cursive.shareddebuffs"], "cursive: /cursive opens its pages in pfUI's settings")
+    for id in pairs(pages) do
+      if id:find("^cursive") then step("cursive: page " .. id, function() G.pfUI.gui:OpenPage(id) end) end
+    end
+    G.pfUI.gui:Hide()
+
+    for _, n in ipairs({ "UnitExists", "UnitGUID", "UnitIsVisible" }) do G[n] = saved[n] end
+    mock.Tick(5)
+    check(G.pfUI_Cursive_env.UnitExists(GUID) and G.pfUI_Cursive_env.UnitName(GUID) == "Kobold" and curses.guids[GUID]
+      and bar:IsShown(), "cursive: a mob no unit shows any more keeps its bar and timers")
+
+    for _, n in ipairs(names) do G[n] = saved[n] end
+    curses.guids[GUID] = nil
+    C.core.guids[GUID] = nil
+    curses.trackedCurseIds = tracked
+    G.pfUI_Cursive_Forget(GUID)
+    mock.Tick(3)
   end
 end
 

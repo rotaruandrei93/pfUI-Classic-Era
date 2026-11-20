@@ -75,12 +75,21 @@ function RowMixin:OnLoad()
   self.caption:SetFont(pfUI.font_default, C.global.font_size)
 end
 
+-- a setting's `tooltip` (optional) shows while the cursor is over its row
 function RowMixin:OnEnter()
   self.tex:Show()
+  local tip = self.setting and self.setting.tooltip
+  if tip then
+    GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
+    GameTooltip:SetText(self.setting.label, 1, 1, 1)
+    GameTooltip:AddLine(tip, nil, nil, nil, true)
+    GameTooltip:Show()
+  end
 end
 
 function RowMixin:OnLeave()
   self.tex:Hide()
+  if self.setting and self.setting.tooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
 end
 
 function RowMixin:Init(setting)
@@ -102,9 +111,11 @@ end
 
 -- Whether the switch a setting depends on is on: `requires` names a key of
 -- the setting's table that must be "1", or with a leading "!" must not be;
--- `module` names a pfUI module that must not be disabled.
+-- `module` names a pfUI module that must not be disabled; `enabledIf` (optional) is a function that
+-- says whether the setting can be changed now.
 local function IsEnabled(setting)
   if setting.module and C.disabled[setting.module] == "1" then return false end
+  if setting.enabledIf and not setting.enabledIf() then return false end
 
   local requires = setting.requires
   if not requires then return true end

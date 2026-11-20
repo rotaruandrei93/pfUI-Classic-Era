@@ -62,6 +62,10 @@ local ALIAS_UNIT = {
   PLAYER_COMBO_POINTS = "player", UNIT_COMBO_POINTS = "player", PLAYER_PET_CHANGED = "player",
 }
 compat.eventAliasUnit = ALIAS_UNIT
+-- legacy names that stand for one kind of the real event (its second argument): a combo point event
+-- is UNIT_POWER_FREQUENT for the player's combo points, not every energy tick
+local ALIAS_KIND = { PLAYER_COMBO_POINTS = "COMBO_POINTS", UNIT_COMBO_POINTS = "COMBO_POINTS" }
+compat.eventAliasKind = ALIAS_KIND
 local ALIAS_TARGET = {}
 for _, real in pairs(ALIAS) do ALIAS_TARGET[real] = true end
 compat.eventAlias = ALIAS
@@ -175,7 +179,7 @@ function Dispatcher:FireGame(ev, ...)
   for i = 1, #list do snap[i] = list[i] end
   for i = 1, #snap do
     local l = snap[i]
-    if not l.dead and (not l.unit or (...) == l.unit) then
+    if not l.dead and (not l.unit or (...) == l.unit) and (not l.kind or select(2, ...) == l.kind) then
       if l.once then self:Remove(ev, l) end
       safecall(l.func, l.owner, ...)
     end
@@ -197,6 +201,7 @@ function Dispatcher:AddGame(ev, func, owner, once)
   tinsert(list, l)
   l.event = real
   l.unit = ALIAS_UNIT[ev]
+  l.kind = ALIAS_KIND[ev]
   return setmetatable({ Unregister = function() self:Remove(real, l) end },
     { __index = function() return function() end end })
 end

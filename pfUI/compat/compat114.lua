@@ -132,8 +132,9 @@ if not _G.pfUI_Compat114_NoScriptShim then
         local hit, stands
         for legacy in pairs(set) do
           local unit = compat.eventAliasUnit and compat.eventAliasUnit[legacy]
+          local kind = compat.eventAliasKind and compat.eventAliasKind[legacy]
           if alias[legacy] == ev then stands = true end
-          if alias[legacy] == ev and (not unit or (...) == unit) then
+          if alias[legacy] == ev and (not unit or (...) == unit) and (not kind or select(2, ...) == kind) then
             hit = true
             if legacy == "UNIT_AURA_DELTA" then
               -- ClassicAPI passes a change list as second argument; 1.14.2 has none: "everything changed"

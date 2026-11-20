@@ -1507,31 +1507,6 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       p:Buttons({ T["Open Action Sets (/sas)"], function() if pfUI.actionsets then pfUI.actionsets.Toggle() end end })
     end, { module = "actionsets" })
 
-    gui:AddPage("combat.cursive", T["Combat"], "Cursive", function(p)
-      local update = function() if pfUI.cursive then pfUI.cursive.UpdateConfig() end end
-      p:Header(T["Mobs"])
-      p:Checkbox(T["Only Mobs In Combat (Or With Your Debuffs)"], C.cursive, "combatonly", update)
-      p:Checkbox(T["Also Debuffs Of Others (Faerie Fire, Sunder, ...)"], C.cursive, "shared", update)
-      p:Text(T["Ignore Mobs Named (Comma Separated, Part Of The Name)"], C.cursive, "ignorelist", update)
-      p:Header(T["Click"])
-      p:Text(T["Right Click Casts (Spell Name; Left Click Targets)"], C.cursive, "rightspell", update)
-      p:Checkbox(T["Mark The Next Mob For That Spell (Multicurse)"], C.cursive, "highlightnext", update)
-      p:Dropdown(T["Multicurse Priority"], C.cursive, "priority", function()
-        return { "HIGHEST_HP:" .. T["Highest HP"], "LOWEST_HP:" .. T["Lowest HP"], "RAID_MARK:" .. T["Raid Mark (Skull First)"],
-          "RAID_MARK_SQUARE:" .. T["Raid Mark (Square First, Skull And Cross Last)"],
-          "INVERSE_RAID_MARK:" .. T["Raid Mark (Star First)"] }
-      end, update)
-      p:Header(T["Sounds"])
-      p:Checkbox(T["When Your Spell Is Resisted"], C.cursive, "resistsound", update)
-      p:Checkbox(T["When Your Spell Has 3 Seconds Left"], C.cursive, "expiresound", update)
-      p:Header(T["Bars"])
-      p:Number(T["Bars"], C.cursive, "maxbars", update, { min = 1, max = 20, step = 1 })
-      p:Number(T["Width"], C.cursive, "width", update, { min = 80, max = 400, step = 5 })
-      p:Number(T["Height"], C.cursive, "height", update, { min = 10, max = 32, step = 1 })
-      p:Number(T["Scale"], C.cursive, "scale", update, { min = .5, max = 2, step = .05 })
-      p:Checkbox(T["Grow Upwards"], C.cursive, "upwards", update)
-    end, { module = "cursive" })
-
     gui:AddPage("combat.rinse", T["Combat"], "Rinse", function(p)
       local update = function() if pfUI.rinse then pfUI.rinse.UpdateConfig() end end
       p:Header(T["Debuffs To Remove"])
