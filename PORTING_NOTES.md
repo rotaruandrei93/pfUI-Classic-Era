@@ -16,6 +16,14 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   README's version badge is static (the repository is private: shields.io cannot read its releases): set it too.
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
+## 1.0.5
+
+- aux tooltip: the game sets an equipped item's tooltip again every frame while it is hovered (the character
+  window keeps it current); aux's extend_tooltip scanned a hidden tooltip (auctionable) and read the history each
+  time. Auctionable is kept per item string for the session, the prices for two seconds.
+- aux list scans: no AUCTION_ITEM_LIST_UPDATE after asking twice ends the page as no auctions (RavenCraft did
+  not answer searches that found nothing, as the debug log showed; aux asked again forever).
+
 ## 1.0.4
 
 - Rinse (modules/rinse.lua) and Cursive (modules/cursive.lua, cursive_data.lua: Cursive's spell durations) are

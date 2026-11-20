@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5
+
+### Fixed
+- Frame rate dropping (90 → 30) while an equipped item's tooltip is shown: aux worked out its prices again every frame; now once per item.
+- aux: a search the server does not answer (nothing found on some servers) no longer stays on "Scanning auctions..." — after asking twice it ends as no auctions.
+
 ## 1.0.4
 
 ### Added
