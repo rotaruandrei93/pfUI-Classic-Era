@@ -558,7 +558,26 @@ function impl:CanWordWrap() return true end
 function impl:CanNonSpaceWrap() return false end
 function impl:GetMaxLines() return 0 end
 function impl:GetFieldSize() return 0 end
-function impl:SetTexture(t) D(self).texture = t; return true end
+-- a picture of pfUI's own folder that is not there: 1.12 drew nothing, 1.14 draws its missing-texture
+-- green (the report lists them: mock.missingTextures)
+mock.missingTextures = {}
+local pfUIFiles -- every file in pfUI's folder, lower case (the game finds files in any case)
+local function checkPfUITexture(t)
+  if type(t) ~= "string" then return end
+  local rel = t:gsub("\\", "/"):lower()
+  if not rel:find("^interface/addons/pfui/") then return end
+  if not pfUIFiles then
+    pfUIFiles = {}
+    local p = io.popen("cd pfUI 2>/dev/null && find . -type f")
+    if p then
+      for line in p:lines() do pfUIFiles[line:sub(3):lower()] = true end
+      p:close()
+    end
+  end
+  rel = rel:sub(#"interface/addons/pfui/" + 1)
+  if not (pfUIFiles[rel] or pfUIFiles[rel .. ".tga"] or pfUIFiles[rel .. ".blp"]) then mock.missingTextures[t] = true end
+end
+function impl:SetTexture(t) checkPfUITexture(t); D(self).texture = t; return true end
 function impl:GetTexture() return D(self).texture end
 function impl:GetTextureFileID() return type(D(self).texture) == "number" and D(self).texture or nil end
 function impl:GetTextureFilePath() return type(D(self).texture) == "string" and D(self).texture or nil end

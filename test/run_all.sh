@@ -70,6 +70,8 @@ grep -q "^== scenario checks: [0-9]* passed, 0 failed" "$CACHE/session.txt" || f
 grep -q "^== pfUI errors: 0 distinct" "$CACHE/session.txt" || fail=1
 grep -q "^== protected frame changes during combat from pfUI: 0" "$CACHE/session.txt" || fail=1
 grep -q "not allowed: 0$" "$CACHE/session.txt" || fail=1
+grep -q "^== pictures in pfUI's folder that pfUI set and that are not there (1.14 draws them green): 0$" "$CACHE/session.txt" || fail=1
+python3 tools/texcheck.py pfUI || fail=1
 grep -q "^== layout findings in skinned windows: 0 " "$CACHE/session.txt" || fail=1
 echo "   (full report: $CACHE/session.txt)"
 

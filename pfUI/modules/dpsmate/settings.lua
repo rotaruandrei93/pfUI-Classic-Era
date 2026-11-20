@@ -191,7 +191,8 @@ pfUI:RegisterModule("dpsmate_settings", function()
   end
   local O = DPSMate.Options
 
-  local CAT = "DPSMate"
+  local CAT = T["Combat"] -- (Combat » DPSMate » ...)
+  local GROUP = { group = "DPSMate" }
   local nop = function() end
 
   -- (the pages are added at login: on a first login DPSMate makes its settings on VARIABLES_LOADED,
@@ -219,7 +220,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Number(Label("targetscale"), general, "targetscale", nop, { min = .3, max = 2, step = .01 })
       p:Number(Label("updateinterval"), general, "mainupdatetime", nop, { min = .016, max = 2, step = .016 })
       p:Number(Label("autowipe"), general, "autowipesessions", nop, { min = 0, max = 30, step = 1 })
-    end)
+    end, GROUP)
 
     -- Windows: make, remove, copy
     local scratch = { name = "", remove = "", from = "", to = "" }
@@ -261,7 +262,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       end })
       p:Header(Label("testmode", "Test mode"))
       p:Buttons({ Label("testmode", "Test mode"), function() O:ActivateTestMode() end })
-    end)
+    end, GROUP)
 
     -- Bars, Title bar, Content: one window at a time
     local windows = Windows()
@@ -279,7 +280,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Checkbox(Label("ranks"), w, "ranks", nop)
       p:Checkbox(Label("disablebarbg"), w, "barbg", nop)
       p:Number(Label("totalbaropacity"), w, "totopacity", nop, { min = 0, max = 1, step = .1 })
-    end)
+    end, GROUP)
 
     gui:AddVariantPage("dpsmate.titlebar", CAT, Label("titlebar", "Title bar"), windows, WindowStore, function(p, k)
       local w = WindowStore(k)
@@ -300,7 +301,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Checkbox(Label("enabledisable"), w, "titlebarenable", nop)
       p:Checkbox(Label("filter"), w, "titlebarfilter", nop)
       p:Checkbox(Label("cbtdisplay"), w, "cbtdisplay", nop)
-    end)
+    end, GROUP)
 
     gui:AddVariantPage("dpsmate.content", CAT, Label("content", "Content"), windows, WindowStore, function(p, k)
       local w = WindowStore(k)
@@ -315,7 +316,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Dropdown(Label("borderstrata"), w, "borderstrata", Numbered({ "Background", "Low", "High" }), nop)
       p:Dropdown(Label("numberformat"), w, "numberformat",
         Numbered({ Label("normal"), Label("condensed"), Label("commas"), Label("semicondensed") }), nop)
-    end)
+    end, GROUP)
 
     -- Data resets: 1 yes, 2 no, 3 ask
     gui:AddPage("dpsmate.dataresets", CAT, Label("dataresets", "Data resets"), function(p)
@@ -325,7 +326,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Dropdown(Label("partymemberchanged"), general, "dataresetspartyamount", answers, nop)
       p:Dropdown(Label("leavingparty"), general, "dataresetsleaveparty", answers, nop)
       p:Dropdown(Label("dataresetslogout"), general, "dataresetslogout", answers, nop)
-    end)
+    end, GROUP)
 
     -- Columns: per mode, which numbers a bar shows
     local COLUMNS = {
@@ -401,7 +402,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
         for i = 3, #entry do
           p:Checkbox(Label(entry[i]), store, "c" .. (i - 2), nop)
         end
-      end)
+      end, GROUP)
     end
 
     -- Tooltips
@@ -411,7 +412,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Number(Label("subviewrows"), general, "subviewrows", nop, { min = 1, max = 10, step = 1 })
       p:Dropdown(Label("tooltipanchor", "Position"), general, "tooltipanchor",
         Numbered({ Label("default"), Label("topright"), Label("topleft"), Label("left"), Label("top") }), nop)
-    end)
+    end, GROUP)
 
     -- Modes: which modes the mode menu offers
     local shown = setmetatable({}, {
@@ -447,7 +448,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       for _, name in ipairs(names) do
         p:Checkbox(name, shown, DPSMate.ModuleNames[name], nop)
       end
-    end)
+    end, GROUP)
 
     -- Broadcasting
     gui:AddPage("dpsmate.broadcasting", CAT, Label("broadcasting", "Broadcasting"), function(p)
@@ -457,7 +458,7 @@ pfUI:RegisterModule("dpsmate_settings", function()
       p:Checkbox(Label("ress"), general, "bcress", nop)
       p:Checkbox(Label("killingblows"), general, "bckb", nop)
       p:Checkbox(Label("fails"), general, "bcfail", nop)
-    end)
+    end, GROUP)
 
   end
 

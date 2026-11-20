@@ -1327,12 +1327,18 @@ do
     G.UnitIsDead = function(u) if u == "target" then return false end return saved.UnitIsDead(u) end
     step("marktracking: a marked target", function() mock.FireEvent("RAID_TARGET_UPDATE") end)
     check(mt.rows[8]:IsShown(), "marktracking: the skull shows on the target")
+    local row = mt.rows[8]
+    check(row.click and row.click:GetAttribute("macrotext1") == "/targetexact Boar"
+      and math.abs(row.click:GetLeft() - row:GetLeft()) < 1 and math.abs(row.click:GetTop() - row:GetTop()) < 1,
+      "marktracking: a click on the row targets the mob (its secure button over the row)")
     targeted = false
     step("marktracking: target cleared", function() mock.FireEvent("RAID_TARGET_UPDATE") end)
     check(mt.rows[8]:IsShown() and mt.rows[8]:GetAlpha() < 1, "marktracking: the skull stays (dimmed) when the mob is not targeted")
     G.CombatLogGetCurrentEventInfo = function() return 0, "UNIT_DIED", false, nil, nil, 0, 0, "Creature-0-1-2-3-4-5" end
     step("marktracking: the mob dies", function() mock.FireEvent("COMBAT_LOG_EVENT_UNFILTERED") end)
     check(not mt.rows[8]:IsShown() and not mt.known[8], "marktracking: and goes when it dies")
+    check(row.click:GetAttribute("macrotext1") == "" and (row.click:GetRight() or 0) < 0,
+      "marktracking: and its click goes with it (off the screen, no target)")
     for _, n in ipairs(names) do G[n] = saved[n] end
     step("marktracking: back", function() mock.FireEvent("RAID_TARGET_UPDATE") end)
   end
@@ -2379,6 +2385,33 @@ do
     G.GetInventoryItemLink, G.GetItemInfo = inv, info
     check(asked and list.db and list.db.Sword, "item links: pfQuest lists the equipped item of a 1.14 link (" .. tostring(asked) .. ")")
   end
+end
+
+-- ---------------------------------------------------------------- settings: a row of buttons
+-- (each as wide as its text, side by side: "Why Is It Empty? (/pfthreat info)" ran over "Test")
+do
+  step("settings: the threat meter page", function() G.pfUI.gui:Show(); G.pfUI.gui:OpenPage("combat.threat") end)
+  local row
+  local function find(o, depth)
+    if row or depth > 10 then return end
+    for _, c in ipairs({ o:GetChildren() }) do
+      if c.buttons and c.buttons[2] and c:IsVisible() then row = c return end
+      find(c, depth + 1)
+    end
+  end
+  find(G.pfConfigGUI, 0)
+  if row then
+    local a, b = row.buttons[1], row.buttons[2]
+    local fits = true
+    for _, btn in ipairs({ a, b }) do
+      local fs = btn:GetFontString()
+      if fs and fs:GetStringWidth() > btn:GetWidth() - 8 then fits = false end
+    end
+    check(fits and b:GetRight() <= a:GetLeft(), "settings: buttons side by side, each as wide as its text")
+  else
+    check(false, "settings: the threat meter page's button row")
+  end
+  G.pfUI.gui:Hide()
 end
 
 -- ---------------------------------------------------------------- 1.12 colour textures

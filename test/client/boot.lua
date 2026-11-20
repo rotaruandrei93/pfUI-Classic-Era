@@ -354,6 +354,13 @@ local unexpected = 0
 for _, t in ipairs(bad) do if not allowed(t) then unexpected = unexpected + 1 end end
 print(("== taint: Blizzard globals, functions or methods pfUI replaced, protected calls: %d, not allowed: %d"):format(#bad, unexpected))
 for _, t in ipairs(bad) do print(("  %-16s %-40s %s%s"):format(t.kind, t.name, t.where, allowed(t) and "  (documented exception)" or "")) end
+do
+  local list = {}
+  for t in pairs(mock.missingTextures or {}) do list[#list + 1] = t end
+  table.sort(list)
+  print(("== pictures in pfUI's folder that pfUI set and that are not there (1.14 draws them green): %d"):format(#list))
+  for _, t in ipairs(list) do print("  " .. t) end
+end
 print(("== new fields pfUI added to Blizzard frames: %d"):format(#added))
 if os.getenv("FIELDS") then for _, t in ipairs(added) do print(("  %-16s %-40s %s"):format(t.kind, t.name, t.where)) end end
 do

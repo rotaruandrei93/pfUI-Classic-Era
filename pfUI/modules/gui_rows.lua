@@ -526,15 +526,23 @@ function ButtonsRowMixin:Init(setting)
       CreateBackdrop(button, nil, true)
       SkinButton(button)
       HideShadow(button)
-      button:SetWidth(100)
       button:SetHeight(20)
-      button:SetPoint("TOPRIGHT", -(index - 1) * 105, -5)
       button:SetPropagateMouseMotion(true)
       self.buttons[index] = button
     end
 
     button:SetText(data[1])
     button:SetTextColor(1,1,1,1)
+    -- as wide as its text (at least 100 px), each left of the one before: a longer caption ran
+    -- out of its button over the next
+    local text = button:GetFontString()
+    button:SetWidth(math.max(100, math.ceil((text and text:GetStringWidth() or 0) + 20)))
+    button:ClearAllPoints()
+    if index == 1 then
+      button:SetPoint("TOPRIGHT", 0, -5)
+    else
+      button:SetPoint("TOPRIGHT", self.buttons[index - 1], "TOPLEFT", -5, 0)
+    end
     button:SetScript("OnClick", pfScript("OnClick", data[2]))
     button:Show()
   end
