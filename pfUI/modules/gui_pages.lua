@@ -1515,6 +1515,15 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       p:Text(T["Ignore Mobs Named (Comma Separated, Part Of The Name)"], C.cursive, "ignorelist", update)
       p:Header(T["Click"])
       p:Text(T["Right Click Casts (Spell Name; Left Click Targets)"], C.cursive, "rightspell", update)
+      p:Checkbox(T["Mark The Next Mob For That Spell (Multicurse)"], C.cursive, "highlightnext", update)
+      p:Dropdown(T["Multicurse Priority"], C.cursive, "priority", function()
+        return { "HIGHEST_HP:" .. T["Highest HP"], "LOWEST_HP:" .. T["Lowest HP"], "RAID_MARK:" .. T["Raid Mark (Skull First)"],
+          "RAID_MARK_SQUARE:" .. T["Raid Mark (Square First, Skull And Cross Last)"],
+          "INVERSE_RAID_MARK:" .. T["Raid Mark (Star First)"] }
+      end, update)
+      p:Header(T["Sounds"])
+      p:Checkbox(T["When Your Spell Is Resisted"], C.cursive, "resistsound", update)
+      p:Checkbox(T["When Your Spell Has 3 Seconds Left"], C.cursive, "expiresound", update)
       p:Header(T["Bars"])
       p:Number(T["Bars"], C.cursive, "maxbars", update, { min = 1, max = 20, step = 1 })
       p:Number(T["Width"], C.cursive, "width", update, { min = 80, max = 400, step = 5 })

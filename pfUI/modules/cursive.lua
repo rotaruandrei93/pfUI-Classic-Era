@@ -156,6 +156,14 @@ pfUI:RegisterModule("cursive", function ()
     bar.target = bar:CreateTexture(nil, "OVERLAY")
     bar.target:SetColorTexture(1, 1, 1, .9)
     bar.target:SetWidth(3)
+    -- the next mob to curse: an outline in pfUI's accent colour round its health bar
+    bar.next = CreateFrame("Frame", nil, bar)
+    bar.next:SetPoint("TOPLEFT", bar.health, "TOPLEFT", -2, 2)
+    bar.next:SetPoint("BOTTOMRIGHT", bar.health, "BOTTOMRIGHT", 2, -2)
+    bar.next:SetBackdrop({ edgeFile = "Interface\\BUTTONS\\WHITE8X8", edgeSize = 2 })
+    bar.next:SetBackdropBorderColor(.2, 1, .8, 1)
+    bar.next:SetFrameLevel(bar.health:GetFrameLevel() + 4)
+    bar.next:Hide()
     bar.icons = {}
     for j = 1, MAXICONS do
       local icon = CreateFrame("Frame", nil, bar)
@@ -225,6 +233,8 @@ pfUI:RegisterModule("cursive", function ()
         button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         button:SetAttribute("unit", unit)
         button:SetAttribute("type1", "target")
+        -- (a frame with a unit attribute is the game's mouseover while the mouse is on it: a key bound
+        -- to "/cast [@mouseover,harm] <spell>" casts on the bar under the mouse, as Cursive's hover did)
         c = { proxy = proxy, button = button }
         clickers[unit] = c
       end
@@ -238,6 +248,60 @@ pfUI:RegisterModule("cursive", function ()
     end
   end
   cursive.clickers = clickers
+
+  -- [[ the next mob to curse (Cursive's multicurse priorities) ]]
+  -- 1.14 lets no addon cast or target by itself in combat: the mob multicurse would pick is marked
+  -- on its bar instead (a click or a hover key casts on it, see the options)
+  local MARKSCORE = {
+    RAID_MARK = function(m) return m or 0 end,
+    RAID_MARK_SQUARE = function(m)
+      if m == 8 then return -1 elseif m == 7 then return 0 elseif not m then return -2 end
+      return m
+    end,
+    INVERSE_RAID_MARK = function(m) return m and (9 - m) or -1 end,
+  }
+  local PRIORITIES = {
+    HIGHEST_HP = function(a, b) return (a.hp or 0) > (b.hp or 0) end,
+    LOWEST_HP = function(a, b) return (a.hp or 0) < (b.hp or 0) end,
+  }
+  for name, score in pairs(MARKSCORE) do
+    PRIORITIES[name] = function(a, b)
+      local sa, sb = score(a.mark), score(b.mark)
+      if sa ~= sb then return sa > sb end
+      return (a.hp or 0) > (b.hp or 0)
+    end
+  end
+  PRIORITIES.HIGHEST_HP_RAID_MARK = PRIORITIES.RAID_MARK
+  PRIORITIES.HIGHEST_HP_RAID_MARK_SQUARE = PRIORITIES.RAID_MARK_SQUARE
+  PRIORITIES.HIGHEST_HP_INVERSE_RAID_MARK = PRIORITIES.INVERSE_RAID_MARK
+  cursive.PRIORITIES = PRIORITIES
+
+  local function NextMob(list)
+    local spell = cfg().rightspell or ""
+    if spell == "" or cfg().highlightnext ~= "1" then return end
+    local best
+    local better = PRIORITIES[cfg().priority or "HIGHEST_HP"] or PRIORITIES.HIGHEST_HP
+    for _, m in ipairs(list) do
+      if m.token and clickers[m.token] and not m.debuffs[spell]
+        and (not IsSpellInRange or IsSpellInRange(spell, m.token) ~= 0) then
+        if not best or better(m, best) then best = m end
+      end
+    end
+    return best
+  end
+
+  -- [[ sounds: a resist, and a spell of yours about to run out (as Cursive's) ]]
+  local warned = {}
+  local function Sound(id) if id then PlaySound(id, "Master") end end
+  local resist = CreateFrame("Frame")
+  resist:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
+  resist:SetScript("OnEvent", pfScript("OnEvent", function()
+    if cfg().resistsound ~= "1" then return end
+    local _, sub, _, sourceGUID, _, _, _, _, _, _, _, _, spellName, _, missType = CombatLogGetCurrentEventInfo()
+    if sub == "SPELL_MISSED" and sourceGUID == UnitGUID("player") and tracked[spellName] then
+      Sound(847) -- (igQuestFailed)
+    end
+  end))
 
   -- [[ refresh ]]
   local list = {}
@@ -267,6 +331,7 @@ pfUI:RegisterModule("cursive", function ()
       return a.guid < b.guid
     end)
 
+    local nextMob = NextMob(list)
     local nowPlaced = {}
     local maxbars = math.min(num("maxbars", 8), MAXBARS)
     for i = 1, MAXBARS do
@@ -284,6 +349,7 @@ pfUI:RegisterModule("cursive", function ()
           bar.mark:Hide()
         end
         bar.target:SetShown(m.guid == targetGUID)
+        bar.next:SetShown(m == nextMob)
         local j = 0
         for name, d in pairs(m.debuffs) do
           j = j + 1
@@ -294,9 +360,14 @@ pfUI:RegisterModule("cursive", function ()
           icon.time:SetText(left >= 10 and math.floor(left) or string.format("%.1f", left))
           icon.time:SetTextColor(left < 3 and 1 or 1, left < 3 and .3 or 1, left < 3 and .3 or 1)
           icon:SetAlpha(d.mine and 1 or .6)
+          -- (a sound once when a spell of yours has three seconds left)
+          if d.mine and cfg().expiresound == "1" and left < 3 then
+            local key = m.guid .. name .. math.floor(d.expires)
+            if not warned[key] then warned[key] = true Sound(8959) end
+          end
           icon:Show()
         end
-        for k = j + 1, MAXICONS do bar.icons[k]:Hide() end
+        for k = j + 1, MAXICONS do if bar.icons[k]:IsShown() then bar.icons[k]:Hide() end end
         -- (a mob with a unit name can be clicked: its secure button comes to this bar)
         local c = m.token and clickers[m.token]
         if c then
@@ -306,7 +377,7 @@ pfUI:RegisterModule("cursive", function ()
         end
         bar:SetAlpha(c and 1 or .7)
         bar:Show()
-      else
+      elseif bar:IsShown() then
         bar:Hide()
       end
     end

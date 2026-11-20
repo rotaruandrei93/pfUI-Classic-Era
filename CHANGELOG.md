@@ -2,7 +2,12 @@
 
 ## 1.0.5
 
+### Added
+- Cursive: the next mob to curse is marked (multicurse's priorities: highest / lowest HP, raid marks); hovering a bar makes the mob your mouseover (for `/cast [@mouseover,harm] ...` keys); sounds for a resist and for your spell running out.
+
 ### Fixed
+- Character window lowering the frame rate: it redrew all its slots whenever any item's data arrived, over and over for an item the game cannot load.
+- Smaller work every frame: the chat scroll buttons, the mark tracker and Cursive no longer redo what has not changed.
 - Frame rate dropping (90 → 30) while an equipped item's tooltip is shown: aux worked out its prices again every frame; now once per item.
 - aux: a search the server does not answer (nothing found on some servers) no longer stays on "Scanning auctions..." — after asking twice it ends as no auctions.
 

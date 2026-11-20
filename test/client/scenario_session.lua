@@ -2508,6 +2508,15 @@ do
     local c = cursive.clickers.target
     check(c and c.button:GetAttribute("type1") == "target" and math.abs(c.button:GetLeft() - bar:GetLeft()) < 1,
       "cursive: a click on the bar targets the mob (its secure button on the bar)")
+    -- multicurse: the mob without your Curse of Agony is marked as the next one
+    local rs, hn = G.pfUI_config.cursive.rightspell, G.pfUI_config.cursive.highlightnext
+    G.pfUI_config.cursive.rightspell, G.pfUI_config.cursive.highlightnext = "Curse of Agony", "1"
+    step("cursive: next mob", function() cursive.Refresh() end)
+    check(bar.next:IsShown(), "cursive: the next mob for the right-click spell is marked (multicurse)")
+    G.pfUI_config.cursive.rightspell = "Corruption"
+    step("cursive: already on it", function() cursive.Refresh() end)
+    check(not bar.next:IsShown(), "cursive: not when your spell is already on it")
+    G.pfUI_config.cursive.rightspell, G.pfUI_config.cursive.highlightnext = rs, hn
     restore()
     step("cursive: gone", function() cursive.Refresh() end)
     cursive.tracked["Corruption"] = nil

@@ -18,6 +18,15 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
 
 ## 1.0.5
 
+- Frame rate: the character window's enchant texts waited on "any item data arrived" (GET_ITEM_INFO_RECEIVED) and
+  redrew every slot, asking again for the missing item: an item the client cannot load did that every frame. It
+  now waits for the IDs it misses and gives up on one the game cannot load. Per-frame calls counted in the mock
+  (layout and drawing setters by caller): chat scroll buttons hid their glow every frame, the mark tracker moved
+  empty rows away on every poll, Cursive hid its bars every refresh; now only on a change.
+- Cursive: multicurse's choice (its priorities) marks the next mob's bar; casting stays a click (1.14 lets no
+  addon cast on its own). The secure buttons have a unit, so hovering a bar makes the mob the mouseover.
+  Resist and expiring sounds.
+
 - aux tooltip: the game sets an equipped item's tooltip again every frame while it is hovered (the character
   window keeps it current); aux's extend_tooltip scanned a hidden tooltip (auctionable) and read the history each
   time. Auctionable is kept per item string for the session, the prices for two seconds.

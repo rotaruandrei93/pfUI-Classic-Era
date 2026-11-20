@@ -229,7 +229,12 @@ pfUI:RegisterModule("charpanel", function ()
     return o
   end
 
-  local waiting -- slots whose item data had not arrived yet
+  -- the items whose data had not arrived yet: the slots are drawn again when one of them arrives.
+  -- (Any item's data arriving, for any addon, redrew all slots, which asked for the missing item
+  -- again: an item the game cannot load (one the server has and the client does not) did that every
+  -- frame while the window was open. An item the game says it cannot load is not waited for again.)
+  local waiting = {}
+  local gaveUp = {}
   local function UpdateSlot(button, unit, slot, prefix, inspect)
     if not button or not slot or not slotNames[slot] then return end
     local o = Overlay(button, slot, prefix)
@@ -241,7 +246,10 @@ pfUI:RegisterModule("charpanel", function ()
     o.perm:SetText(perm)
     o.temp:SetText(temp)
     o.missing:SetShown(missing)
-    if not complete then waiting = true end
+    if not complete then
+      local id = GetInventoryItemID and GetInventoryItemID(unit, slot)
+      if id and not gaveUp[id] then waiting[id] = true end
+    end
   end
 
   local function UpdateAll(prefix, unit, inspect)
@@ -256,7 +264,7 @@ pfUI:RegisterModule("charpanel", function ()
   end
 
   local function RefreshVisible()
-    waiting = nil
+    for id in pairs(waiting) do waiting[id] = nil end
     if PaperDollFrame and PaperDollFrame:IsVisible() then UpdateAll("Character", "player") end
     local unit = InspectUnit()
     if unit and C.charpanel.inspect_enchants == "1" then UpdateAll("Inspect", unit, true) end
@@ -300,8 +308,13 @@ pfUI:RegisterModule("charpanel", function ()
   events:RegisterEvent("PLAYER_LEVEL_UP")
   -- (an inspected player's items, with their enchants, are complete once the game says so)
   events:RegisterEvent("INSPECT_READY")
-  events:SetScript("OnEvent", pfScript("OnEvent", function(_, event, unit)
-    if event == "GET_ITEM_INFO_RECEIVED" and not waiting then return end
+  events:SetScript("OnEvent", pfScript("OnEvent", function(_, event, unit, success)
+    if event == "GET_ITEM_INFO_RECEIVED" then
+      -- (unit is the item's ID here)
+      if not waiting[unit] then return end
+      waiting[unit] = nil
+      if success == false then gaveUp[unit] = true return end
+    end
     if event == "INSPECT_READY" then
       local iu = InspectUnit()
       if iu and _G.InspectPaperDollFrame and InspectPaperDollFrame:IsVisible() then UpdateAll("Inspect", iu, true) end
