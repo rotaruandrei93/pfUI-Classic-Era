@@ -100,9 +100,6 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     row:SetSize(TOTAL_ROW_WIDTH, ROW_HEIGHT)
     row:Hide()
 
-    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    row:SetAttribute("type1", "target")
-    row:SetAttribute("type2", "menu")
 
     -- raid icon
     row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -154,6 +151,19 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
 
     CreateBackdrop(row.health)
 
+    -- the click: a secure button over the row targets the marked mob. The row itself is not secure
+    -- (it moves, shows and hides in combat, which secure frames cannot); the button follows it by
+    -- its anchors, and its target (by name) changes out of combat only (pfUI.api.AfterCombat).
+    -- A row without a mob goes off the screen, and its button with it (MoveAway).
+    row:RegisterForClicks()
+    row.click = CreateFrame("Button", nil, UIParent, "SecureActionButtonTemplate")
+    row.click:SetAllPoints(row)
+    row.click:SetFrameStrata(pfUI.marktracking:GetFrameStrata())
+    row.click:SetFrameLevel(row:GetFrameLevel() + 10)
+    row.click:RegisterForClicks("LeftButtonUp")
+    row.click:SetAttribute("type1", "macro")
+    row.click:SetAttribute("macrotext1", "")
+
     row.markerIndex = i
     row.label = "mark"  -- enables /pfcast mouseover support via GetMouseFocus()
     row.id = i
@@ -203,6 +213,23 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     end
   end
 
+  -- the name a row's click targets (out of combat: a secure attribute)
+  local clickName = {}
+  local function SetClickName(row, name)
+    if clickName[row] == (name or "") then return end
+    clickName[row] = name or ""
+    pfUI.api.AfterCombat("marktracking" .. row.id, function()
+      row.click:SetAttribute("macrotext1", clickName[row] ~= "" and ("/targetexact " .. clickName[row]) or "")
+    end)
+  end
+  -- a row without a mob: off the screen, so its (secure, always shown) click is nowhere
+  local function MoveAway(row)
+    row:Hide()
+    row:ClearAllPoints()
+    row:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", -100, -100)
+    SetClickName(row, nil)
+  end
+
   local function UpdateDisplay()
     if isUnlocked then return end
     if RESOLVE then ResolveMarks() end
@@ -217,7 +244,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
 
       if UnitExists(token) and not UnitIsDead(token) then
         local hp, maxhp = UnitHealth(token), UnitHealthMax(token)
-        row:SetAttribute('unit', token)
+        SetClickName(row, UnitName(token))
 
         if hp and maxhp and maxhp > 0 and hp > 0 then
           local pct = hp / maxhp
@@ -264,12 +291,12 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
           anyActive = true
           visibleCount = visibleCount + 1
         else
-          row:Hide()
+          MoveAway(row)
         end
       elseif RESOLVE and known[i] then
         -- not on any unit now: the remembered mob, its last health, dimmed
         local k = known[i]
-        row:SetAttribute('unit', nil)
+        SetClickName(row, k.name)
         row.health:SetValue(k.pct or 1)
         if rm_showname then
           local cached = nameCache[i]
@@ -294,7 +321,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
         visibleCount = visibleCount + 1
       else
         nameCache[i] = nil
-        row:Hide()
+        MoveAway(row)
       end
     end
 
@@ -333,7 +360,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
       isUnlocked = true
       -- hide all rows, show container at 1-row height as drag handle
       for i = 1, 8 do
-        pfUI.marktracking.rows[i]:Hide()
+        MoveAway(pfUI.marktracking.rows[i])
       end
       pfUI.marktracking:SetHeight(ROW_HEIGHT + border * 2)
       pfUI.marktracking:Show()

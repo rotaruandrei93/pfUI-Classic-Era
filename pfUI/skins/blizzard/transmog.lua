@@ -17,8 +17,33 @@ pfUI:RegisterSkin("Transmog", function ()
   if _G.TransmogFrameRaceBackground then KillTexture(TransmogFrameRaceBackground) end
 
   -- Buttons
-  if TransmogFrameItemsButton then StripTextures(TransmogFrameItemsButton) SkinButton(TransmogFrameItemsButton) end
-  if TransmogFrameSetsButton then StripTextures(TransmogFrameSetsButton) SkinButton(TransmogFrameSetsButton) end
+  -- (the Items / Outfits tabs: the window sets their art again when a tab is picked, so it is
+  -- flattened again then: textures the window sets go, pfUI's box stays)
+  local function KeepFlat(button)
+    if not button or button.pfFlat then return end
+    button.pfFlat = true
+    StripTextures(button)
+    SkinButton(button)
+    local function Flatten()
+      for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture" }) do
+        local tex = button[getter] and button[getter](button)
+        if tex then tex:SetAlpha(0) end
+      end
+      for _, region in ipairs({ button:GetRegions() }) do
+        if region.GetObjectType and region:GetObjectType() == "Texture" and region ~= button:GetHighlightTexture() then
+          region:SetAlpha(0)
+        end
+      end
+    end
+    for _, method in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetDisabledTexture", "LockHighlight", "SetButtonState" }) do
+      if button[method] then hooksecurefunc(button, method, Flatten) end
+    end
+    button:HookScript("OnClick", pfScript("OnClick", Flatten))
+    button:HookScript("OnShow", pfScript("OnShow", Flatten))
+    Flatten()
+  end
+  KeepFlat(_G.TransmogFrameItemsButton)
+  KeepFlat(_G.TransmogFrameSetsButton)
   if TransmogFrameSaveOutfit then SkinButton(TransmogFrameSaveOutfit) end
   if TransmogFrameApplyButton then SkinButton(TransmogFrameApplyButton) end
 
@@ -31,6 +56,22 @@ pfUI:RegisterSkin("Transmog", function ()
   -- Outfits dropdown
   if TransmogFrameOutfits then
     SkinDropDown(TransmogFrameOutfits)
+  end
+
+  -- the search box: one line above the outfits drop down and Save, from the drop down's left edge
+  -- to Save's right edge (its own frame was a large box)
+  if TransmogFrameSearch and TransmogFrameOutfits and TransmogFrameSaveOutfit then
+    local left = rawget(TransmogFrameOutfits, "backdrop") or TransmogFrameOutfits
+    local right = rawget(TransmogFrameSaveOutfit, "backdrop") or TransmogFrameSaveOutfit
+    TransmogFrameSearch:ClearAllPoints()
+    TransmogFrameSearch:SetPoint("BOTTOMLEFT", left, "TOPLEFT", 0, 4)
+    TransmogFrameSearch:SetPoint("BOTTOMRIGHT", right, "TOPRIGHT", 0, 4)
+    TransmogFrameSearch:SetHeight(20)
+    if TransmogFrameSearch.SetTextInsets then TransmogFrameSearch:SetTextInsets(5, 5, 0, 0) end
+    if rawget(TransmogFrameSearch, "backdrop") then
+      TransmogFrameSearch.backdrop:ClearAllPoints()
+      TransmogFrameSearch.backdrop:SetAllPoints(TransmogFrameSearch)
+    end
   end
 
   -- Pagination arrows

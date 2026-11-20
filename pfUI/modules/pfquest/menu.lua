@@ -229,6 +229,9 @@ do -- tracking menu
       function(list, state)
         ToggleFrame(pfJournal)
       end,
+      nil,
+      -- pfUI (1.14): an icon of the game (pfQuest has no file for this entry: 1.14 drew the missing-texture green)
+      "Interface\\Icons\\INV_Misc_Book_09",
     },
     {
       "welcome",
@@ -236,6 +239,9 @@ do -- tracking menu
       function(list, state)
         ToggleFrame(pfQuestInit)
       end,
+      nil,
+      -- pfUI (1.14): an icon of the game (pfQuest has no file for this entry: 1.14 drew the missing-texture green)
+      pfQuestConfig.path .. "\\img\\logo",
     },
     {
       "settings",
@@ -243,6 +249,9 @@ do -- tracking menu
       function(list, state)
         ToggleFrame(pfQuestConfig)
       end,
+      nil,
+      -- pfUI (1.14): an icon of the game (pfQuest has no file for this entry: 1.14 drew the missing-texture green)
+      "Interface\\Icons\\INV_Misc_Gear_01",
     },
   }
 

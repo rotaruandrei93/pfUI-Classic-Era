@@ -196,6 +196,13 @@ for _, name in ipairs({ "UIDropDownMenu_SetWidth", "UIDropDownMenu_SetButtonWidt
   end
 end
 
+-- 1.12's UIDropDownMenu_SetSelectedID(frame, id, names) took a third value pfQuest passes as 0; 1.14's
+-- third is useValue (match entries by value), and 0 is true in Lua: no entry matched (pfQuest's have no
+-- value), so the menu said "Custom" and ticked nothing
+function shim.UIDropDownMenu_SetSelectedID(frame, id)
+  return UIDropDownMenu_SetSelectedID(frame, id)
+end
+
 -- [[ quest log and chat ]] --
 -- 1.14: title, level, suggestedGroup, isHeader, isCollapsed, isComplete, frequency, questID
 -- 1.12: title, level, tag, isHeader, isCollapsed, isComplete

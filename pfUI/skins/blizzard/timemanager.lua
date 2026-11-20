@@ -84,11 +84,19 @@ pfUI:RegisterSkin("Time Manager", function ()
           end
           local label = _G.TimeManagerStopwatchCheckText or rawget(stopwatch, "text")
           if label and label.ClearAllPoints then table.insert(texts, label) end
+          -- (the words 4 px from the box pfUI draws, which is smaller than the button: from the
+          -- button's edge they stood apart)
+          local box = rawget(stopwatch, "backdrop") or stopwatch
           for _, fs in ipairs(texts) do
             fs:ClearAllPoints()
-            fs:SetPoint("LEFT", stopwatch, "RIGHT", 4, 0)
+            fs:SetPoint("LEFT", box, "RIGHT", 4, 0)
             fs:SetJustifyH("LEFT")
           end
+        end
+        local alarmText = alarm and (_G.TimeManagerAlarmEnabledButtonText or rawget(alarm, "text"))
+        if alarmText and alarmText.ClearAllPoints then
+          alarmText:ClearAllPoints()
+          alarmText:SetPoint("LEFT", rawget(alarm, "backdrop") or alarm, "RIGHT", 4, 0)
         end
         if not self:IsUserPlaced() and _G.pfPanelRight then
           self:ClearAllPoints()

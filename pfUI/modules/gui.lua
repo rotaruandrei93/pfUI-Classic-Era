@@ -180,17 +180,31 @@ pfUI:RegisterModule("gui", function ()
     return page.settings[variant]
   end
 
-  local function AddToNavigation(page, category, title)
+  -- `group` (optional) puts the page under a group entry inside its category (Combat » DPSMate »
+  -- Bars): a group opens its first page and shows its pages while one of them is open
+  local function AddToNavigation(page, category, title, group)
     local entry = categories[category]
     if not entry then
-      entry = { title = category, pages = {} }
+      entry = { title = category, pages = {}, groups = {} }
       entry.node = tree:Insert(entry)
       entry.node:SetCollapsed(true)
       categories[category] = entry
     end
 
     page.category = entry
-    if title then
+    if title and group then
+      local g = entry.groups[group]
+      if not g then
+        g = { title = group, pages = {}, isGroup = true }
+        g.node = entry.node:Insert(g)
+        g.node:SetCollapsed(true)
+        entry.groups[group] = g
+      end
+      page.title = title
+      page.group = g
+      page.node = g.node:Insert(page)
+      table.insert(g.pages, page)
+    elseif title then
       page.title = title
       page.node = entry.node:Insert(page)
       table.insert(entry.pages, page)
@@ -379,7 +393,7 @@ pfUI:RegisterModule("gui", function ()
     local disabled = page and page.module and C.disabled[page.module] == "1"
     local alpha = disabled and .4 or 1
 
-    if open and (entry == open or entry == open.category) then
+    if open and (entry == open or entry == open.category or entry == open.group) then
       button.text:SetTextColor(.2,1,.8,alpha)
       button.bg:SetColorTexture(1,1,1,1)
       button.bg:SetGradientAlpha("HORIZONTAL", 0,0,0,0, 1,1,1,.05)
@@ -716,6 +730,7 @@ pfUI:RegisterModule("gui", function ()
     -- show the pages of the page's category only
     for _, entry in pairs(categories) do
       entry.node:SetCollapsed(entry ~= page.category, false, true)
+      for _, g in pairs(entry.groups or {}) do g.node:SetCollapsed(g ~= page.group, false, true) end
     end
     tree:Invalidate()
     nav.ScrollBox:ForEachFrame(UpdateNavButton)
@@ -731,7 +746,7 @@ pfUI:RegisterModule("gui", function ()
   function pfUI.gui:AddPage(id, category, title, build, opts)
     if pages[id] then return end
     opts = opts or {}
-    AddToNavigation({ id = id, build = build, module = opts.module, preview = opts.preview }, category, title)
+    AddToNavigation({ id = id, build = build, module = opts.module, preview = opts.preview }, category, title, opts.group)
   end
 
   -- Copies the settings that a variant page shows from one variant to
@@ -802,7 +817,7 @@ pfUI:RegisterModule("gui", function ()
       end)
     end
 
-    AddToNavigation(page, category, title)
+    AddToNavigation(page, category, title, opts.group)
   end
 
   -- Adds a frame page. `populate` makes its frames the first time it shows,
@@ -1005,6 +1020,7 @@ pfUI:RegisterModule("gui", function ()
   -- "Category » Page", and » Variant on a variant page
   local function Breadcrumb(page, variant)
     local path = "|cff33ffcc" .. page.category.title
+    if page.group then path = path .. "|r » |cff33ffcc" .. page.group.title end
     if page.title ~= page.category.title then
       path = path .. "|r » |cff33ffcc" .. page.title
     end

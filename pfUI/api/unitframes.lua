@@ -1247,7 +1247,7 @@ function pfUI.uf:UpdateConfig()
 
   f.happinessIcon:SetSize(tonumber(C.unitframes.pet.happinesssize), tonumber(C.unitframes.pet.happinesssize))
   f.happinessIcon:SetPoint("CENTER", f, "TOPLEFT", default_border, -default_border)
-  f.happinessIcon.texture:SetTexture(pfUI.media["img:neutral"])
+  f.happinessIcon.texture:SetTexture(pfUI.media["img:neutral" .. (f.config and f.config.happinessicon or "1")]) -- (no "neutral": neutral1 / neutral2)
   f.happinessIcon.texture:SetAllPoints(f.happinessIcon)
   f.happinessIcon.texture:SetVertexColor(1, 1, 0, 1)
   f.happinessIcon:Hide()

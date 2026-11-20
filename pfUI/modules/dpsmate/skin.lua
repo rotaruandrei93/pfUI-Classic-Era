@@ -8,6 +8,7 @@ pfUI:RegisterModule("dpsmate_skin", function()
   if not _G.DPSMate or _G.pfUI_DPSMate_off then return end
 
   local skinned = setmetatable({}, { __mode = "k" })
+  -- (DPSMate's top-level windows have no parent, or UIParent)
 
   local function CloseButtons(frame, depth)
     if depth > 3 or not frame.GetChildren then return end
@@ -43,7 +44,7 @@ pfUI:RegisterModule("dpsmate_skin", function()
     for name, frame in pairs(_G) do
       if type(name) == "string" and name:find("^DPSMate_") and type(frame) == "table"
         and type(frame.GetObjectType) == "function" and frame:GetObjectType() == "Frame"
-        and frame:GetParent() == UIParent and not frame.pfDPSMateSkin
+        and (frame:GetParent() == UIParent or frame:GetParent() == nil) and not frame.pfDPSMateSkin
         and name ~= "DPSMate_MiniMap" and name ~= "DPSMate_ConfigMenu" and not name:find("_Graph$")
         and not IsMeter(name) then
         frame.pfDPSMateSkin = true

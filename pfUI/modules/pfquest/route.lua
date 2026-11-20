@@ -603,15 +603,37 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
 
   player = pfQuestCompat.GetPlayerFacing()
   angle = angle - player
-  perc = math.abs(((math.pi - math.abs(angle)) / math.pi))
+
+  -- pfUI (1.14): smooth turning. The arrow's angle eases toward the target's, as pfUI's smooth
+  -- scrolling eases toward its offset (frame rate independent), the short way round; and the arrow
+  -- file's 108 pictures (3.3 degrees apart) are blended: the nearest one below, the next above it
+  -- by how far the angle is between them (this.blend), so the turn has no steps.
+  local full = math.pi * 2
+  if not this.smoothAngle then this.smoothAngle = angle end
+  local diff = math.fmod(angle - this.smoothAngle + math.pi, full)
+  if diff < 0 then diff = diff + full end
+  diff = diff - math.pi
+  local ease = 1 - math.exp(-(arg1 or 0.016) * 14)
+  this.smoothAngle = math.fmod(this.smoothAngle + diff * ease, full)
+  angle = this.smoothAngle
+
+  perc = math.abs(((math.pi - math.abs(angle > math.pi and angle - full or (angle < -math.pi and angle + full or angle))) / math.pi))
   r, g, b = pfUI.api.GetColorGradient(floor(perc * 100) / 100)
-  cell = modulo(floor(angle / (math.pi * 2) * 108 + 0.5), 108)
+  local exact = angle / full * 108
+  local below = floor(exact)
+  local frac = exact - below
+  cell = modulo(below, 108)
   column = modulo(cell, 9)
   row = floor(cell / 9)
   xstart = (column * 56) / 512
   ystart = (row * 42) / 512
   xend = ((column + 1) * 56) / 512
   yend = ((row + 1) * 42) / 512
+  local nextcell = modulo(below + 1, 108)
+  local ncol, nrow = modulo(nextcell, 9), floor(nextcell / 9)
+  this.blend:SetTexCoord((ncol * 56) / 512, ((ncol + 1) * 56) / 512, (nrow * 42) / 512, ((nrow + 1) * 42) / 512)
+  this.blend:SetVertexColor(r, g, b)
+  this.blendFrac = frac
 
   -- guess area based on node count
   area = target[3].priority and target[3].priority or 1
@@ -676,6 +698,7 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- update transparencies
   this.texture:SetAlpha(texalpha)
   this.model:SetAlpha(alpha)
+  this.blend:SetAlpha(alpha * (this.blendFrac or 0))
 end))
 
 pfQuest.route.arrow.texture = pfQuest.route.arrow:CreateTexture("pfQuestRouteNodeTexture", "OVERLAY")
@@ -687,6 +710,10 @@ pfQuest.route.arrow.model = pfQuest.route.arrow:CreateTexture("pfQuestRouteArrow
 pfQuest.route.arrow.model:SetTexture(pfQuestConfig.path .. "\\img\\arrow")
 pfQuest.route.arrow.model:SetTexCoord(0, 0, 0.109375, 0.08203125)
 pfQuest.route.arrow.model:SetAllPoints()
+-- pfUI: the next picture of the arrow, blended over it (smooth turning, see OnUpdate)
+pfQuest.route.arrow.blend = pfQuest.route.arrow:CreateTexture(nil, "MEDIUM", nil, 1)
+pfQuest.route.arrow.blend:SetTexture(pfQuestConfig.path .. "\\img\\arrow")
+pfQuest.route.arrow.blend:SetAllPoints(pfQuest.route.arrow.model)
 
 pfQuest.route.arrow.title = pfQuest.route.arrow:CreateFontString("pfQuestRouteText", "HIGH", "GameFontWhite")
 pfQuest.route.arrow.title:SetPoint("TOP", pfQuest.route.arrow.model, "BOTTOM", 0, -10)
