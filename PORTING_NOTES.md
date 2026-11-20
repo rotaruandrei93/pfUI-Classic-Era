@@ -11,8 +11,8 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   README.md, CHANGELOG.md, LICENSE and the release workflow.
 - A release: run the suite on `dev`; set `## Version:` in pfUI/pfUI.toc and a `## x.y.z` section in CHANGELOG.md;
   copy `pfUI/`, README.md and CHANGELOG.md to `main` (`git checkout dev -- pfUI README.md CHANGELOG.md` on main) and
-  commit; push the tag `vx.y.z` on that commit. The GitHub Action (.github/workflows/release.yml) publishes
-  pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
+  commit and push main. The GitHub Action (.github/workflows/release.yml) sees the new version and publishes the
+  tag vx.y.z with pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
 ## Build 74 = 1.0.0
