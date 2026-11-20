@@ -1,0 +1,23 @@
+# Changelog
+
+## 1.0.0
+
+The first numbered release of the Classic Era port (it was "build 74" before).
+
+### Added
+- **aux** auction house built in — opens instead of Blizzard's window; the *Blizzard UI* button switches back and forth.
+- **pfQuest** built in, with the Turtle WoW / Raven database (English).
+- **Automation** (from _LazyPig), **Mailbox** helpers (from TurtleMail), **Action sets** (from SimpleActionSets), **Threat meter** (from TWThreat).
+- Threat meter can be docked in the right chat panel; `/pfthreat test` and `/pfthreat info`.
+- TrinketMenu: Shift+click links, Alt+click switches the auto queue, minimap button (left: show / hide, right: options).
+- Swing timer shows Flurry charges.
+
+### Changed
+- Mark tracking keeps a marked mob listed when no one targets it, until it dies or loses its mark.
+- Versions are now numbered 1.0.0, 1.0.1, …; the update notice only reports versions of this port.
+
+### Fixed
+- aux errors on opening (search filter, sounds) and its row highlight.
+- Settings opened from the Escape menu showing behind it.
+- Mailbox Log button covering the inbox's Next button.
+- Shop pictures squeezed into the left of their cards.

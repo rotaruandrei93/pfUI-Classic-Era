@@ -7,7 +7,17 @@ pfUI:RegisterModule("updatenotify", function ()
   local loginchannels = { "BATTLEGROUND", "RAID", "GUILD" }
   local groupchannels = { "BATTLEGROUND", "RAID" }
 
-  local ADDON_PREFIX = "pfUI-brues"
+  -- (the Classic Era port has its own channel and version numbers: it is told only about its own
+  -- versions, never about the 1.12 pfUI's, whose numbers are higher)
+  local ADDON_PREFIX = "pfUI-ce"
+  if pfUI_init.updatesource ~= ADDON_PREFIX then
+    pfUI_init.updateavailable = nil
+    pfUI_init.updatesource = ADDON_PREFIX
+    remoteversion = 0
+  end
+  if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
+    C_ChatInfo.RegisterAddonMessagePrefix(ADDON_PREFIX)
+  end
 
   local localbranch = "main"
   local versionmsg  = "VERSION:" .. localversion .. ":" .. localbranch

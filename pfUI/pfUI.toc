@@ -1,12 +1,12 @@
 ## Interface: 11402, 11403, 11404, 11503, 11504, 11505, 11507, 11508
 ## Title: |cff33ffccpf|cffffffffUI
-## Author: Shagu - modified by me0wg4ming & brues
+## Author: Shagu - modified by me0wg4ming & brues - Classic Era port by rotaruandrei93
 ## Notes: A complete user interface replacement.
 ## Notes-ruRU: Полная замена пользовательского интерфейса.
-## Version: 1.14-port build 74
+## Version: 1.0.0
 ## SavedVariables: pfUI_profiles, pfUI_addon_profiles, pfUI_cache, pfUI_combatlog, pfUI_automarker, pfUI_aux, pfQuest_questcache, pfQuest_global, pfQuest_turtlecount
 ## SavedVariablesPerCharacter: pfUI_config, pfUI_init, pfUI_playerDB, pfUI_eqmgr, pfUI_totems, pfUI_trinketmenu, pfUI_outfitter, pfQuest_config, pfBrowser_fav, pfQuest_history, pfQuest_colors, pfQuest_server, pfQuest_track
-## X-Website: https://github.com/brues-code/pfUI
+## X-Website: https://github.com/rotaruandrei93/pfUI-Classic-Era
 
 # Port for the Classic Era (1.14+) client: no ClassicAPI / Nampower / SuperWoW /
 # UnitXP DLLs. compat\ fills the API gaps and must load first.
