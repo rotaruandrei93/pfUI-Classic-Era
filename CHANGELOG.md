@@ -6,6 +6,8 @@
 - DPSMate's settings moved under **Combat → DPSMate**.
 - About page: the Donate button is gone, GitHub and Website are centred; Resolution shows the screen size.
 - Buttons in the settings are as wide as their text (the threat meter's two buttons ran into each other).
+- pfQuest's arrow turns smoothly: it eases toward the direction and blends between its pictures.
+- Transmog window: the Items / Outfits tabs stay in pfUI's look; the search box is one line above the outfits list and Save, as wide as both.
 
 ### Fixed
 - Mark tracker: clicking a row targets the marked mob.
