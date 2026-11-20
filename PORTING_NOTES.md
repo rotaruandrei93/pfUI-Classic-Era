@@ -38,7 +38,9 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   span (offsets included) as the client does; GetHeight gave the anchor frame's full size, so the settings window's
   page list bar (anchored 5 px inside) got a thumb 11 px past the window's bottom (seen once a page was added).
   The anchor resolver keeps its results until a frame moves, resizes, rescales or changes parent or text
-  (mock.geometry counts those), or the extra resolving runs past the "script ran too long" budget (Nostalgia).
+  (mock.geometry counts those). The "script ran too long" budget counts only the client's Lua (addons and
+  Blizzard's UI code), not the mock's own files, which stand for the client's C code (the every-option-on load
+  went past it once sizes resolved anchors); a runaway loop in addon code still stops.
 - API check: a CreateFrame's arguments end at its closing bracket (a comment after it named a template).
 - Events: PLAYER_PET_CHANGED is translated to UNIT_PET for the player (compat/events114.lua), like the other 1.12 events.
 - Test: the scenario sends DPSMate a white hit, a spell crit, a heal with overhealing and a fight outside the group,

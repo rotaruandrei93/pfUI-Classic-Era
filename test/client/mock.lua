@@ -81,7 +81,19 @@ end
 mock.depth, mock.ops = 0, 0
 -- (8e7: loading pfUI with a full profile, such as Nostalgia, runs in one ADDON_LOADED)
 local LIMIT = tonumber(os.getenv("MOCK_LIMIT") or "") or 8e7
+-- Only Lua the client runs counts (pfUI, the other addons, Blizzard's own UI code): the mock's own
+-- files stand for the client's C code (frames, anchors, sizes), which the client does not count.
+-- Handlers that code runs (OnSizeChanged, OnShow, ...) are addon code again and count.
+local getinfo = debug.getinfo
+local engineFile = {}
 debug.sethook(function()
+  local info = getinfo(2, "S")
+  local src = info and info.source
+  if src then
+    local own = engineFile[src]
+    if own == nil then own = src:find("test/client/", 1, true) ~= nil; engineFile[src] = own end
+    if own then return end
+  end
   mock.ops = mock.ops + 10000
   -- keeps failing until control is back at the top level, so inner pcalls cannot swallow it
   if mock.ops > LIMIT then error("script ran too long", 2) end
