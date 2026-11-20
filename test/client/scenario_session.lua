@@ -2442,47 +2442,93 @@ do
 end
 
 -- ---------------------------------------------------------------- Rinse and Cursive
+-- Rinse, its own code (modules/rinse): a party member with a Magic debuff and a cure the player knows:
+-- Rinse's row for it, the secure button for that member and cure on the row, Rinse's key picking it,
+-- a dimmed row's button a pixel lower, and the row and its button going when the debuff is gone
 do
-  local saved = {}
-  local names = { "UnitExists", "UnitIsFriend", "UnitIsDeadOrGhost", "UnitIsVisible", "UnitGUID", "UnitName",
-    "UnitDebuff", "UnitClass", "IsSpellInRange", "UnitInParty", "UnitCanAttack", "UnitIsDead", "UnitHealth",
-    "UnitHealthMax", "UnitAffectingCombat", "GetRaidTargetIndex" }
-  for _, n in ipairs(names) do saved[n] = G[n] end
-  local function restore() for _, n in ipairs(names) do G[n] = saved[n] end end
-
-  -- Rinse: a party member with a Magic debuff, a cure the player knows: a line, and the secure
-  -- button for that member and cure on it
-  local rinse = G.pfUI.rinse
-  check(rinse and rinse.Refresh, "rinse: module loaded")
-  if rinse and rinse.Refresh then
-    rinse.cures.Magic = "Cleanse"
-    mock.safecall("rinse: clickers", rinse.MakeClickers)
+  check(G.Rinse and G.RinseFrame and G.Rinse.UsableSpells and G.RinseCleanseButton ~= nil, "rinse: loaded (its own files)")
+  if G.Rinse and G.RinseFrame and G.Rinse.UsableSpells then
+    local saved = {}
+    local names = { "UnitExists", "UnitIsVisible", "UnitName", "UnitClass", "UnitCanAssist", "UnitIsCharmed", "UnitAura",
+      "UnitIsFriend", "UnitCanAttack", "IsSpellInRange", "UnitIsUnit", "UnitDebuff" }
+    for _, n in ipairs(names) do saved[n] = G[n] end
+    local spells = G.Rinse.UsableSpells
+    local MAGIC = G.Rinse.L and G.Rinse.L["Magic"] or "Magic"
+    local had, hidden = spells[MAGIC], G.RINSE_CHAR_CONFIG.FILTER[MAGIC]
+    -- (the mock's character has no cure for Magic: Rinse hides the type; shown, through its own option)
+    G.RINSE_CHAR_CONFIG.FILTER[MAGIC] = true
+    G.Rinse_ToggleFilter(MAGIC)
+    spells[MAGIC] = "Dispel Magic"
+    step("rinse: clickers", function() mock.FireEvent("SPELLS_CHANGED") end)
+    local inRange = 1
     G.UnitExists = function(u) return u == "party1" or saved.UnitExists(u) end
-    G.UnitIsFriend = function() return true end
-    G.UnitIsDeadOrGhost = function() return false end
-    G.UnitIsVisible = function() return true end
-    G.UnitGUID = function(u) if u == "party1" then return "Player-1-AAA" end return saved.UnitGUID(u) end
+    G.UnitIsVisible = function(u) return u == "party1" or saved.UnitIsVisible(u) end
     G.UnitName = function(u) if u == "party1" then return "Healbot" end return saved.UnitName(u) end
     G.UnitClass = function(u) if u == "party1" then return "Priest", "PRIEST" end return saved.UnitClass(u) end
-    G.UnitInParty = function() return false end
-    G.IsSpellInRange = function() return 1 end
-    G.UnitDebuff = function(u, i) if u == "party1" and i == 1 then return "Shadow Word: Pain", 136207, 1, "Magic", 18, 0 end end
-    step("rinse: a debuff", function() rinse.Refresh() end)
-    local row = rinse.rows[1]
-    local clicker = rinse.clickers["party1|Cleanse"]
-    check(row:IsShown() and row.text:GetText() and row.text:GetText():find("Healbot") and row.text:GetText():find("Shadow Word"),
-      "rinse: the member and the debuff are listed (" .. tostring(row.text:GetText()) .. ")")
-    check(clicker and clicker.button:GetAttribute("unit") == "party1" and clicker.button:GetAttribute("spell1") == "Cleanse"
-      and math.abs(clicker.button:GetLeft() - row:GetLeft()) < 1 and math.abs(clicker.button:GetTop() - row:GetTop()) < 1,
-      "rinse: a click on the line casts the cure on that member (its secure button on the line)")
-    G.UnitDebuff = function() end
-    step("rinse: cured", function() rinse.Refresh() end)
-    check(not row:IsShown() and (clicker.button:GetRight() or 0) < 0, "rinse: the line and its click go when the debuff is gone")
-    rinse.cures.Magic = nil
-    restore()
+    G.UnitCanAssist = function(_, u) return u == "party1" or u == "player" end
+    G.UnitIsCharmed = function() return false end
+    G.UnitIsFriend = function() return true end
+    G.UnitCanAttack = function() return false end
+    G.IsSpellInRange = function(_, u) if u == "party1" then return inRange end return 0 end
+    G.UnitIsUnit = function(a, b) return a == b end
+    G.UnitAura = function(u, i, f)
+      if u == "party1" and i == 1 and f == "HARMFUL" then return "Shadow Word: Pain", 136207, 1, "Magic", 18, 0 end
+    end
+    G.RinseFrame:Show()
+    G.RinseDebuffsFrame:Show()
+    step("rinse: a debuff", function() mock.FireEvent("UNIT_AURA", "party1") end)
+    local row = G.RinseFrameDebuff1
+    check(row:IsShown() and row.unit == "party1" and row.DebuffName:GetText() == "Shadow Word: Pain"
+      and row.PlayerName:GetText():find("Healbot"), "rinse: its row for the member and the debuff")
+    local clicker
+    for n = 1, 400 do
+      local b = G["RinseClick" .. n]
+      if not b then break end
+      if b:GetAttribute("unit") == "party1" and (b:GetAttribute("macrotext1") or ""):find("Dispel Magic") then clicker = b end
+    end
+    local scale = row:GetEffectiveScale() / G.UIParent:GetEffectiveScale()
+    check(clicker and math.abs(clicker:GetLeft() - row:GetLeft() * scale) < 1 and math.abs(clicker:GetTop() - row:GetTop() * scale) < 1
+      and math.abs(clicker:GetHeight() - row:GetHeight() * scale) < .5,
+      "rinse: a click on the row casts the cure at the member (its secure button on the row)")
+    local key = G.RinseCleanseButton
+    check(key and key:GetAttribute("type") == "macro" and (key:GetAttribute("count") or 0) > 0
+      and key:GetAttribute("rowheight") and math.abs(key:GetAttribute("rowheight") - clicker:GetHeight()) < .5,
+      "rinse: Rinse's key clicks the first row in reach (its secure button knows the rows)")
+    -- the key's choice, made by the game's secure code (the snippet run here with stand-ins for its handles)
+    local function Pick(rows, full, flip)
+      local attr = { count = #rows, rowheight = full, flip = flip }
+      local refs = {}
+      for i, r in ipairs(rows) do
+        refs["c" .. i] = { GetRect = function() return r[1], r[2], 100, r[3] end, GetName = function() return "Row" .. i end }
+      end
+      local self = { GetAttribute = function(_, k) return attr[k] end, SetAttribute = function(_, k, v) attr[k] = v end,
+        GetFrameRef = function(_, k) return refs[k] end }
+      local f = loadstring("local self = ...\n" .. key.pfSnippet)
+      f(self)
+      return attr.macrotext
+    end
+    check(key.pfSnippet and Pick({ { -100, -100, 35 }, { 10, 500, 35 }, { 10, 460, 35 } }, 35) == "/click Row2"
+      and Pick({ { 10, 500, 34 }, { 10, 460, 35 } }, 35) == "/click Row2"
+      and Pick({ { 10, 500, 35 }, { 10, 460, 35 } }, 35, true) == "/click Row2"
+      and Pick({ { 10, 500, 34 } }, 35) == "",
+      "rinse: the key picks the top row in reach (not one off the screen or dimmed; the bottom one growing upwards)")
+    inRange = 0
+    step("rinse: out of reach", function() mock.FireEvent("UNIT_AURA", "party1") end)
+    mock.Tick(3)
+    check(row:GetAlpha() < 1 and clicker:GetHeight() < key:GetAttribute("rowheight") - .5,
+      "rinse: a row out of reach is dimmed, its button a pixel lower (the key passes it by)")
+    G.UnitAura = function() end
+    step("rinse: cured", function() mock.FireEvent("UNIT_AURA", "party1") end)
+    mock.Tick(2)
+    check(not row:IsShown() and (clicker:GetRight() or 0) < 0, "rinse: the row and its button go when the debuff is gone")
+    step("rinse: options", function() G.SlashCmdList.RINSE("options") end)
+    check(G.RinseOptionsFrame:IsShown() and G.RinseOptionsFrame.pfRinseSkin, "rinse: its options window, in pfUI's look")
+    G.RinseOptionsFrame:Hide()
+    for _, n in ipairs(names) do G[n] = saved[n] end
+    spells[MAGIC] = had
+    G.RINSE_CHAR_CONFIG.FILTER[MAGIC] = not hidden
+    G.Rinse_ToggleFilter(MAGIC)
   end
-
-  restore()
 end
 
 -- Cursive, its own code (modules/cursive): a hostile target, the player's Corruption cast at it

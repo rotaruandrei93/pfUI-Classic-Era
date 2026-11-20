@@ -46,8 +46,8 @@ The manager takes the newest release and keeps it updated.
 | 💍 **TrinketMenu** | Trinket bar, swap menu and auto queue |
 | 📊 **Character stats** | A full stats panel and enchant checks beside the character window |
 | 📈 **DPSMate** | Damage, healing, deaths, dispels, interrupts and more, per fight and in total |
-| 🧼 **Rinse** | Your group's debuffs you can remove — click a line to cure it |
-| 💀 **Cursive** | Nearby enemies with your DoTs and curses and their timers — click to target, right-click to cast |
+| 🧼 **Rinse** | Rinse itself: your group's debuffs you can remove — click a line or press Rinse's key to cure (in combat too) |
+| 💀 **Cursive** | Cursive itself, with Turtle WoW's mechanics (Dark Harvest, ticks, combo points): enemies with your DoTs and their timers — click to target, hover to cast with mouseover macros |
 | ⚔️ **Threat meter** | Group threat with the pull-aggro line and a warning sound |
 | 🎯 **Combat helpers** | Proc alerts, auto marker, mark tracking, swing timer with Flurry charges |
 | 🤖 **Automation** | Skip gossip, quest with Alt, accept invites and summons, auto loot rolls, chat filters (from _LazyPig) |
@@ -85,7 +85,7 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | `/sas` | Action sets |
 | `/trinket` | TrinketMenu options |
 | `/dps` | DPSMate menu |
-| `/rinse` · `/cursive` | Rinse / Cursive settings |
+| `/rinse options` · `/cursive` | Rinse / Cursive settings |
 | `/pfthreat test` · `/pfthreat info` | Threat meter test / diagnostics |
 | `/pfmail log` | Mail log |
 | `/pfcompat` | What the compatibility layer filled in |

@@ -135,7 +135,6 @@ events:SetScript("OnEvent", pfScript("OnEvent", function()
     if name then lastCast[name] = arg3 end
     table.insert(pending, { spellID = arg3, guid = CastTarget(arg2) })
     casts[arg2] = nil
-    this:SetScript("OnUpdate", this.Flush)
   elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
     if casts[arg2] then
       Fire("SPELL_FAILED_SELF", arg3, 0, false)
@@ -152,8 +151,8 @@ events:SetScript("OnEvent", pfScript("OnEvent", function()
 end))
 
 -- the casts that went out this frame, with what the combat log said about them
-events.Flush = pfScript("OnUpdate", function()
-  this:SetScript("OnUpdate", nil)
+events:SetScript("OnUpdate", pfScript("OnUpdate", function()
+  if not pending[1] then return end
   local list = pending
   pending = {}
   for _, p in ipairs(list) do
@@ -161,7 +160,7 @@ events.Flush = pfScript("OnUpdate", function()
       Fire("SPELL_GO_SELF", 0, p.spellID, player, p.guid, 0, p.missed and 0 or 1, p.missed and 1 or 0)
     end
   end
-end)
+end))
 
 -- [[ Cursive's pick ]]
 local pick

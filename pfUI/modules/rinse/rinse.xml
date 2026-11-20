@@ -1,0 +1,9 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+  <!-- Rinse (Otari) on the 1.14 client: its own files, each run in pfUI_Rinse_env (compat114.lua);
+       its XML scripts go through pfScript (tools/xml112.py). pfui.lua: the secure buttons that cast,
+       Rinse's key, pfUI's look and settings page. -->
+  <Script file="compat114.lua"/>
+  <Include file="Templates.xml"/>
+  <Include file="Rinse.xml"/>
+  <Script file="pfui.lua"/>
+</Ui>

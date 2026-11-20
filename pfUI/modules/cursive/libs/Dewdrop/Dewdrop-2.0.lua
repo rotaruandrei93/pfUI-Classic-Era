@@ -2518,32 +2518,22 @@ local function activate(self, oldLib, oldDeactivate)
 		self.registry = {}
 		self.onceRegistered = {}
 
-		local WorldFrame_OnMouseDown = WorldFrame:GetScript("OnMouseDown")
-		local WorldFrame_OnMouseUp = WorldFrame:GetScript("OnMouseUp")
+		-- pfUI (1.14): hooked after WorldFrame's own scripts instead of replacing them
 		local oldX, oldY, clickTime
-		WorldFrame:SetScript("OnMouseDown", pfScript("OnMouseDown", function()
+		WorldFrame:HookScript("OnMouseDown", pfScript("OnMouseDown", function()
 			oldX,oldY = GetCursorPosition()
 			clickTime = GetTime()
-			if WorldFrame_OnMouseDown then
-				WorldFrame_OnMouseDown()
-			end
 		end))
 
-		WorldFrame:SetScript("OnMouseUp", pfScript("OnMouseUp", function()
+		WorldFrame:HookScript("OnMouseUp", pfScript("OnMouseUp", function()
 			local x,y = GetCursorPosition()
 			if not oldX or not oldY or not x or not y or not clickTime then
 				self:Close()
-				if WorldFrame_OnMouseUp then
-					WorldFrame_OnMouseUp()
-				end
 				return
 			end
 			local d = math.abs(x - oldX) + math.abs(y - oldY)
 			if d <= 5 and GetTime() - clickTime < 0.5 then
 				self:Close()
-			end
-			if WorldFrame_OnMouseUp then
-				WorldFrame_OnMouseUp()
 			end
 		end))
 

@@ -1,0 +1,1556 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Script file="Localization.lua" />
+    <Script file="Rinse.lua" />
+
+    
+    <Frame name="RinseFrame" toplevel="false" parent="UIParent" movable="true" enableMouse="true" clampedToScreen="true" resizable="false">
+        <Size x="200" y="250" />
+        <Anchors>
+            <Anchor point="CENTER" />
+        </Anchors>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture name="RinseFrameBackground">
+                    <Size x="190" y="30" />
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="0" y="-5" />
+                        </Anchor>
+                    </Anchors>
+                    <Color r="0" g="0" b="0" />
+                </Texture>
+            </Layer>
+            <Layer level="BORDER">
+                <FontString name="RinseFrameTitle" inherits="GameFontNormal">
+                    <Anchors>
+                        <Anchor point="TOPLEFT">
+                            <Offset x="12" y="-12" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            
+            <Frame name="RinseFrameHitRect" toplevel="true" enableMouse="true">
+                <Size x="190" y="30" />
+                <Anchors>
+                    <Anchor point="CENTER" relativeTo="RinseFrameBackground" relativePoint="CENTER" />
+                </Anchors>
+                <HitRectInsets left="-5" right="-5" top="-5" bottom="-5" />
+                <Scripts>
+                    <OnMouseDown>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseDown", setfenv(function()                         if this:GetParent():IsMovable() then
+                            this:GetParent():StartMoving()
+                        end
+                    
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseDown>
+                    <OnMouseUp>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseUp", setfenv(function()                         this:GetParent():StopMovingOrSizing()
+                        local x, y = this:GetParent():GetCenter()
+                        RINSE_CONFIG.POSITION.x = x or 0
+                        RINSE_CONFIG.POSITION.y = y or 0
+                    
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseUp>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         local parent = this:GetParent()
+                        parent.alpha = parent:GetAlpha()
+                        parent:SetAlpha(1)
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         local parent = this:GetParent()
+                        parent:SetAlpha(parent.alpha or 1)
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+                <Frames>
+                    <Button name="RinseFramePrioListButton">
+                        <Size x="20" y="20" />
+                        <Anchors>
+                            <Anchor point="TOP" relativePoint="TOP">
+                                <Offset x="10" y="-5" />
+                            </Anchor>
+                        </Anchors>
+                        <NormalTexture file="Interface\Buttons\UI-GuildButton-OfficerNote-Up" />
+                        <HighlightTexture file="Interface\Buttons\GlowStar" alphaMode="ADD" />
+                        <Scripts>
+                            <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                                 RinseFramePrioList_OnClick()
+                            
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                            <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                                 GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                                GameTooltip:SetText(Rinse.L["Priority List"])
+                                GameTooltip:Show()
+                                RinseFrame:SetAlpha(1)
+                            
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                            <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                                 GameTooltip:Hide()
+                                RinseFrame:SetAlpha(RinseFrame.alpha or 1)
+                            
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                        </Scripts>
+                    </Button>
+                    <Button name="RinseFrameSkipListButton">
+                        <Size x="20" y="20" />
+                        <Anchors>
+                            <Anchor point="LEFT" relativeTo="RinseFramePrioListButton" relativePoint="RIGHT">
+                                <Offset x="12" y="0" />
+                            </Anchor>
+                        </Anchors>
+                        <NormalTexture file="Interface\Buttons\UI-GuildButton-PublicNote-Up" />
+                        <HighlightTexture file="Interface\Buttons\GlowStar" alphaMode="ADD" />
+                        <Scripts>
+                            <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                                 RinseFrameSkipList_OnClick()
+                            
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                            <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                                 GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                                GameTooltip:SetText(Rinse.L["Skip List"])
+                                GameTooltip:Show()
+                                RinseFrame:SetAlpha(1)
+                            
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                            <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                                 GameTooltip:Hide()
+                                RinseFrame:SetAlpha(RinseFrame.alpha or 1)
+                            
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                        </Scripts>
+                    </Button>
+                    <Button name="RinseFrameOptionsButton">
+                        <Size x="20" y="20" />
+                        <Anchors>
+                            <Anchor point="LEFT" relativeTo="RinseFrameSkipListButton" relativePoint="RIGHT">
+                                <Offset x="12" y="0" />
+                            </Anchor>
+                        </Anchors>
+                        <NormalTexture file="Interface\GossipFrame\BinderGossipIcon" />
+                        <HighlightTexture file="Interface\Buttons\GlowStar" alphaMode="ADD" />
+                        <Scripts>
+                            <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                                 RinseFrameOptions_OnClick()
+                            
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                            <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                                 GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                                GameTooltip:SetText(Rinse.L["Options"])
+                                GameTooltip:Show()
+                                RinseFrame:SetAlpha(1)
+                            
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                            <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                                 GameTooltip:Hide()
+                                RinseFrame:SetAlpha(RinseFrame.alpha or 1)
+                            
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                        </Scripts>
+                    </Button>
+                </Frames>
+            </Frame>
+        </Frames>
+        <Scripts>
+            <OnLoad>
+self:SetBackdrop({ bgFile = [[Interface\Tooltips\UI-Tooltip-Background]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], tile = true, tileSize = 16, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } })
+
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                 RinseFrame_OnLoad()
+            
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+            <OnEvent>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEvent", setfenv(function()                 RinseFrame_OnEvent(event, arg1, arg2)
+            
+end, pfUI_Rinse_env))(self, event, ...) end
+</OnEvent>
+            <OnMouseDown>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseDown", setfenv(function()                 if this:IsMovable() then
+                    this:StartMoving()
+                end
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseDown>
+            <OnMouseUp>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseUp", setfenv(function()                 this:StopMovingOrSizing()
+                local x, y = this:GetCenter()
+                RINSE_CONFIG.POSITION.x = x or 0
+                RINSE_CONFIG.POSITION.y = y or 0
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseUp>
+            <OnUpdate>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnUpdate", setfenv(function()                 RinseFrame_OnUpdate(arg1)
+            
+end, pfUI_Rinse_env))(self, elapsed) end
+</OnUpdate>
+        </Scripts>
+    </Frame>
+
+    
+    <Frame name="RinseDebuffsFrame" parent="UIParent">
+        <Size x="200" y="220" />
+        <Anchors>
+            <Anchor point="TOP" relativePoint="TOP" relativeTo="RinseFrame">
+                <Offset x="0" y="-35" />
+            </Anchor>
+        </Anchors>
+        <Frames>
+            <Button name="RinseFrameDebuff1" inherits="RinseDebuffButtonTemplate" id="1">
+                <Anchors>
+                    <Anchor point="TOP" />
+                </Anchors>
+            </Button>
+            <Button name="RinseFrameDebuff2" inherits="RinseDebuffButtonTemplate" id="2">
+                <Anchors>
+                    <Anchor point="TOP" relativeTo="RinseFrameDebuff1" relativePoint="BOTTOM" />
+                </Anchors>
+            </Button>
+            <Button name="RinseFrameDebuff3" inherits="RinseDebuffButtonTemplate" id="3">
+                <Anchors>
+                    <Anchor point="TOP" relativeTo="RinseFrameDebuff2" relativePoint="BOTTOM" />
+                </Anchors>
+            </Button>
+            <Button name="RinseFrameDebuff4" inherits="RinseDebuffButtonTemplate" id="4">
+                <Anchors>
+                    <Anchor point="TOP" relativeTo="RinseFrameDebuff3" relativePoint="BOTTOM" />
+                </Anchors>
+            </Button>
+            <Button name="RinseFrameDebuff5" inherits="RinseDebuffButtonTemplate" id="5">
+                <Anchors>
+                    <Anchor point="TOP" relativeTo="RinseFrameDebuff4" relativePoint="BOTTOM" />
+                </Anchors>
+            </Button>
+        </Frames>
+    </Frame>
+
+    
+    <Frame name="RinseSkipListFrame" parent="UIParent" hidden="true" movable="true" enableMouse="true" clampedToScreen="true" toplevel="true">
+        <Size x="260" y="268" />
+        <Anchors>
+            <Anchor point="CENTER" />
+        </Anchors>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture>
+                    <Size x="250" y="60" />
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="0" y="-5" />
+                        </Anchor>
+                    </Anchors>
+                    <Color r="0" g="0" b="0" />
+                </Texture>
+            </Layer>
+            <Layer level="BORDER">
+                <FontString name="RinseSkipListFrameTitle" inherits="GameFontNormalLarge">
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="0" y="-10" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Button name="RinseSkipListClose" inherits="UIPanelCloseButton">
+                <Anchors>
+                    <Anchor point="TOPRIGHT">
+                        <Offset x="-3" y="-3" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         this:GetParent():Hide()
+                        DropDownList1:Hide()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <Button name="RinseSkipListAddTarget" inherits="UIPanelButtonTemplate" text="TARGET">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT">
+                        <Offset x="5" y="-30" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         if UnitName("target") then
+                            Rinse_AddUnitToList(RINSE_CONFIG.SKIP_ARRAY, "target")
+                        end
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Add your current target to the list"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <Button name="RinseSkipListAddGroup" inherits="UIPanelButtonTemplate" text="GROUP">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListAddTarget" relativePoint="TOPRIGHT">
+                        <Offset x="-2" y="0" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinseSkipListAddGroup_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Add members based on their group"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <Button name="RinseSkipListAddClass" inherits="UIPanelButtonTemplate" text="CLASS">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListAddGroup" relativePoint="TOPRIGHT">
+                        <Offset x="-2" y="0" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinseSkipListAddClass_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Add members based on their class"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <Button name="RinseSkipListAddName" inherits="UIPanelButtonTemplate" text="NAME">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListAddClass" relativePoint="TOPRIGHT">
+                        <Offset x="-2" y="0" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         local dialog = StaticPopup_Show("RINSE_ADD_PLAYER_TO_LIST", nil, nil, "skip")
+                        if dialog then dialog.data = "skip" end
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Type a player name to add to the list"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <ScrollFrame name="RinseSkipListScrollFrame" inherits="RinseScrollFrameTemplate">
+                <Size x="210" y="160" />
+                <Anchors>
+                    <Anchor point="TOPRIGHT">
+                        <Offset x="-37" y="-72" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         ScrollFrame_OnLoad()
+                        this.Update = RinseSkipListScrollFrame_Update
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                </Scripts>
+            </ScrollFrame>
+            <Button name="RinseSkipListFrameButton1" inherits="RinseListButtonTemplate" id="1">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListScrollFrame" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton2" inherits="RinseListButtonTemplate" id="2">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton1" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton3" inherits="RinseListButtonTemplate" id="3">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton2" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton4" inherits="RinseListButtonTemplate" id="4">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton3" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton5" inherits="RinseListButtonTemplate" id="5">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton4" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton6" inherits="RinseListButtonTemplate" id="6">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton5" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton7" inherits="RinseListButtonTemplate" id="7">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton6" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton8" inherits="RinseListButtonTemplate" id="8">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton7" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton9" inherits="RinseListButtonTemplate" id="9">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton8" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameButton10" inherits="RinseListButtonTemplate" id="10">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseSkipListFrameButton9" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinseSkipListFrameClear" inherits="UIPanelButtonTemplate">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="BOTTOM">
+                        <Offset x="0" y="2" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ClearButton_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+        </Frames>
+        <Scripts>
+            <OnMouseDown>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseDown", setfenv(function()                 this:StartMoving()
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseDown>
+            <OnMouseUp>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseUp", setfenv(function()                 this:StopMovingOrSizing()
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseUp>
+            <OnShow>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnShow", setfenv(function()                 this:SetAlpha(1)
+            
+end, pfUI_Rinse_env))(self) end
+</OnShow>
+            <OnHide>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnHide", setfenv(function()                 RinseListButton_OnDragStop()
+            
+end, pfUI_Rinse_env))(self) end
+</OnHide>
+        <OnLoad inherit="prepend">
+self:SetBackdrop({ bgFile = [[Interface\Tooltips\UI-Tooltip-Background]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], tile = true, tileSize = 16, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } }); self:SetBackdropColor(0, 0, 0, 1)
+</OnLoad></Scripts>
+    </Frame>
+
+    
+    <Frame name="RinsePrioListFrame" parent="UIParent" hidden="true" movable="true" enableMouse="true" clampedToScreen="true" toplevel="true">
+        <Size x="260" y="268" />
+        <Anchors>
+            <Anchor point="CENTER" />
+        </Anchors>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture>
+                    <Size x="250" y="60" />
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="0" y="-5" />
+                        </Anchor>
+                    </Anchors>
+                    <Color r="0" g="0" b="0" />
+                </Texture>
+            </Layer>
+            <Layer level="BORDER">
+                <FontString name="RinsePrioListFrameTitle" inherits="GameFontNormalLarge">
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="0" y="-10" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Button name="RinsePrioListClose" inherits="UIPanelCloseButton">
+                <Anchors>
+                    <Anchor point="TOPRIGHT">
+                        <Offset x="-3" y="-3" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         this:GetParent():Hide()
+                        DropDownList1:Hide()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <Button name="RinsePrioListAddTarget" inherits="UIPanelButtonTemplate" text="TARGET">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT">
+                        <Offset x="5" y="-30" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         if UnitName("target") then
+                            Rinse_AddUnitToList(RINSE_CONFIG.PRIO_ARRAY, "target")
+                        end
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Add your current target to the list"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <Button name="RinsePrioListAddGroup" inherits="UIPanelButtonTemplate" text="GROUP">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListAddTarget" relativePoint="TOPRIGHT">
+                        <Offset x="-2" y="0" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinsePrioListAddGroup_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Add members based on their group"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <Button name="RinsePrioListAddClass" inherits="UIPanelButtonTemplate" text="CLASS">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListAddGroup" relativePoint="TOPRIGHT">
+                        <Offset x="-2" y="0" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinsePrioListAddClass_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText(Rinse.L["Add members based on their class"])
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <Button name="RinsePrioListAddName" inherits="UIPanelButtonTemplate" text="NAME">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListAddClass" relativePoint="TOPRIGHT">
+                        <Offset x="-2" y="0" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         local dialog = StaticPopup_Show("RINSE_ADD_PLAYER_TO_LIST", nil, nil, "prio")
+                        if dialog then dialog.data = "prio" end
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_TOPRIGHT", 0, 0)
+                        GameTooltip:SetText("Type a player name to add to the list")
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Button>
+            <ScrollFrame name="RinsePrioListScrollFrame" inherits="RinseScrollFrameTemplate" hidden="true">
+                <Size x="210" y="160" />
+                <Anchors>
+                    <Anchor point="TOPRIGHT" relativeTo="RinsePrioListFrame" relativePoint="TOPRIGHT">
+                        <Offset x="-37" y="-72" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         ScrollFrame_OnLoad()
+                        this.Update = RinsePrioListScrollFrame_Update
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                </Scripts>
+            </ScrollFrame>
+            <Button name="RinsePrioListFrameButton1" inherits="RinseListButtonTemplate" id="1">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListScrollFrame" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton2" inherits="RinseListButtonTemplate" id="2">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton1" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton3" inherits="RinseListButtonTemplate" id="3">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton2" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton4" inherits="RinseListButtonTemplate" id="4">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton3" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton5" inherits="RinseListButtonTemplate" id="5">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton4" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton6" inherits="RinseListButtonTemplate" id="6">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton5" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton7" inherits="RinseListButtonTemplate" id="7">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton6" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton8" inherits="RinseListButtonTemplate" id="8">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton7" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton9" inherits="RinseListButtonTemplate" id="9">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton8" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameButton10" inherits="RinseListButtonTemplate" id="10">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinsePrioListFrameButton9" relativePoint="BOTTOMLEFT" />
+                </Anchors>
+            </Button>
+            <Button name="RinsePrioListFrameClear" inherits="UIPanelButtonTemplate">
+                <Size x="64" y="32" />
+                <Anchors>
+                    <Anchor point="BOTTOM">
+                        <Offset x="0" y="2" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ClearButton_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+        </Frames>
+        <Scripts>
+            <OnMouseDown>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseDown", setfenv(function()                 this:StartMoving()
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseDown>
+            <OnMouseUp>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseUp", setfenv(function()                 this:StopMovingOrSizing()
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseUp>
+            <OnShow>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnShow", setfenv(function()                 this:SetAlpha(1)
+            
+end, pfUI_Rinse_env))(self) end
+</OnShow>
+            <OnHide>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnHide", setfenv(function()                 RinseListButton_OnDragStop()
+            
+end, pfUI_Rinse_env))(self) end
+</OnHide>
+        <OnLoad inherit="prepend">
+self:SetBackdrop({ bgFile = [[Interface\Tooltips\UI-Tooltip-Background]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], tile = true, tileSize = 16, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } }); self:SetBackdropColor(0, 0, 0, 1)
+</OnLoad></Scripts>
+    </Frame>
+
+    
+    <Frame name="RinseOptionsFrame" parent="UIParent" movable="true" enableMouse="true" toplevel="true" frameStrata="DIALOG" hidden="true">
+        <Size x="400" y="660" />
+        <Anchors>
+            <Anchor point="CENTER" />
+        </Anchors>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture>
+                    <Size x="192" y="30" />
+                    <Anchors>
+                        <Anchor point="TOPLEFT">
+                            <Offset x="5" y="-5" />
+                        </Anchor>
+                        <Anchor point="TOPRIGHT">
+                            <Offset x="-5" y="-35" />
+                        </Anchor>
+                    </Anchors>
+                    <Color r="0" g="0" b="0" />
+                </Texture>
+            </Layer>
+            <Layer level="BORDER">
+                <FontString name="RinseOptionsFrameTitle" inherits="GameFontNormalLarge" justifyH="CENTER">
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="0" y="-10" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+                <FontString name="RinseOptionsFrameFilterText" inherits="GameFontHighlight" justifyH="CENTER">
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="90" y="-40" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+                <FontString name="RinseOptionsFrameClassFilterText" inherits="GameFontHighlight" justifyH="CENTER">
+                    <Anchors>
+                        <Anchor point="TOP">
+                            <Offset x="95" y="-222" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+                <FontString name="RinseOptionsFrameHiddenDebuffsText" inherits="GameFontHighlight" justifyH="CENTER">
+                    <Anchors>
+                        <Anchor point="BOTTOM">
+                            <Offset x="90" y="180" />
+                        </Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Button name="RinseOptionsFrameCloseButton" inherits="UIPanelCloseButton">
+                <Anchors>
+                    <Anchor point="TOPRIGHT">
+                        <Offset x="-3" y="-3" />
+                    </Anchor>
+                </Anchors>
+            </Button>
+            <Slider name="RinseOptionsFrameScaleSlider" inherits="RinseOptionsSliderTemplate">
+                <Size x="160" y="16" />
+                <Anchors>
+                    <Anchor point="TOPLEFT">
+                        <Offset x="18" y="-50" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(format(Rinse.L.FMT_SCALE, 0.85))
+                        _G[this:GetName().."Low"]:SetText("0.5")
+                        _G[this:GetName().."High"]:SetText("1.25")
+                        this:SetMinMaxValues(0.5, 1.25)
+                        this:SetValueStep(0.01)
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnValueChanged>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnValueChanged", setfenv(function()                         RinseOptionsFrameScaleSLider_OnValueChanged()
+                    
+end, pfUI_Rinse_env))(self, value, userInput) end
+</OnValueChanged>
+                </Scripts>
+            </Slider>
+            <Slider name="RinseOptionsFrameOpacitySlider" inherits="RinseOptionsSliderTemplate">
+                <Size x="160" y="16" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameScaleSlider" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-16" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(format(Rinse.L.FMT_OPACITY, 1.00))
+                        _G[this:GetName().."Low"]:SetText("0")
+                        _G[this:GetName().."High"]:SetText("1")
+                        this:SetMinMaxValues(0, 1)
+                        this:SetValueStep(0.01)
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnValueChanged>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnValueChanged", setfenv(function()                         local alpha = format("%.2f", this:GetValue())
+                        RINSE_CONFIG.OPACITY = tonumber(alpha)
+                        RinseFrame:SetAlpha(alpha)
+                        _G[this:GetName().."Text"]:SetText(format(Rinse.L.FMT_OPACITY, alpha))
+                    
+end, pfUI_Rinse_env))(self, value, userInput) end
+</OnValueChanged>
+                </Scripts>
+            </Slider>
+            <CheckButton name="RinseOptionsFrameWyvernSting" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameOpacitySlider" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-24" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure \"Wyvern Sting\""])
+                        this.tooltipText = Rinse.L["Cure \"Wyvern Sting\" poison."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleWyvernSting()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameMutatingInjection" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameWyvernSting" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure \"Mutating Injection\""])
+                        this.tooltipText = Rinse.L["Cure \"Mutating Injection\" disease."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleMutatingInjection()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameIgnoreAbolish" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameMutatingInjection" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Ignore Abolish"])
+                        this.tooltipText = Rinse.L["Dispel even when an abolish is present."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleIgnoreAbolish()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameShadowform" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameIgnoreAbolish" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Shadowform Filter"])
+                        this.tooltipText = Rinse.L["Check to only dispel magic debuffs while in Shadowform."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleShadowform()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFramePets" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameShadowform" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure Pets"])
+                        this.tooltipText = Rinse.L["Scan pets for debuffs."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_TogglePets()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFramePrint" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFramePets" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-4" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Enable Chat Messages"])
+                        this.tooltipText = Rinse.L["Enable notification and error chat messages."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_TogglePrint()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameMSBT" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFramePrint" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Use MSBT for Messages"])
+                        this.tooltipText = Rinse.L["Output messages as Mik's Scrolling Battle text notifications instead of default chat window if MSBT is available."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleMSBT()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameSound" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameMSBT" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Enable Sounds"])
+                        this.tooltipText = Rinse.L["Enable notification and error sounds."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleSound()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameBackdrop" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameSound" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-4" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Show Backdrop"])
+                        this.tooltipText = Rinse.L["Show or hide backdrop texture."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleBackdrop()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameShowHeader" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameBackdrop" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Show Header"])
+                        this.tooltipText = Rinse.L["Show or hide header."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleHeader()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameLock" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameShowHeader" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Lock Frame Position"])
+                        this.tooltipText = Rinse.L["Prevent window from moving."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleLock()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameFlip" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameLock" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-4" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Invert Direction"])
+                        this.tooltipText = Rinse.L["Check this to invert debuffs growth direction."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleDirection()
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <Slider name="RinseOptionsFrameButtonsSlider" inherits="RinseOptionsSliderTemplate">
+                <Size x="160" y="16" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameFlip" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-12" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(format(Rinse.L.FMT_DEBUFFS_SHOWN, 5))
+                        _G[this:GetName().."Low"]:SetText("1")
+                        _G[this:GetName().."High"]:SetText("15")
+                        this:SetMinMaxValues(1, 15)
+                        this:SetValueStep(1)
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnValueChanged>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnValueChanged", setfenv(function()                         RinseOptionsFrameButtonsSlider_OnValueChanged()
+                    
+end, pfUI_Rinse_env))(self, value, userInput) end
+</OnValueChanged>
+                </Scripts>
+            </Slider>
+            <ScrollFrame name="RinseOptionsFrameFilterScrollFrame" inherits="RinseScrollFrameTemplate">
+                <Size x="150" y="128" />
+                <Anchors>
+                    <Anchor point="TOP">
+                        <Offset x="80" y="-60" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         ScrollFrame_OnLoad()
+                        this.Update = RinseOptionsFrameFilterScrollFrame_Update
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                </Scripts>
+            </ScrollFrame>
+            <Button name="RinseOptionsFrameAddToFilter" inherits="UIPanelButtonTemplate">
+                <Size x="93" y="22" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameFilterScrollFrame" relativePoint="BOTTOMLEFT">
+                        <Offset x="-5" y="-5" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         StaticPopup_Show("RINSE_ADD_TO_FILTER")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <Button name="RinseOptionsFrameResetFilter" inherits="UIPanelButtonTemplate" text="RESET">
+                <Size x="93" y="22" />
+                <Anchors>
+                    <Anchor point="TOPRIGHT" relativeTo="RinseOptionsFrameFilterScrollFrame" relativePoint="BOTTOMRIGHT">
+                        <Offset x="30" y="-5" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinseOptionsFrameResetFilter_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <ScrollFrame name="RinseOptionsFrameClassFilterScrollFrame" inherits="RinseScrollFrameTemplate">
+                <Size x="150" y="128" />
+                <Anchors>
+                    <Anchor point="TOP">
+                        <Offset x="80" y="-265" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         ScrollFrame_OnLoad()
+                        this.Update = RinseOptionsFrameClassFilterScrollFrame_Update
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                </Scripts>
+            </ScrollFrame>
+            <Button name="RinseOptionsFrameSelectClass">
+                <Size x="24" y="24" />
+                <Anchors>
+                    <Anchor point="BOTTOM" relativeTo="RinseOptionsFrameClassFilterScrollFrame" relativePoint="TOP">
+                        <Offset x="38" y="7" />
+                    </Anchor>
+                </Anchors>
+                <NormalTexture file="Interface\ChatFrame\UI-ChatIcon-ScrollDown-Up">
+                    <Size x="24" y="24" />
+                    <Anchors>
+                        <Anchor point="RIGHT" />
+                    </Anchors>
+                </NormalTexture>
+                <PushedTexture file="Interface\ChatFrame\UI-ChatIcon-ScrollDown-Down">
+                    <Size x="24" y="24" />
+                    <Anchors>
+                        <Anchor point="RIGHT" />
+                    </Anchors>
+                </PushedTexture>
+                <DisabledTexture file="Interface\ChatFrame\UI-ChatIcon-ScrollDown-Disabled">
+                    <Size x="24" y="24" />
+                    <Anchors>
+                        <Anchor point="RIGHT" />
+                    </Anchors>
+                </DisabledTexture>
+                <HighlightTexture file="Interface\Buttons\UI-Common-MouseHilight" alphaMode="ADD">
+                    <Size x="24" y="24" />
+                    <Anchors>
+                        <Anchor point="RIGHT" />
+                    </Anchors>
+                </HighlightTexture>
+                <Layers>
+                    <Layer level="BACKGROUND">
+                        <FontString name="RinseOptionsFrameSelectClassText" inherits="GameFontNormalSmall">
+                            <Anchors>
+                                <Anchor point="RIGHT" relativePoint="LEFT" />
+                            </Anchors>
+                        </FontString>
+                    </Layer>
+                </Layers>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinseOptionsFrameSelectClass_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <Button name="RinseOptionsFrameAddToClassFilter" inherits="UIPanelButtonTemplate">
+                <Size x="93" y="22" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameClassFilterScrollFrame" relativePoint="BOTTOMLEFT">
+                        <Offset x="-5" y="-5" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         local dialog = StaticPopup_Show("RINSE_ADD_TO_BLACKLIST", nil, nil, 2)
+                        if dialog then dialog.data = 2 end
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <Button name="RinseOptionsFrameResetClassFilter" inherits="UIPanelButtonTemplate" text="RESET">
+                <Size x="93" y="22" />
+                <Anchors>
+                    <Anchor point="TOPRIGHT" relativeTo="RinseOptionsFrameClassFilterScrollFrame" relativePoint="BOTTOMRIGHT">
+                        <Offset x="30" y="-5" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinseOptionsFrameResetClassFilter_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <ScrollFrame name="RinseOptionsFrameBlacklistScrollFrame" inherits="RinseScrollFrameTemplate">
+                <Size x="150" y="128" />
+                <Anchors>
+                    <Anchor point="BOTTOM">
+                        <Offset x="80" y="40" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         ScrollFrame_OnLoad()
+                        this.Update = RinseOptionsFrameBlacklistScrollFrame_Update
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                </Scripts>
+            </ScrollFrame>
+            <Button name="RinseOptionsFrameAddToBlacklist" inherits="UIPanelButtonTemplate">
+                <Size x="93" y="22" />
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameBlacklistScrollFrame" relativePoint="BOTTOMLEFT">
+                        <Offset x="-5" y="-5" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         local dialog = StaticPopup_Show("RINSE_ADD_TO_BLACKLIST", nil, nil, 1)
+                        if dialog then dialog.data = 1 end
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <Button name="RinseOptionsFrameResetBlacklist" inherits="UIPanelButtonTemplate" text="RESET">
+                <Size x="93" y="22" />
+                <Anchors>
+                    <Anchor point="TOPRIGHT" relativeTo="RinseOptionsFrameBlacklistScrollFrame" relativePoint="BOTTOMRIGHT">
+                        <Offset x="30" y="-5" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         RinseOptionsFrameResetBlacklist_OnClick()
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </Button>
+            <CheckButton name="RinseOptionsFrameFilterMagic" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameButtonsSlider" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="-27" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure Magic"])
+                        this.tooltipText = Rinse.L["Check this to cure magic debuffs."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleFilter(Rinse.L["Magic"])
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameFilterDisease" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameFilterMagic" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure Disease"])
+                        this.tooltipText = Rinse.L["Check this to cure diseases."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleFilter(Rinse.L["Disease"])
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameFilterPoison" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameFilterDisease" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure Poison"])
+                        this.tooltipText = Rinse.L["Check this to cure poisons."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleFilter(Rinse.L["Poison"])
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameFilterCurse" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameFilterPoison" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure Curse"])
+                        this.tooltipText = Rinse.L["Check this to cure curses."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleFilter(Rinse.L["Curse"])
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <CheckButton name="RinseOptionsFrameFilterSnare" inherits="RinseOptionsCheckButtonTemplate">
+                <Anchors>
+                    <Anchor point="TOPLEFT" relativeTo="RinseOptionsFrameFilterCurse" relativePoint="BOTTOMLEFT">
+                        <Offset x="0" y="7" />
+                    </Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                         _G[this:GetName().."Text"]:SetText(Rinse.L["Cure Snare"])
+                        this.tooltipText = Rinse.L["Check this to cure some slow and root effects with Hand of Freedom."]
+                    
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+                    <OnClick>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnClick", setfenv(function()                         Rinse_ToggleFilter(Rinse.L["Snare"])
+                        PlaySound("igMainMenuOptionCheckBoxOn")
+                    
+end, pfUI_Rinse_env))(self, button, down) end
+</OnClick>
+                </Scripts>
+            </CheckButton>
+            <Frame>
+                <Size x="60" y="25" />
+                <Anchors>
+                    <Anchor point="CENTER" relativeTo="RinseOptionsFrameFilterText" />
+                </Anchors>
+                <Scripts>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(Rinse.L["These will be hidden but will NOT block other debuffs of the same type from showing."], nil, nil, nil, nil, true)
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Frame>
+            <Frame>
+                <Size x="60" y="25" />
+                <Anchors>
+                    <Anchor point="CENTER" relativeTo="RinseOptionsFrameClassFilterText" />
+                </Anchors>
+                <Scripts>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(Rinse.L["These will be hidden per-class but will NOT block other debuffs of the same type from showing."], nil, nil, nil, nil, true)
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Frame>
+            <Frame>
+                <Size x="60" y="25" />
+                <Anchors>
+                    <Anchor point="CENTER" relativeTo="RinseOptionsFrameHiddenDebuffsText" />
+                </Anchors>
+                <Scripts>
+                    <OnEnter>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnEnter", setfenv(function()                         GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+                        GameTooltip:SetText(Rinse.L["These will be hidden and will block other debuffs of the same type from showing. Prevents accidental removal."], nil, nil, nil, nil, true)
+                        GameTooltip:Show()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnEnter>
+                    <OnLeave>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLeave", setfenv(function()                         GameTooltip:Hide()
+                    
+end, pfUI_Rinse_env))(self, motion) end
+</OnLeave>
+                </Scripts>
+            </Frame>
+        </Frames>
+        <Scripts>
+            <OnLoad>
+self:SetBackdrop({ bgFile = [[Interface\Tooltips\UI-Tooltip-Background]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], tile = true, tileSize = 16, edgeSize = 16, insets = { left = 5, right = 5, top = 5, bottom = 5 } }); self:SetBackdropColor(0, 0, 0, 1)
+
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()                 RinseOptionsFrame_OnLoad()
+            
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+            <OnMouseDown>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseDown", setfenv(function()                 this:StartMoving()
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseDown>
+            <OnMouseUp>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnMouseUp", setfenv(function()                 this:StopMovingOrSizing()
+            
+end, pfUI_Rinse_env))(self, button) end
+</OnMouseUp>
+        </Scripts>
+    </Frame>
+
+    
+    <GameTooltip name="RinseScanTooltip" inherits="GameTooltipTemplate">
+    <Scripts>
+        <OnLoad>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnLoad", setfenv(function()             this:SetOwner(WorldFrame, "ANCHOR_NONE")
+        
+end, pfUI_Rinse_env))(self) end
+</OnLoad>
+    </Scripts>
+    </GameTooltip>
+    <Frame name="RinseClassesDropDown" inherits="UIDropDownMenuTemplate" id="1" hidden="true" />
+    <Frame name="RinseGroupsDropDown" inherits="UIDropDownMenuTemplate" id="2" hidden="true" />
+    <Button name="RinseMovingButton" inherits="RinseListButtonTemplate" hidden="true" movable="true" parent="UIParent">
+        <Scripts>
+            <OnLoad />
+            <OnClick />
+            <OnDragStart />
+            <OnDragStop />
+            <OnEnter />
+            <OnLeave />
+            <OnUpdate>
+if not pfUI_Rinse_off then pfUI_Compat114.WrapScript("OnUpdate", setfenv(function()                 RinseMovingButton_OnUpdate()
+            
+end, pfUI_Rinse_env))(self, elapsed) end
+</OnUpdate>
+        </Scripts>
+    </Button>
+</Ui>

@@ -2,8 +2,12 @@
 
 ## 1.0.5
 
-### Added
-- Cursive: the next mob to curse is marked (multicurse's priorities: highest / lowest HP, raid marks); hovering a bar makes the mob your mouseover (for `/cast [@mouseover,harm] ...` keys); sounds for a resist and for your spell running out.
+### Changed
+- **Cursive is now Cursive's own code** (KameleonUK's version), not a look-alike: everything it does on 1.12 with Turtle WoW's mechanics — Dark Harvest speeding up your DoTs, tick counting, combo-point durations of Rip / Rupture / Kidney Shot, resist and expiring sounds, raid-mark and max-HP ordering, mob filters and the ignore list, shared Faerie Fire, multicurse's priorities. Its settings are pages of pfUI's settings (Combat » Cursive), its minimap menu has pfUI's look. On this client:
+  - clicking a bar targets the mob (right-click also attacks); hovering it makes the mob your mouseover, so `/cast [@mouseover,harm] ...` macros cast at the bar under the cursor;
+  - `/cursive multicurse` and `target` light up the mob they pick (the game lets no addon cast or target by itself);
+  - a mob keeps its bar and timers for a minute when its nameplate goes off the screen.
+- **Rinse is now Rinse's own code** (Otari's 2.11.3): its window, options, priority and skip lists in pfUI's look, its blacklist, filters, sounds and messages. Click a line to cure that member; **Rinse's key** (Key Bindings » Rinse) or `/click RinseCleanseButton` in a macro cures the first one in reach — in combat too.
 
 ### Fixed
 - Character window lowering the frame rate: it redrew all its slots whenever any item's data arrived, over and over for an item the game cannot load.
