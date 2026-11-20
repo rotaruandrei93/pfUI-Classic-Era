@@ -94,10 +94,12 @@ pfUI:RegisterModule("chatscroll", function ()
           if a > glow then glow = a end
         end
       end
+      -- (only when it changes: hiding the glow of every chat's button every frame made the game
+      -- redo their layout every frame)
       if glow > 0 then
         btn.glow:SetVertexColor(accent[1], accent[2], accent[3], glow)
-        btn.glow:Show()
-      else
+        if not btn.glow:IsShown() then btn.glow:Show() end
+      elseif btn.glow:IsShown() then
         btn.glow:Hide()
       end
     end

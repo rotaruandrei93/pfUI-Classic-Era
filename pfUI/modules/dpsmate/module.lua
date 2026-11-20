@@ -27,29 +27,11 @@ end
 
 -- 1.12: FauxScrollFrame_OnVerticalScroll(itemHeight, update) for the scroll frame running the
 -- script (this, the offset in arg1); 1.14: FauxScrollFrame_OnVerticalScroll(self, offset, itemHeight, update)
-function pfUI_DPSMate_FauxScroll(itemHeight, update, ...)
-  if type(itemHeight) == "table" then return FauxScrollFrame_OnVerticalScroll(itemHeight, update, ...) end
-  -- (1.12 called the update without arguments; 1.14 would pass the scroll frame as the first.)
-  -- 1.14 also moves a new scroll frame's bar to the top when it loads, which runs this script; the
-  -- lists are filled only while their window is open (DPSMate fills each one when it opens it).
-  local frame = this
-  return FauxScrollFrame_OnVerticalScroll(frame, arg1, itemHeight, update and function()
-    if frame:IsVisible() then update() end
-  end)
-end
+function pfUI_DPSMate_FauxScroll(itemHeight, update, ...) return pfUI.api.FauxScroll112(itemHeight, update, ...) end
 
 -- pfUI's look for DPSMate's boxes (its menus, their slider and text box: libs/Dewdrop-2.0), called after
 -- DPSMate drew them with the tooltip's art: pfUI's backdrop and shadow in its place
-function pfUI_DPSMate_Box(frame)
-  if not frame or not pfUI or not pfUI.api or not pfUI.api.CreateBackdrop then return end
-  pfUI.api.CreateBackdrop(frame, nil, true)
-  if pfUI.api.CreateBackdropShadow then pfUI.api.CreateBackdropShadow(frame) end
-end
+function pfUI_DPSMate_Box(frame) pfUI.api.SkinMenuBox(frame) end
 
 -- pfUI's highlight for a menu entry under the mouse (it was the quest log's title highlight)
-function pfUI_DPSMate_Highlight(texture)
-  if not texture or not texture.SetColorTexture or not pfUI or not pfUI.api or not pfUI.api.GetHighlightColor then return end
-  local r, g, b = pfUI.api.GetHighlightColor()
-  texture:SetColorTexture(r, g, b, .25)
-  texture:SetBlendMode("BLEND")
-end
+function pfUI_DPSMate_Highlight(texture) pfUI.api.SkinMenuHighlight(texture) end

@@ -268,9 +268,22 @@ function wait_for_list_results()
 	end, function()
 		aux.kill_listener(listener_id)
 		if not last_update and timeout() then
-			if aux.account_data.debug then aux.print('no answer in 5 seconds, asking again') end
-			return submit_query()
+			-- pfUI (1.14): asked again once; a second time without an answer is taken as no auctions (the
+			-- server may not answer a search that finds nothing). It asked forever, the scan stayed on
+			-- "Scanning auctions..." and the page kept the last search's auctions.
+			local state = get_state()
+			state.unanswered = (state.unanswered or 0) + 1
+			if state.unanswered < 2 then
+				if aux.account_data.debug then aux.print('no answer in 5 seconds, asking again') end
+				return submit_query()
+			end
+			state.unanswered = 0
+			if aux.account_data.debug then aux.print('no answer again: no auctions found') end
+			state.total_auctions = 0
+			do (state.params.on_page_scanned or pass)() end
+			return scan()
 		else
+			get_state().unanswered = 0
 			return accept_results()
 		end
 	end)

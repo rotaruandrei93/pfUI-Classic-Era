@@ -42,9 +42,8 @@
   <Include file="..\modules\combopoints.lua"/>
   <Include file="..\modules\swingtimer.lua"/>
   <Include file="..\modules\marktracking.lua"/>
-  <Include file="..\modules\rinse.lua"/>
-  <Include file="..\modules\cursive_data.lua"/>
-  <Include file="..\modules\cursive.lua"/>
+  <Include file="..\modules\rinse\rinse.xml"/>
+  <Include file="..\modules\cursive\cursive.xml"/>
   <Include file="..\modules\targettarget.lua"/>
   <Include file="..\modules\targettargettarget.lua"/>
   <Include file="..\modules\pet.lua"/>

@@ -224,10 +224,13 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   end
   -- a row without a mob: off the screen, so its (secure, always shown) click is nowhere
   local function MoveAway(row)
+    SetClickName(row, nil)
+    -- (once: moving an empty row away again on every poll made the game lay it out again)
+    if row.away then return end
+    row.away = true
     row:Hide()
     row:ClearAllPoints()
     row:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", -100, -100)
-    SetClickName(row, nil)
   end
 
   local function UpdateDisplay()
@@ -270,6 +273,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
             SetPortraitTexture(row.portrait, token)
           end
 
+          row.away = nil
           row:ClearAllPoints()
           if GROW == "up" then
             if prevRow then
@@ -307,6 +311,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
           row.nametext:SetText(nameCache[i] and nameCache[i].short or "")
         end
         if rm_showpct then row.hptext:SetText(math.ceil((k.pct or 1) * 100) .. "%") end
+        row.away = nil
         row:ClearAllPoints()
         if GROW == "up" then
           if prevRow then row:SetPoint("BOTTOM", prevRow, "TOP", 0, 1) else row:SetPoint("BOTTOM", pfUI.marktracking, "BOTTOM", 0, border) end

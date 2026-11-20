@@ -1720,6 +1720,37 @@ function pfUI.api.TryMemoizedFuncLoadstringForSpellCasts(funcOrStr)
   
   return nil
 end
+-- [ FauxScroll112 ]
+-- 1.12's FauxScrollFrame_OnVerticalScroll(itemHeight, update), as ported addons' XML calls it inside
+-- a scroll frame's OnVerticalScroll (this, arg1 its offset): 1.14 takes (frame, offset, itemHeight,
+-- update) and calls update with the frame. The update runs only while the frame shows (1.14 moves a
+-- new scroll frame's bar to the top when it loads, which runs the script). A call in 1.14's form is
+-- passed on as it is.
+function pfUI.api.FauxScroll112(itemHeight, update, ...)
+  if type(itemHeight) == "table" then return FauxScrollFrame_OnVerticalScroll(itemHeight, update, ...) end
+  local frame = this
+  return FauxScrollFrame_OnVerticalScroll(frame, arg1, itemHeight, update and function()
+    if frame:IsVisible() then update() end
+  end)
+end
+
+-- [ SkinMenuBox / SkinMenuHighlight ]
+-- pfUI's look for the menus of the Ace2 menu library (Dewdrop) that ported addons bring (DPSMate,
+-- Cursive): called after the library drew a box with the tooltip's art, and on an entry's highlight.
+-- 'frame'      [frame]       the menu, its slider or its text box
+function pfUI.api.SkinMenuBox(frame)
+  if not frame then return end
+  pfUI.api.CreateBackdrop(frame, nil, true)
+  pfUI.api.CreateBackdropShadow(frame)
+end
+-- 'texture'    [texture]     the highlight of a menu entry
+function pfUI.api.SkinMenuHighlight(texture)
+  if not texture or not texture.SetColorTexture then return end
+  local r, g, b = pfUI.api.GetHighlightColor()
+  texture:SetColorTexture(r, g, b, .25)
+  texture:SetBlendMode("BLEND")
+end
+
 -- [ AfterCombat ]
 -- Runs fn now, or once combat lockdown ends when called during it. Calls with the
 -- same key replace each other while queued, so a burst of updates runs once.

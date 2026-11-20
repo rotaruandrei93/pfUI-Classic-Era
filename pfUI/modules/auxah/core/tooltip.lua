@@ -196,6 +196,27 @@ function aux.handle.LOAD()
 	end)
 end
 
+-- pfUI (1.14): the game sets an equipped item's tooltip again every frame while the mouse is on it
+-- (the character window keeps it current), and this ran each time: a hidden tooltip scan per call
+-- (auctionable) and the history read took the frame rate from 90 to 30. What an item is does not
+-- change: whether it can be auctioned is kept for the session, its prices for two seconds.
+local auctionable_cache = {}
+local value_cache_until, value_cache = 0, {}
+local function cached_value(kind, item_key, fn)
+	local now = GetTime()
+	if now > value_cache_until then
+		for k in pairs(value_cache) do value_cache[k] = nil end
+		value_cache_until = now + 2
+	end
+	local key = kind .. item_key
+	local v = value_cache[key]
+	if v == nil then
+		v = fn(item_key)
+		value_cache[key] = v == nil and false or v
+	end
+	return v or nil
+end
+
 function M.extend_tooltip(tooltip, link, quantity)
     hide_money_rows(tooltip)
 
@@ -245,9 +266,16 @@ function M.extend_tooltip(tooltip, link, quantity)
             end
         end
     end
-    local auctionable = not item_info or info.auctionable(T.temp-info.tooltip('link', item_info.itemstring), item_info.quality)
+    local auctionable = true
+    if item_info then
+        auctionable = auctionable_cache[item_info.itemstring]
+        if auctionable == nil then
+            auctionable = info.auctionable(T.temp-info.tooltip('link', item_info.itemstring), item_info.quality) and true or false
+            auctionable_cache[item_info.itemstring] = auctionable
+        end
+    end
     local item_key = (item_id or 0) .. ':' .. (suffix_id or 0)
-    local value = history.value(item_key)
+    local value = cached_value('v', item_key, history.value)
     if auctionable then
         if settings.value then
             if value then
@@ -257,7 +285,7 @@ function M.extend_tooltip(tooltip, link, quantity)
             end
         end
         if settings.daily then
-            local market_value = history.market_value(item_key)
+            local market_value = cached_value('m', item_key, history.market_value)
             if market_value then
                 local percentage = '(' .. gui.percentage_historical(aux.round(market_value / value * 100)) .. ')'
                 add_money_line(tooltip, 'Today:', market_value * quantity, aux.color.tooltip.value, percentage)
