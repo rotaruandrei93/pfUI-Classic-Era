@@ -1,3 +1,4 @@
 Interface/
 test/.cache/
 dist/
+__pycache__/
