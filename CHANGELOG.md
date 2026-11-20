@@ -4,6 +4,7 @@
 
 ### Added
 - **DPSMate** built in: damage, healing, damage taken, deaths, dispels, interrupts, auras and more, read from the 1.14 combat log. `/dps` opens its menu.
+- **Combat → DPSMate** settings page: dock DPSMate into the right chat panel (the panel's button switches between chat and meters), give it the pfUI look, open its own settings.
 
 ### Fixed
 - Feign Death and Vanish now keep DPSMate's fight going instead of starting a new one.

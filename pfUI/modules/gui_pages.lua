@@ -1529,6 +1529,18 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       p:Buttons({ T["Test (15 Seconds)"], function() if pfUI.threat then pfUI.threat.Test() end end },
         { T["Why Is It Empty? (/pfthreat info)"], function() if pfUI.threat then pfUI.threat.Info() end end })
     end, { module = "threat" })
+
+    -- the built-in DPSMate (modules/dpsmate; its own settings: /dps). The same switches as on
+    -- Thirdparty -> Integrations, which are for the DPSMate addon as well.
+    if _G.DPSMate and not _G.pfUI_DPSMate_off then
+      gui:AddPage("combat.dpsmate", T["Combat"], "DPSMate", function(p)
+        p:Checkbox(T["Dock Into The Right Chat Panel (Its Button Switches Chat / Meters)"], C.thirdparty.dpsmate, "dock")
+        p:Checkbox(T["pfUI Look (Font, Bars, Background)"], C.thirdparty.dpsmate, "skin")
+        p:Buttons({ T["DPSMate Settings (/dps)"], function()
+          if SlashCmdList.DPSMate then SlashCmdList.DPSMate("config") end
+        end })
+      end)
+    end
   end
 
   gui:AddPage("unitframes.general", T["Unit Frames"], T["General"], function(p)

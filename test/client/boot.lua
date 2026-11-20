@@ -330,13 +330,16 @@ local tt = sortedValues(mock.taint)
 -- replaced, protected calls; then the new fields pfUI adds to Blizzard frames
 local bad, added = {}, {}
 for _, t in ipairs(tt) do if t.kind == "field" then added[#added + 1] = t else bad[#bad + 1] = t end end
--- the two documented exceptions (PORTING_NOTES.md, build 38 and 39): the font constants only the
+-- the documented exceptions (PORTING_NOTES.md, build 38 and 39, and 1.0.1): the font constants only the
 -- engine reads, and the chat frames' AddMessage (Blizzard's own chat filter API puts addon code at
 -- the same place in the same handler)
 local function allowed(t)
   if t.kind == "global" and (t.name == "STANDARD_TEXT_FONT" or t.name == "DAMAGE_TEXT_FONT" or
     t.name == "NAMEPLATE_FONT" or t.name == "UNIT_NAME_FONT") then return true end
   if t.kind == "overwrite" and t.name:match("^ChatFrame%d+%.AddMessage$") then return true end
+  -- an entry's click action, which Blizzard's UIDropDownMenu_AddButton stores on the shared list's
+  -- button: how every addon fills a drop down (each menu that opens sets its own again)
+  if t.kind == "overwrite" and t.name:match("^DropDownList%d+Button%d+%.func$") then return true end
 end
 local unexpected = 0
 for _, t in ipairs(bad) do if not allowed(t) then unexpected = unexpected + 1 end end

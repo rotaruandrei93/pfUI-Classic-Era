@@ -28,6 +28,12 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   only while their window is open: 1.14 scrolls a new list to the top while it loads). Vanish / Feign Death are
   found by buff name (1.14's UnitBuff gives the name and an icon number). It stays off when the DPSMate addon itself
   is enabled. Its three key bindings are in pfUI/Bindings.xml.
+- Combat -> DPSMate in pfUI's settings: dock it into the right chat panel (pfUI's meter dock, the panel's button
+  switches chat and meters; the dock code in thirdparty.lua finds the built-in DPSMate by its globals), the pfUI
+  look, and a button to DPSMate's own settings. The same switches as Thirdparty -> Integrations.
+- Taint check: a drop down entry's click action, stored by Blizzard's UIDropDownMenu_AddButton on the shared
+  DropDownList buttons (DropDownListNButtonM.func), is a documented exception: it is how addons fill drop downs
+  (DPSMate's settings are the first the scenario opens), and the next menu sets its own.
 - Events: PLAYER_PET_CHANGED is translated to UNIT_PET for the player (compat/events114.lua), like the other 1.12 events.
 - Test: the scenario sends DPSMate a white hit, a spell crit, a heal with overhealing and a fight outside the group,
   and reads its data.

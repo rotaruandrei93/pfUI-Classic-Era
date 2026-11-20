@@ -2394,6 +2394,11 @@ do
     local heal = eh and eh[ab("Heal")]
     check(heal and heal[1] == 200, "dpsmate: effective healing leaves out overhealing")
     check(not U["Stranger"], "dpsmate: fights outside the group are left out")
+    -- its page in pfUI's settings: docking and the pfUI look, and a button to DPSMate's own settings
+    check(pages["combat.dpsmate"], "dpsmate: a page in pfUI's settings (Combat -> DPSMate)")
+    step("dpsmate: open its settings", function() G.SlashCmdList.DPSMate("config") end)
+    check(G.DPSMate_ConfigMenu and G.DPSMate_ConfigMenu:IsShown(), "dpsmate: /dps config opens its settings")
+    if G.DPSMate_ConfigMenu then G.DPSMate_ConfigMenu:Hide() end
   end
 end
 
