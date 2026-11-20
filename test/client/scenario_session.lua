@@ -2358,6 +2358,29 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- 1.14 item links
+-- 1.14 links have more fields than 1.12's four numbers, some empty: the 1.12 pattern found nothing and
+-- pfQuest's item list called GetItemInfo(nil) after every bag update
+do
+  local link = "|cff1eff00|Hitem:19019:0::::::::60:::::|h[Sword]|h|r"
+  check(G.pfUI.api.GetItemString(link) == "item:19019:0::::::::60:::::", "item links: the item string of a 1.14 link")
+  check(G.pfUI.api.GetItemString("|cff1eff00|Hitem:19019:0:0:0|h[Sword]|h|r") == "item:19019:0:0:0", "item links: and of a 1.12 link")
+  local list = G.pfDatabase and G.pfDatabase.itemlist
+  if list then
+    local inv, info = G.GetInventoryItemLink, G.GetItemInfo
+    local asked
+    G.GetInventoryItemLink = function(unit, slot) if unit == "player" and slot == 16 then return link end end
+    G.GetItemInfo = function(item)
+      if item and tostring(item):find("19019") then asked = item; return "Sword" end
+      return info(item)
+    end
+    step("item links: a bag update", function() mock.FireEvent("BAG_UPDATE", 0) end)
+    mock.Tick(10)
+    G.GetInventoryItemLink, G.GetItemInfo = inv, info
+    check(asked and list.db and list.db.Sword, "item links: pfQuest lists the equipped item of a 1.14 link (" .. tostring(asked) .. ")")
+  end
+end
+
 -- ---------------------------------------------------------------- DPSMate reads the 1.14 combat log
 do
   local P = G.DPSMate and G.DPSMate.Parser

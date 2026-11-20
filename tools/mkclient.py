@@ -159,8 +159,32 @@ def resolve(base_dir, rel):
             if x.lower() == f.lower(): return os.path.join(d, x)
     return None
 
-def load_file(path, items, seen):
-    if path is None or path in seen: return
+# the client's load warnings for an addon's own files (addon mode): a file it cannot open, a template
+# defined again, an EditBox whose byte limit sits on its FontString. Printed as the client words them;
+# test/run_all.sh fails on any.
+warnings = []
+virtuals = {}
+
+def check_xml(el, path):
+    for e in el.iter():
+        if not isinstance(e.tag, str): continue
+        t = strip_ns(e.tag)
+        if e.get('virtual') == 'true' and e.get('name'):
+            n = e.get('name')
+            if n in virtuals:
+                warnings.append('Deferred XML Node object named %s already exists (%s, first in %s)' % (n, path, virtuals[n]))
+            else:
+                virtuals[n] = path
+        if t == 'EditBox':
+            for c in e:
+                if isinstance(c.tag, str) and strip_ns(c.tag) == 'FontString' and c.get('bytes') is not None:
+                    warnings.append('%s: Set bytes attribute on EditBox element instead of child FontString (%s)' % (e.get('name') or '?', path))
+
+def load_file(path, items, seen, wanted=None):
+    if path is None:
+        if wanted: warnings.append("Couldn't open %s" % wanted)
+        return
+    if path in seen: return
     seen.add(path)
     if path.endswith('.lua'):
         items.append(('lua', os.path.relpath(path, src)))
@@ -175,13 +199,14 @@ def load_file(path, items, seen):
         if not isinstance(el.tag, str): continue
         t = strip_ns(el.tag)
         if t == 'Include':
-            load_file(resolve(d, el.get('file')), items, seen)
+            load_file(resolve(d, el.get('file')), items, seen, os.path.join(d, el.get('file')))
         elif t == 'Script':
             if el.get('file'):
-                load_file(resolve(d, el.get('file')), items, seen)
+                load_file(resolve(d, el.get('file')), items, seen, os.path.join(d, el.get('file')))
             elif (el.text or '').strip():
                 items.append(('inline', el.text))
         else:
+            if addon_toc: check_xml(el, os.path.relpath(path, os.path.dirname(os.path.abspath(addon_toc))))
             items.append(('xml', node(el)))
 
 def load_toc(toc):
@@ -192,7 +217,7 @@ def load_toc(toc):
         if line.startswith('## LoadOnDemand:') and line.split(':')[1].strip() == '1': lod = True
         if line.startswith('## Dependencies:') or line.startswith('## RequiredDep'): deps = line.split(':', 1)[1].strip()
         if not line or line.startswith('#'): continue
-        load_file(resolve(d, line), items, seen)
+        load_file(resolve(d, line), items, seen, os.path.join(d, line))
     return items, lod, deps
 
 units = []
@@ -229,3 +254,6 @@ with open(out, 'w', encoding='utf-8') as f:
         f.write('}},\n')
     f.write('}\n')
 print('units', len(units), 'items', sum(len(u[3]) for u in units))
+
+if addon_toc:
+    for w in warnings: sys.stderr.write('client warning: %s\n' % w)

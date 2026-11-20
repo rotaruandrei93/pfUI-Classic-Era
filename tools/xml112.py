@@ -9,6 +9,8 @@
     SetBackdrop). A frame that inherits a template with a backdrop and has an OnLoad of its own (which
     replaces the template's) gets the template's backdrop call too.
 
+  * An EditBox's bytes (its text limit) moves from its FontString to the EditBox, where 1.14 reads it.
+
 usage: xml112.py file.xml...   (rewrites the files; idempotent)"""
 import re, sys
 import xml.etree.ElementTree as ET
@@ -115,6 +117,15 @@ def process(path, templates):
                 onload.set('inherit', 'prepend')
             if 'SetBackdrop' not in (onload.text or ''):
                 onload.text = '\n' + code + '\n' + (onload.text or '')
+            changed = True
+
+    # an edit box's byte limit: 1.12 read it from its FontString, 1.14 from the EditBox ("Set bytes
+    # attribute on EditBox element instead of child FontString")
+    for eb in root.iter(Q('EditBox')):
+        fs = eb.find(Q('FontString'))
+        if fs is not None and fs.get('bytes') is not None:
+            if eb.get('bytes') is None: eb.set('bytes', fs.get('bytes'))
+            del fs.attrib['bytes']
             changed = True
 
     # script bodies through pfScript

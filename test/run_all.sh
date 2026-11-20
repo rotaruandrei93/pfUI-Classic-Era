@@ -50,7 +50,10 @@ fi
 mkdir -p "$CACHE/gen" Interface/AddOns
 ln -sfn ../../pfUI Interface/AddOns/pfUI
 [ -f "$CACHE/gen/ui.lua" ] && [ "$CACHE/gen/ui.lua" -nt tools/mkclient.py ] || python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/ui.lua"
-python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/pfui.lua" pfUI/pfUI.toc >/dev/null
+python3 tools/mkclient.py "$CACHE/ui" "$CACHE/gen/pfui.lua" pfUI/pfUI.toc 2> "$CACHE/loadwarn.txt" >/dev/null
+# the client's load warnings for pfUI's files (a file it cannot open, a template defined twice, ...)
+if [ -s "$CACHE/loadwarn.txt" ]; then sed 's/^/   /' "$CACHE/loadwarn.txt" | head -20; fail=1
+else echo "   no client load warnings for pfUI's XML"; fi
 
 echo "== mock 1.14.2 client: login, config pages, every window, a fight, chat"
 # the layout check's baseline: the same windows with every pfUI skin off (Blizzard's own layout);

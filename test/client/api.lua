@@ -329,7 +329,11 @@ G.GetSpellInfo = function(id) if id then return "Spell" .. tostring(id), nil, 13
 G.GetSpellTexture = function() return 136243 end
 G.GetSpellCooldown = function() return 0, 0, 1, 1 end
 G.GetNumBankSlots = function() return 0, false end
-G.GetItemInfo = function() return nil end
+-- (as the client: an item ID, a name or a link, else a usage error; nothing is cached in the mock)
+G.GetItemInfo = function(item)
+  if type(item) ~= "number" and type(item) ~= "string" then error('Usage: GetItemInfo(itemID|"name"|"itemlink")', 2) end
+  return nil
+end
 G.GetItemIcon = function() return 134400 end
 G.GetItemInfoInstant = function(item)
   local id = tonumber(item) or (type(item) == "string" and tonumber(item:match("item:(%d+)")))

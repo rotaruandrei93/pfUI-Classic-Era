@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+### Fixed
+- pfQuest error after every bag update (`GetItemInfo` usage): it read equipped items with the 1.12 item link layout. The loot roll window, the profession window and the SuperInspect skin read links the same way and are fixed too.
+- DPSMate's load warnings: a template defined in 14 files, the text limit of its edit boxes, a key bindings file that is no longer there.
+
 ## 1.0.1
 
 ### Added

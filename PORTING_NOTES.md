@@ -15,6 +15,19 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   tag vx.y.z with pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
+## 1.0.2
+
+- 1.14 item links have more fields than 1.12's four numbers, some of them empty ("item:19019:0::::::::60:::::"):
+  "(item:%d+:%d+:%d+:%d+)" found nothing and pfQuest's item list called GetItemInfo(nil) after every bag update.
+  pfUI.api.GetItemString(link) reads the item string of both (pfQuest, roll, professions, SuperInspect skin).
+  The mock's GetItemInfo gives the client's usage error for anything but an ID, name or link; the scenario sends
+  pfQuest a 1.14 link of an equipped item.
+- DPSMate's XML: DPSMateTableAmountTemplate was defined in 14 files (kept in Damage\DPSMate_Details_Damage.xml, the
+  first loaded); the edit boxes' bytes moved from their FontString to the EditBox (tools/xml112.py does it); the
+  Include of its old Bindings.xml is gone.
+- tools/mkclient.py reports the client's load warnings for pfUI's own files (a file it cannot open, a template
+  defined again, bytes on an EditBox's FontString); test/run_all.sh fails on any.
+
 ## 1.0.1
 
 - DPSMate built in (pfUI/modules/dpsmate; jrc13245's TWoW fork, English). DPSMate's files are its own, changed as

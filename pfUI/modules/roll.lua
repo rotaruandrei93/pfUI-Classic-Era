@@ -45,8 +45,8 @@ pfUI:RegisterModule("roll", function ()
       if name == invalid then return end
     end
 
-    local _, _, itemLink = string.find(hyperlink, "(item:%d+:%d+:%d+:%d+)")
-    local itemName = C_Item.GetItemInfo(itemLink)
+    local itemLink = GetItemString(hyperlink)
+    local itemName = itemLink and C_Item.GetItemInfo(itemLink)
     if not itemName then return end -- uncached item: avoid cache[nil] "table index is nil"
 
     -- delete obsolete tables
