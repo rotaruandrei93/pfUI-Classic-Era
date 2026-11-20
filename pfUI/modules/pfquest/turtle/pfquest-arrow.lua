@@ -153,6 +153,6 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
         end
     end
 
-    if originalArrowOnUpdate then originalArrowOnUpdate() end
+    if originalArrowOnUpdate then pfUI.api.CallScript(originalArrowOnUpdate) end
 end))
 end)

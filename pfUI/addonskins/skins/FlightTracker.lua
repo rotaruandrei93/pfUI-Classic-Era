@@ -54,7 +54,7 @@ pfUI.addonskinner:RegisterSkin("FlightTracker", function()
 
         local originalOnSizeChanged = timer:GetScript("OnSizeChanged")
         timer:SetScript("OnSizeChanged", pfScript("OnSizeChanged", function()
-            if originalOnSizeChanged then originalOnSizeChanged() end
+            if originalOnSizeChanged then pfUI.api.CallScript(originalOnSizeChanged) end
             local scale = math.max(this:GetHeight() / 64, 0.8)
             SetOutlineFont(this.destText, 12 * scale)
             SetOutlineFont(this.zoneText, 10 * scale)

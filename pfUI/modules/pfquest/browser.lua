@@ -9,7 +9,8 @@ local getn = table.getn
 local GetTime = GetTime
 
 -- default config
-pfBrowser_fav = { ["units"] = {}, ["objects"] = {}, ["items"] = {}, ["quests"] = {} }
+-- pfUI (1.14): kept when saved (pfQuest runs after the saved variables load; see config.lua)
+pfBrowser_fav = pfBrowser_fav or { ["units"] = {}, ["objects"] = {}, ["items"] = {}, ["quests"] = {} }
 
 local tooltip_limit = 5
 local search_limit = 512

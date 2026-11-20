@@ -68,7 +68,7 @@ pfUI.addonskinner:RegisterSkin("PizzaSlices", function()
         -- Hook the OnUpdate script to ensure styles are persistent
         local original_OnUpdate = PizzaSlices.frame:GetScript("OnUpdate")
         PizzaSlices.frame:SetScript("OnUpdate", pfScript("OnUpdate", function()
-            if original_OnUpdate then original_OnUpdate() end
+            if original_OnUpdate then pfUI.api.CallScript(original_OnUpdate) end
             ForEachSlice(StyleSlice)
         end))
     end

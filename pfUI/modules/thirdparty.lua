@@ -100,19 +100,27 @@ pfUI:RegisterModule("thirdparty", function()
 
     -- Anchors a docked window to the panel: fill it, or take its "LEFT" or
     -- "RIGHT" half in split mode.
+    -- (the two halves keep 2 px apart, and a meter ends above the panel's own bar (fps, clock, ...)
+    -- where that bar sits inside the chat panel: meters met in the middle and ran under it)
     function pfUI.thirdparty.meters:Place(frame, half)
       local panel = pfUI.chat.right
+      local bottom = 0
+      local bar = pfUI.panel and pfUI.panel.right
+      if bar and bar:IsShown() and select(2, bar:GetPoint()) == panel then
+        bottom = bar:GetHeight() + 4
+      end
       frame:ClearAllPoints()
       if half == "LEFT" then
         frame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
-        frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOM", 0, 0)
+        frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOM", -2, bottom)
       elseif half == "RIGHT" then
-        frame:SetPoint("TOPLEFT", panel, "TOP", 0, 0)
-        frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
+        frame:SetPoint("TOPLEFT", panel, "TOP", 2, 0)
+        frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, bottom)
       else
-        frame:SetAllPoints(panel)
+        frame:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, 0)
+        frame:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, bottom)
       end
-      frame:SetWidth(half and panel:GetWidth() / 2 or panel:GetWidth())
+      frame:SetWidth(half and panel:GetWidth() / 2 - 2 or panel:GetWidth())
     end
 
     -- A meter with several windows docks its second one into the threat slot
@@ -501,29 +509,35 @@ pfUI:RegisterModule("thirdparty", function()
       return first and _G["DPSMate_"..first.name]
     end
 
-    local function place(anchor, width)
+    -- docked: the panel's half (pfUI.thirdparty.meters:Place), on the chat panel's own background
+    -- like the chat (and the threat meter beside it): DPSMate's own border, background and pfUI box
+    -- are hidden while it is docked (InitializeFrames draws them again; it is followed by this)
+    local function place(half)
       local frame = window()
       if not frame then return end
       local name = frame:GetName()
 
-      frame:ClearAllPoints()
-      frame:SetPoint("TOPLEFT", pfUI.chat.right, anchor, 0, 0)
-      frame:SetPoint("BOTTOMRIGHT", pfUI.chat.right, "BOTTOMRIGHT", 0, 0)
-      frame:SetWidth(width)
+      pfUI.thirdparty.meters:Place(frame, half)
+      local width = frame:GetWidth()
       _G[name.."_ScrollFrame"]:ClearAllPoints()
       _G[name.."_ScrollFrame"]:SetWidth(width)
       _G[name.."_ScrollFrame"]:SetPoint("TOPLEFT", _G[name.."_Head"], "BOTTOMLEFT", 0, 0)
-      _G[name.."_ScrollFrame"]:SetPoint("BOTTOMRIGHT", pfUI.chat.right, "BOTTOMRIGHT", 0, pfUI.panel.right:GetHeight())
+      _G[name.."_ScrollFrame"]:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
       _G[name.."_ScrollFrame_Child"]:SetWidth(width)
       _G[name.."_Resize"]:Hide()
+      if frame.fborder then frame.fborder:SetAlpha(0) end
+      local bg = _G[name.."_ScrollFrame_Background"]
+      if bg then bg:SetAlpha(0) end
+      if rawget(frame, "backdrop") then frame.backdrop:SetAlpha(0) end
+      if rawget(frame, "backdrop_shadow") then frame.backdrop_shadow:SetAlpha(0) end
     end
 
     local docktable = { "dpsmate", "DPSMate", "DPSMate",
       function() -- single
-        place("TOPLEFT", pfUI.chat.right:GetWidth())
+        place()
       end,
-      function() -- dual
-        place("TOP", pfUI.chat.right:GetWidth() / 2)
+      function() -- dual (the threat meter takes the left half)
+        place("RIGHT")
       end,
       function() -- show
         local frame = window()

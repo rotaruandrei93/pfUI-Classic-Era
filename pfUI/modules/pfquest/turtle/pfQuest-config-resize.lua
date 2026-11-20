@@ -69,7 +69,7 @@ local function InstallConfigResize()
   -- restores the user's saved size after any later rebuild.
   local previousOnShow = pfQuestConfig:GetScript("OnShow")
   pfQuestConfig:SetScript("OnShow", pfScript("OnShow", function()
-    if previousOnShow then previousOnShow() end
+    if previousOnShow then pfUI.api.CallScript(previousOnShow) end
     ApplySavedScale()
   end))
 

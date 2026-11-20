@@ -7,9 +7,12 @@ local L = pfQuest_Loc
 local pairs = pairs
 local getn = table.getn
 
-pfQuest_history = {}
-pfQuest_colors = {}
-pfQuest_config = {}
+-- pfUI (1.14): pfQuest runs after the game loaded its saved variables (pfUI's settings come first),
+-- so these keep what was saved; empty tables replaced them, and its settings, the quest history
+-- and "welcome screen done" were lost on every reload
+pfQuest_history = pfQuest_history or {}
+pfQuest_colors = pfQuest_colors or {}
+pfQuest_config = pfQuest_config or {}
 
 local reset = {
   config = function()
@@ -1037,7 +1040,7 @@ do -- welcome/init popup dialog
     local OnEnter = pfQuestInit[i]:GetScript("OnEnter")
     pfQuestInit[i]:SetScript("OnEnter", pfScript("OnEnter", function()
       if OnEnter then
-        OnEnter()
+        pfUI.api.CallScript(OnEnter)
       end
       GameTooltip_SetDefaultAnchor(GameTooltip, this)
 
@@ -1050,7 +1053,7 @@ do -- welcome/init popup dialog
     local OnLeave = pfQuestInit[i]:GetScript("OnLeave")
     pfQuestInit[i]:SetScript("OnLeave", pfScript("OnLeave", function()
       if OnLeave then
-        OnLeave()
+        pfUI.api.CallScript(OnLeave)
       end
       GameTooltip:Hide()
     end))

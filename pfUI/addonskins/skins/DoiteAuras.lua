@@ -422,7 +422,7 @@ pfUI.addonskinner:RegisterSkin("DoiteAuras", function()
     
     local origOnShow = frame:GetScript("OnShow")
     frame:SetScript("OnShow", pfScript("OnShow", function()
-      if origOnShow then origOnShow() end
+      if origOnShow then pfUI.api.CallScript(origOnShow) end
       skinFunc()
       SkinListElements()  -- Reskin dynamic list elements when frame shows
       SkinConditionRows() -- Reskin dynamic condition rows when frame shows

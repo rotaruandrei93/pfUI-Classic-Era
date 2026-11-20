@@ -526,6 +526,17 @@ do -- create a scope so we don't have to worry about upvalue collisions
   end
 end
 
+-- [ CallScript ]
+-- Runs a script handler saved with GetScript from inside the handler that replaced it (a pfScript
+-- handler), with the frame and the script's values. 1.12 handlers read this / arg1 ...; 1.14's take
+-- them as parameters (Blizzard's template handlers start with self:...), so calling a saved handler
+-- with nothing ("attempt to index local 'self' (a nil value)") only works on 1.12.
+-- 'handler'    [function]  the saved handler, or nil
+function pfUI.api.CallScript(handler)
+  if not handler then return end
+  return handler(this, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9)
+end
+
 -- [ GetItemString ]
 -- The "item:..." part of an item link, for GetItemInfo and SetHyperlink. 1.12 links have four
 -- numbers ("item:1234:0:0:0"); 1.14 links have more fields, some empty ("item:1234::::::::60:::::"),

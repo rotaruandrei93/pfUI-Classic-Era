@@ -564,17 +564,17 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
     return
   end
 
-  -- Route coordinates update at 20 Hz. Updating the visual arrow more often
-  -- only repeats the same calculations and creates garbage every render frame.
-  if (this.tick or 0) > GetTime() then
-    return
-  end
-  this.tick = GetTime() + 0.05
-
+  -- pfUI (1.14): the arrow turns every frame (the player's facing changes every frame; at 20 Hz the
+  -- arrow lagged and jumped while turning). The route, its target and the texts below keep their
+  -- 20 Hz pace (the route's own OnUpdate; texts change only when their value does).
   xplayer, yplayer = GetPlayerMapPosition("player")
   wrongmap = xplayer == 0 and yplayer == 0 and true or nil
-  target = not this.parent.targetMissing and this.parent.coords and this.parent.coords[1]
-    and this.parent.coords[1][4] and this.parent.coords[1] or nil
+  if (this.tick or 0) <= GetTime() or not this.target then
+    this.tick = GetTime() + 0.05
+    this.target = not this.parent.targetMissing and this.parent.coords and this.parent.coords[1]
+      and this.parent.coords[1][4] and this.parent.coords[1] or nil
+  end
+  target = this.target
 
   -- disable arrow on invalid map/route
   if not target or wrongmap then

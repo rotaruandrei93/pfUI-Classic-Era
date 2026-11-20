@@ -349,6 +349,10 @@ pfUI:RegisterModule("threat", function ()
     dock:SetScript("OnEvent", pfScript("OnEvent", function()
       if not (pfUI.thirdparty and pfUI.thirdparty.meters and pfUI.chat and pfUI.chat.right) then return end
       th.docked = true
+      -- on the chat panel's own background, like the chat and the meter beside it (its own dark box
+      -- made one half black and reached past the middle)
+      if f.backdrop then f.backdrop:SetAlpha(0) end
+      if f.backdrop_shadow then f.backdrop_shadow:SetAlpha(0) end
       local meters = pfUI.thirdparty.meters
       C.thirdparty.pfthreat = C.thirdparty.pfthreat or {}
       C.thirdparty.pfthreat.dock = "1"

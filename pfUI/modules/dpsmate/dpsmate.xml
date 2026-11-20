@@ -183,4 +183,6 @@
   <Include file="modules\DPSMate_Details_ThreatTotal.xml"/>
   <Include file="DPSMate_Frame.xml"/>
   <Include file="DPSMate_Options.xml"/>
+  <Script file="settings.lua"/>
+  <Script file="skin.lua"/>
 </Ui>

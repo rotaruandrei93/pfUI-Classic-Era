@@ -1085,14 +1085,14 @@ function pfQuest:AddWorldMapIntegration()
         return
       end
       pfQuest.mapLevelButton:UpdateMenu()
-      if previous then previous() end
+      if previous then pfUI.api.CallScript(previous) end
     end))
     levelToggle:SetScript("OnEnter", pfScript("OnEnter", function()
-      if previousEnter then previousEnter() end
+      if previousEnter then pfUI.api.CallScript(previousEnter) end
       ShowLevelRangeHelp(this)
     end))
     levelToggle:SetScript("OnLeave", pfScript("OnLeave", function()
-      if previousLeave then previousLeave() end
+      if previousLeave then pfUI.api.CallScript(previousLeave) end
       GameTooltip:Hide()
     end))
     levelToggle.pfQuestLevelMenuHook = true

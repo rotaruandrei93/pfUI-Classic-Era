@@ -589,7 +589,7 @@ local function HookConfigWindow()
         local originalOnHide = pfQuestConfig:GetScript("OnHide")
         pfQuestConfig:SetScript("OnHide", pfScript("OnHide", function()
             if originalOnHide then
-                originalOnHide()
+                pfUI.api.CallScript(originalOnHide)
             end
             RedrawAllIcons()
         end))
