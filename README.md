@@ -46,6 +46,7 @@ The manager takes the newest release and keeps it updated.
 | 🎽 **Outfitter** | Outfits that swap by themselves (riding, city, forms, …) |
 | 💍 **TrinketMenu** | Trinket bar, swap menu and auto queue |
 | 📊 **Character stats** | A full stats panel and enchant checks beside the character window |
+| 📈 **DPSMate** | Damage, healing, deaths, dispels, interrupts and more, per fight and in total |
 | ⚔️ **Threat meter** | Group threat with the pull-aggro line and a warning sound |
 | 🎯 **Combat helpers** | Proc alerts, auto marker, mark tracking, swing timer with Flurry charges |
 | 🤖 **Automation** | Skip gossip, quest with Alt, accept invites and summons, auto loot rolls, chat filters (from _LazyPig) |
@@ -82,6 +83,7 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | `/db` | pfQuest database browser |
 | `/sas` | Action sets |
 | `/trinket` | TrinketMenu options |
+| `/dps` | DPSMate menu |
 | `/pfthreat test` · `/pfthreat info` | Threat meter test / diagnostics |
 | `/pfmail log` | Mail log |
 | `/pfcompat` | What the compatibility layer filled in |
@@ -111,6 +113,7 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | [SP_SwingTimer](https://github.com/MarcelineVQ/SP_SwingTimer) | EinBaum |
 | [_LazyPig](https://github.com/jrc13245/_LazyPig) | Ogrisch, jrc13245 |
 | [TurtleMail](https://github.com/sica42/TurtleMail) | sica42 |
+| [DPSMate](https://github.com/jrc13245/DPSMate) | Shino &lt;Synced&gt; (Kronos), Torio; jrc13245's version (GPL-3.0) |
 | [SimpleActionSets](https://github.com/pepopo978/SimpleActionSets) | Brodrick, Weird Vibes |
 | [pfUI-CustomMedia](https://github.com/mr-rosh/pfUI-CustomMedia) | Mr_Rosh (MIT) |
 | [pfUI-chatscrollbutton](https://github.com/vakos1/pfUI-chatscrollbutton) | Vakos (MIT) |

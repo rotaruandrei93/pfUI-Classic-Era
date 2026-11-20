@@ -1,0 +1,286 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/     ..\..\..\FrameXML\UI.xsd">
+	
+	<Frame name="DPSMate_Details_CureDisease_Total_Row" virtual="true">
+		<Size x="595" y="30" />
+		<Layers>
+			<Layer level="BACKGROUND">
+				<Texture name="$parent_Hover" hidden="true">
+					<Size x="567" y="25" />
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="7" y="-3" />
+						</Anchor>
+					</Anchors>
+					<Color r="0.95" g="0.9" b="0.5" a="0.5" />
+				</Texture>
+			</Layer>
+			<Layer level="ARTWORK">
+				<FontString name="$parent_Time" inherits="GameFontNormalSmall" justifyH="CENTER">
+					<Size x="80" y="30" />
+					<Anchors>
+						<Anchor point="TOPLEFT" />
+					</Anchors>
+					<Color r="0.8" g="0.8" b="0.8" a="1" />
+				</FontString>
+				<FontString name="$parent_CombatTime" inherits="GameFontNormalSmall" justifyH="RIGHT">
+					<Size x="60" y="30" />
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="80" y="0" />
+						</Anchor>
+					</Anchors>
+					<Color r="0.8" g="0.8" b="0.8" a="1" />
+				</FontString>
+				<FontString name="$parent_Cause" inherits="GameFontNormalSmall" justifyH="LEFT">
+					<Size x="80" y="30" />
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="160" y="0" />
+						</Anchor>
+					</Anchors>
+					<Color r="0.8" g="0.8" b="0.8" a="1" />
+				</FontString>
+				<FontString name="$parent_Target" inherits="GameFontNormalSmall" justifyH="LEFT">
+					<Size x="80" y="30" />
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="245" y="0" />
+						</Anchor>
+					</Anchors>
+					<Color r="0.8" g="0.8" b="0.8" a="1" />
+				</FontString>
+				<FontString name="$parent_Ability" inherits="GameFontNormalSmall" justifyH="LEFT">
+					<Size x="175" y="30" />
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="340" y="0" />
+						</Anchor>
+					</Anchors>
+					<Color r="0.8" g="0.8" b="0.8" a="1" />
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnEnter>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnEnter", function() 				if this.user and this.user~="" then 
+				getglobal(this:GetName().."_Hover"):Show()
+				DPSMate.Modules.DetailsCureDiseaseTotal:ShowTooltip(this.user, this, this.id)
+				end
+			
+end)(self, motion) end
+</OnEnter>
+			<OnLeave>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnLeave", function() 				getglobal(this:GetName().."_Hover"):Hide()
+				GameTooltip:Hide()
+			
+end)(self, motion) end
+</OnLeave>
+		</Scripts>
+	</Frame>
+	
+	<Frame name="DPSMate_Details_CureDisease_Total" parent="UIParent" movable="true" hidden="true">
+		<Size x="600" y="450" />
+		<Anchors>
+			<Anchor point="RIGHT" />
+		</Anchors>
+		<Layers>
+			<Layer level="ARTWORK">
+				<FontString name="$parent_Title" inherits="GameFontNormalHuge" justifyH="LEFT" justifyV="CENTER">
+					<Size x="900" y="40" />
+					<Anchors>
+						<Anchor point="TOPLEFT">
+							<Offset x="20" y="-10" />
+						</Anchor>
+					</Anchors>
+				</FontString>
+			</Layer>
+		</Layers>
+		<Scripts>
+			<OnLoad>
+self:SetBackdrop({ bgFile = [[Interface\Tooltips\UI-Tooltip-Background]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], tile = true, tileSize = 16, edgeSize = 16, insets = { left = 6, right = 6, top = 6, bottom = 6 } }); self:SetBackdropColor(0.157, 0.08, 0.06, 1)
+
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnLoad", function() 				this:SetClampedToScreen()
+				getglobal(this:GetName().."_Title"):SetFont(UNIT_NAME_FONT, 24)
+			
+end)(self) end
+</OnLoad>
+			<OnMouseDown>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnMouseDown", function() 				this:StartMoving()
+			
+end)(self, button) end
+</OnMouseDown>
+			<OnMouseUp>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnMouseUp", function() 				this:StopMovingOrSizing()
+			
+end)(self, button) end
+</OnMouseUp>
+		</Scripts>
+		<Frames>
+			<Button name="$parent_CloseButton">
+				<Size x="30" y="30" />
+				<Anchors>
+					<Anchor point="TOPRIGHT" relativeTo="$parent" relativePoint="TOPRIGHT">
+						<Offset>
+							<AbsDimension x="0" y="0" />
+						</Offset>
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnEnter>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnEnter", function() 						GameTooltip:SetOwner(this, "ANCHOR_RIGHT")
+						GameTooltip:SetText(DPSMate.L["close"], nil, nil, nil, nil, 1)
+						GameTooltip:Show()
+					
+end)(self, motion) end
+</OnEnter>
+					<OnLeave>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnLeave", function() 						GameTooltip:Hide()
+					
+end)(self, motion) end
+</OnLeave>
+					<OnClick>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnClick", function() 						DPSMate_Details_CureDisease_Total:Hide()
+						PlaySound("igMainMenuOptionCheckBoxOff")
+					
+end)(self, button, down) end
+</OnClick>
+				</Scripts>
+				<NormalTexture file="Interface\Buttons\UI-Panel-MinimizeButton-Up" />
+				<PushedTexture file="Interface\Buttons\UI-Panel-MinimizeButton-Down" />
+				<HighlightTexture file="Interface\Buttons\UI-Panel-MinimizeButton-Highlight" alphaMode="ADD" />
+			</Button>
+			<ScrollFrame name="$parent_LogDetails">
+				<Size x="580" y="380" />
+				<Anchors>
+					<Anchor point="TOPLEFT">
+						<Offset x="10" y="-60" />
+					</Anchor>
+				</Anchors>
+				<Scripts>
+					<OnLoad>
+self:SetBackdrop({ bgFile = [[Interface\Tooltips\UI-Tooltip-Background]], edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]], tile = true, tileSize = 16, edgeSize = 16, insets = { left = 6, right = 6, top = 6, bottom = 6 } }); self:SetBackdropColor(0.157, 0.08, 0.06, 0.5)
+
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnLoad", function() 						DPSMate.Modules.DetailsCureDiseaseTotal:CreateGraphTable(this)
+						getglobal(this:GetName().."_Time"):SetText(DPSMate.L["time"])
+						getglobal(this:GetName().."_CombatTime"):SetText(DPSMate.L["cbt"])
+						getglobal(this:GetName().."_Cause"):SetText(DPSMate.L["cause"])
+						getglobal(this:GetName().."_Target"):SetText(DPSMate.L["target"])
+						getglobal(this:GetName().."_Ability"):SetText(DPSMate.L["ability"])
+						this:SetVerticalScroll(0)
+					
+end)(self) end
+</OnLoad>
+					<OnMouseWheel>
+if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnMouseWheel", function() 						DPSMate.Modules.DetailsCureDiseaseTotal:ScrollFrameUpdate(arg1)
+					
+end)(self, delta) end
+</OnMouseWheel>
+				</Scripts>
+				<HitRectInsets left="0" right="0" top="35" bottom="15" />
+				<Layers>
+					<Layer level="ARTWORK">
+						<FontString name="$parent_Time" inherits="GameFontNormal" justifyH="LEFT">
+							<Size x="70" y="24" />
+							<Anchors>
+								<Anchor point="TOPLEFT">
+									<Offset x="25" y="-10" />
+								</Anchor>
+							</Anchors>
+						</FontString>
+						<FontString name="$parent_CombatTime" inherits="GameFontNormal" justifyH="LEFT">
+							<Size x="80" y="24" />
+							<Anchors>
+								<Anchor point="LEFT" relativeTo="$parent_Time" relativePoint="RIGHT">
+									<Offset x="-5" y="0" />
+								</Anchor>
+							</Anchors>
+						</FontString>
+						<FontString name="$parent_Cause" inherits="GameFontNormal" justifyH="LEFT">
+							<Size x="80" y="24" />
+							<Anchors>
+								<Anchor point="LEFT" relativeTo="$parent_Time" relativePoint="RIGHT">
+									<Offset x="75" y="0" />
+								</Anchor>
+							</Anchors>
+						</FontString>
+						<FontString name="$parent_Target" inherits="GameFontNormal" justifyH="LEFT">
+							<Size x="80" y="24" />
+							<Anchors>
+								<Anchor point="LEFT" relativeTo="$parent_Time" relativePoint="RIGHT">
+									<Offset x="165" y="0" />
+								</Anchor>
+							</Anchors>
+						</FontString>
+						<FontString name="$parent_Ability" inherits="GameFontNormal" justifyH="LEFT">
+							<Size x="200" y="24" />
+							<Anchors>
+								<Anchor point="LEFT" relativeTo="$parent_Time" relativePoint="RIGHT">
+									<Offset x="255" y="0" />
+								</Anchor>
+							</Anchors>
+						</FontString>
+					</Layer>
+				</Layers>
+				<Frames>
+					<Frame name="$parent_Row1" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOPLEFT">
+								<Offset x="0" y="-35" />
+							</Anchor>
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row2" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row1" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row3" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row2" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row4" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row3" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row5" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row4" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row6" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row5" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row7" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row6" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row8" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row7" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row9" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row8" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row10" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row9" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+					<Frame name="$parent_Row11" inherits="DPSMate_Details_CureDisease_Total_Row">
+						<Anchors>
+							<Anchor point="TOP" relativeTo="$parent_Row10" relativePoint="BOTTOM" />
+						</Anchors>
+					</Frame>
+				</Frames>
+			</ScrollFrame>
+		</Frames>
+	</Frame>	
+</Ui>

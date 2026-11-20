@@ -15,6 +15,23 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   tag vx.y.z with pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
+## 1.0.1
+
+- DPSMate built in (pfUI/modules/dpsmate; jrc13245's TWoW fork, English). DPSMate's files are its own, changed as
+  module.lua lists at its top: DPSMate_ParserCLEU.lua reads COMBAT_LOG_EVENT_UNFILTERED and makes the same
+  DPSMate.DB calls its 1.12 text parser made (casters come from the log, so UseAction / CastSpell are no longer
+  replaced); no raid sync (ChatThrottleLib replaced SendChatMessage; its addon message names are too long for 1.14);
+  its replacements of Blizzard functions (Logout, GameTooltip.SetUnit, UnitPopup_ShowMenu, UIDropDownMenu_Initialize,
+  Dewdrop's dropdown functions, the GlobalStrings rewrite) are hooks now or left out. tools/xml112.py turns the XML's
+  script bodies and <Backdrop>s into 1.14 ones; the 1.12 argument orders of UIDropDownMenu_SetWidth and
+  FauxScrollFrame_OnVerticalScroll go through pfUI_DPSMate_SetWidth / pfUI_DPSMate_FauxScroll (its lists are filled
+  only while their window is open: 1.14 scrolls a new list to the top while it loads). Vanish / Feign Death are
+  found by buff name (1.14's UnitBuff gives the name and an icon number). It stays off when the DPSMate addon itself
+  is enabled. Its three key bindings are in pfUI/Bindings.xml.
+- Events: PLAYER_PET_CHANGED is translated to UNIT_PET for the player (compat/events114.lua), like the other 1.12 events.
+- Test: the scenario sends DPSMate a white hit, a spell crit, a heal with overhealing and a fight outside the group,
+  and reads its data.
+
 ## Build 74 = 1.0.0
 
 - pfQuest built in (with the Turtle WoW / Raven database, English): quest markers on the world map and minimap, the

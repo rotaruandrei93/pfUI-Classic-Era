@@ -2358,6 +2358,45 @@ do
   end
 end
 
+-- ---------------------------------------------------------------- DPSMate reads the 1.14 combat log
+do
+  local P = G.DPSMate and G.DPSMate.Parser
+  check(P and P.CLEU, "dpsmate: loaded, with the 1.14 combat log reader")
+  if P and P.CLEU then
+    local me, guid = "Tester", mock.state.player.guid
+    local function fire(ev, n)
+      local old = G.CombatLogGetCurrentEventInfo
+      G.CombatLogGetCurrentEventInfo = function() return unpack(ev, 1, n) end
+      mock.safecall("dpsmate: " .. ev[2], mock.FireEvent, "COMBAT_LOG_EVENT_UNFILTERED")
+      G.CombatLogGetCurrentEventInfo = old
+    end
+    -- (in combat: DPSMate leaves out heals outside of combat)
+    mock.safecall("dpsmate: combat starts", mock.FireEvent, "PLAYER_REGEN_DISABLED")
+    -- a white hit of 50 and a 120 Fireball crit on a wolf, a 300 heal with 100 overhealing on myself
+    fire({ 1000, "SWING_DAMAGE", false, guid, me, 0x511, 0, "Creature-1", "Wolf", 0xa48, 0,
+      50, 0, 1, 0, 0, 0, nil, nil, nil, false }, 21)
+    fire({ 1001, "SPELL_DAMAGE", false, guid, me, 0x511, 0, "Creature-1", "Wolf", 0xa48, 0,
+      133, "Fireball", 4, 120, 0, 4, 0, 0, 0, 1, nil, nil, false }, 24)
+    fire({ 1002, "SPELL_HEAL", false, guid, me, 0x511, 0, guid, me, 0x511, 0,
+      2054, "Heal", 2, 300, 100, 0, nil }, 18)
+    -- a wolf's hit on a stranger: not the group's fight
+    fire({ 1003, "SWING_DAMAGE", false, "Creature-1", "Wolf", 0xa48, 0, "Player-9", "Stranger", 0x548, 0,
+      70, 0, 1, 0, 0, 0, nil, nil, nil, false }, 21)
+    mock.safecall("dpsmate: combat ends", mock.FireEvent, "PLAYER_REGEN_ENABLED")
+    local U, A = G.DPSMateUser or {}, G.DPSMateAbility or {}
+    local uid = U[me] and U[me][1]
+    local function ab(name) return A[name] and A[name][1] end
+    local dmg = uid and G.DPSMateDamageDone and G.DPSMateDamageDone[1] and G.DPSMateDamageDone[1][uid]
+    local swing, fb = dmg and dmg[ab("AutoAttack")], dmg and dmg[ab("Fireball")]
+    check(swing and swing[13] == 50 and swing[1] == 1, "dpsmate: a white hit is recorded as damage done")
+    check(fb and fb[13] == 120 and fb[5] == 1, "dpsmate: a spell crit is recorded as a crit")
+    local eh = uid and G.DPSMateEHealing and G.DPSMateEHealing[1] and G.DPSMateEHealing[1][uid]
+    local heal = eh and eh[ab("Heal")]
+    check(heal and heal[1] == 200, "dpsmate: effective healing leaves out overhealing")
+    check(not U["Stranger"], "dpsmate: fights outside the group are left out")
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

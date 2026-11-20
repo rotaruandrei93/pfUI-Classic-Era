@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+### Added
+- **DPSMate** built in: damage, healing, damage taken, deaths, dispels, interrupts, auras and more, read from the 1.14 combat log. `/dps` opens its menu.
+
+### Fixed
+- Feign Death and Vanish now keep DPSMate's fight going instead of starting a new one.
+
 ## 1.0.0
 
 The first numbered release of the Classic Era port (it was "build 74" before).
