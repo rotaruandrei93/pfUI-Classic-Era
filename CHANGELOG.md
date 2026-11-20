@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.3
+
+### Added
+- **DPSMate settings in pfUI's settings**: a DPSMate section with General, Windows, Bars, Title bar, Content, Data resets, Columns, Tooltips, Modes and Broadcasting pages. `/dps config`, the menu's *Configure* and the title bar's settings button open them; DPSMate's own options window is gone.
+
+### Changed
+- DPSMate's menus, detail windows, report window and pop-ups have pfUI's look.
+- Docked meters (threat meter and DPSMate) sit on the chat panel's background, with a gap between them, above the panel's bottom bar.
+- pfQuest's arrow turns smoothly (every frame).
+
+### Fixed
+- pfQuest: bright green rows and squares in its tracker, menus and browser.
+- pfQuest: the welcome screen on every reload; its settings and quest history are now kept.
+- pfQuest: errors when hovering or clicking the world map's level button.
+
 ## 1.0.2
 
 ### Fixed

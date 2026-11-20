@@ -15,6 +15,27 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   tag vx.y.z with pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
+## 1.0.3
+
+- DPSMate's settings are pfUI pages (modules/dpsmate/settings.lua, category "DPSMate", added at login: on a first
+  login DPSMate makes its settings on VARIABLES_LOADED). Rows read and write DPSMateSettings through stores
+  (true/false as "1"/"0", numbers as text, {r,g,b} as "r,g,b,1"). A change is applied by DPSMate's own code: a
+  switch with side effects runs its old button's click (DPSMate_ConfigMenu_Menu.Key set to the window), a slider
+  sets DPSMate's hidden slider (its OnValueChanged runs its func), lists and colours redraw the windows
+  (InitializeFrames + SetStatusBarValue). DPSMate_ConfigMenu's OnShow (hooked; DPSMate's frame) opens the pages.
+  Its old content background drop down replaced SetScript on DropDownList1's buttons (Blizzard's): never used now.
+- DPSMate's look: libs/Dewdrop-2.0 boxes and highlight through module.lua's pfUI_DPSMate_Box / _Highlight; its
+  other windows (DPSMate_* under UIParent but the meters, minimap button, old options) get pfUI's backdrop,
+  SkinControls and close buttons the first time they open (modules/dpsmate/skin.lua).
+- compat114: textures made by pfUI's frames (pfUI, pfQuest, aux, DPSMate) take 1.12's SetTexture(r, g, b, a) as
+  SetColorTexture; 1.14 read the number as a texture file and drew the missing-texture green.
+- pfQuest: saved handlers are called with their frame (pfUI.api.CallScript; tools/savedscripts.py checks the rest);
+  its saved variables are kept when its files run (they run after the game loaded them); the arrow turns every
+  frame (its target and texts keep 20 Hz).
+- Meter dock: pfUI.thirdparty.meters:Place keeps the halves 2 px from the middle and ends above the panel's own bar
+  when it sits in the chat panel; docked, the threat meter and DPSMate hide their own boxes (the chat panel's
+  background is theirs).
+
 ## 1.0.2
 
 - 1.14 item links have more fields than 1.12's four numbers, some of them empty ("item:19019:0::::::::60:::::"):
