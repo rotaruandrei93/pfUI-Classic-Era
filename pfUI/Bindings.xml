@@ -103,4 +103,7 @@
   <Binding name="PFTOTEMRECALL">pfUI.totems:Recall()</Binding>
   <Binding name="PFTOTEMSETNEXT">pfUI.totems:CycleSet(1)</Binding>
   <Binding name="PFTOTEMSETPREV">pfUI.totems:CycleSet(-1)</Binding>
+  <Binding name="DPSMATE_RESET" header="DPSMATE">if DPSMate_PopUp then DPSMate_PopUp:Show() end</Binding>
+  <Binding name="DPSMATE_TOGGLE">if DPSMate and DPSMate.Options then DPSMate.Options:ToggleVisibility() end</Binding>
+  <Binding name="DPSMATE_REPORT">if DPSMate_Report then if not DPSMate_Report:IsVisible() then DPSMate_Report:Show() else DPSMate_Report:Hide() end end</Binding>
 </Bindings>

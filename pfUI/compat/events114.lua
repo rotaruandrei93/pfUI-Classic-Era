@@ -51,6 +51,7 @@ local ALIAS = {
   UNIT_COMBO_POINTS = "UNIT_POWER_FREQUENT",
   FACTION_STANDING_CHANGED = "UPDATE_FACTION",
   MINIMAP_ZONE_CHANGED = "ZONE_CHANGED",
+  PLAYER_PET_CHANGED = "UNIT_PET",
   -- Nampower's auto attack events: 1.14's own
   START_AUTOATTACK = "PLAYER_ENTER_COMBAT",
   STOP_AUTOATTACK = "PLAYER_LEAVE_COMBAT",
@@ -58,7 +59,7 @@ local ALIAS = {
 -- legacy names that stand for one unit of the real event (its first argument)
 local ALIAS_UNIT = {
   PLAYER_AURAS_CHANGED = "player", BUFF_UPDATE_DURATION_SELF = "player", DEBUFF_UPDATE_DURATION_SELF = "player",
-  PLAYER_COMBO_POINTS = "player", UNIT_COMBO_POINTS = "player",
+  PLAYER_COMBO_POINTS = "player", UNIT_COMBO_POINTS = "player", PLAYER_PET_CHANGED = "player",
 }
 compat.eventAliasUnit = ALIAS_UNIT
 local ALIAS_TARGET = {}
