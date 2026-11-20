@@ -2429,6 +2429,91 @@ do
   if bg then check(bg:GetTexture() == "color", "textures: pfQuest's tracker background is a colour, not a missing texture") end
 end
 
+-- ---------------------------------------------------------------- SetBackdrop on every frame, but not on 3D models
+-- (the shop's 3D model cards got a backdrop's border textures from code that found SetBackdrop on
+-- them, and the game crashed when the shop opened)
+do
+  local plain = G.CreateFrame("Frame")
+  check(plain.SetBackdrop ~= nil, "backdrops: a plain frame has SetBackdrop, as on 1.12")
+  for _, t in ipairs({ "Model", "PlayerModel", "DressUpModel" }) do
+    local ok, m = pcall(G.CreateFrame, t)
+    if ok and m then check(m.SetBackdrop == nil, "backdrops: a " .. t .. " has none (" .. tostring(m.SetBackdrop) .. ")") end
+  end
+end
+
+-- ---------------------------------------------------------------- Rinse and Cursive
+do
+  local saved = {}
+  local names = { "UnitExists", "UnitIsFriend", "UnitIsDeadOrGhost", "UnitIsVisible", "UnitGUID", "UnitName",
+    "UnitDebuff", "UnitClass", "IsSpellInRange", "UnitInParty", "UnitCanAttack", "UnitIsDead", "UnitHealth",
+    "UnitHealthMax", "UnitAffectingCombat", "GetRaidTargetIndex" }
+  for _, n in ipairs(names) do saved[n] = G[n] end
+  local function restore() for _, n in ipairs(names) do G[n] = saved[n] end end
+
+  -- Rinse: a party member with a Magic debuff, a cure the player knows: a line, and the secure
+  -- button for that member and cure on it
+  local rinse = G.pfUI.rinse
+  check(rinse and rinse.Refresh, "rinse: module loaded")
+  if rinse and rinse.Refresh then
+    rinse.cures.Magic = "Cleanse"
+    mock.safecall("rinse: clickers", rinse.MakeClickers)
+    G.UnitExists = function(u) return u == "party1" or saved.UnitExists(u) end
+    G.UnitIsFriend = function() return true end
+    G.UnitIsDeadOrGhost = function() return false end
+    G.UnitIsVisible = function() return true end
+    G.UnitGUID = function(u) if u == "party1" then return "Player-1-AAA" end return saved.UnitGUID(u) end
+    G.UnitName = function(u) if u == "party1" then return "Healbot" end return saved.UnitName(u) end
+    G.UnitClass = function(u) if u == "party1" then return "Priest", "PRIEST" end return saved.UnitClass(u) end
+    G.UnitInParty = function() return false end
+    G.IsSpellInRange = function() return 1 end
+    G.UnitDebuff = function(u, i) if u == "party1" and i == 1 then return "Shadow Word: Pain", 136207, 1, "Magic", 18, 0 end end
+    step("rinse: a debuff", function() rinse.Refresh() end)
+    local row = rinse.rows[1]
+    local clicker = rinse.clickers["party1|Cleanse"]
+    check(row:IsShown() and row.text:GetText() and row.text:GetText():find("Healbot") and row.text:GetText():find("Shadow Word"),
+      "rinse: the member and the debuff are listed (" .. tostring(row.text:GetText()) .. ")")
+    check(clicker and clicker.button:GetAttribute("unit") == "party1" and clicker.button:GetAttribute("spell1") == "Cleanse"
+      and math.abs(clicker.button:GetLeft() - row:GetLeft()) < 1 and math.abs(clicker.button:GetTop() - row:GetTop()) < 1,
+      "rinse: a click on the line casts the cure on that member (its secure button on the line)")
+    G.UnitDebuff = function() end
+    step("rinse: cured", function() rinse.Refresh() end)
+    check(not row:IsShown() and (clicker.button:GetRight() or 0) < 0, "rinse: the line and its click go when the debuff is gone")
+    rinse.cures.Magic = nil
+    restore()
+  end
+
+  -- Cursive: a hostile target with your Corruption: a bar with the debuff's time, and the target's
+  -- secure button on it
+  local cursive = G.pfUI.cursive
+  check(cursive and cursive.Refresh, "cursive: module loaded")
+  if cursive and cursive.Refresh then
+    cursive.tracked["Corruption"] = 18
+    mock.safecall("cursive: clickers", cursive.MakeClickers)
+    G.UnitExists = function(u) return u == "target" or saved.UnitExists(u) end
+    G.UnitCanAttack = function(_, u) return u == "target" end
+    G.UnitIsDead = function() return false end
+    G.UnitGUID = function(u) if u == "target" then return "Creature-0-1-2-3-99-1" end return saved.UnitGUID(u) end
+    G.UnitName = function(u) if u == "target" then return "Kobold" end return saved.UnitName(u) end
+    G.UnitHealth = function(u) if u == "target" then return 60 end return saved.UnitHealth(u) end
+    G.UnitHealthMax = function(u) if u == "target" then return 100 end return saved.UnitHealthMax(u) end
+    G.UnitAffectingCombat = function(u) return u == "target" end
+    G.GetRaidTargetIndex = function(u) if u == "target" then return 8 end end
+    local now = G.GetTime()
+    G.UnitDebuff = function(u, i) if u == "target" and i == 1 then return "Corruption", 136118, 1, "Magic", 18, now + 12, "player" end end
+    step("cursive: a mob", function() cursive.Refresh() end)
+    local bar = cursive.bars[1]
+    check(bar:IsShown() and bar.name:GetText() == "Kobold" and bar.pct:GetText() == "60%" and bar.icons[1]:IsShown()
+      and tonumber(bar.icons[1].time:GetText()) and tonumber(bar.icons[1].time:GetText()) > 10,
+      "cursive: the mob's bar, its health and your Corruption with its time")
+    local c = cursive.clickers.target
+    check(c and c.button:GetAttribute("type1") == "target" and math.abs(c.button:GetLeft() - bar:GetLeft()) < 1,
+      "cursive: a click on the bar targets the mob (its secure button on the bar)")
+    restore()
+    step("cursive: gone", function() cursive.Refresh() end)
+    cursive.tracked["Corruption"] = nil
+  end
+end
+
 -- ---------------------------------------------------------------- batch after 1.0.3
 do
   -- aux's tables keep the values after a nil (Lua 5.0 table sizes: its auction records lost

@@ -414,7 +414,19 @@ do
         if mt then targets[#targets + 1] = mt.__index end
       end
     end
-    for _, idx in ipairs(targets) do install(idx) end
+    -- not the 3D model types (Model, PlayerModel, DressUpModel, TabardModel): pfUI never gives a
+    -- model a backdrop, and other code that finds SetBackdrop on one calls it. The Turtle / Ravencraft
+    -- shop's cards, 3D models, then got the template's border textures, and the game crashed when it
+    -- opened (since this was added).
+    local models = {}
+    for _, t in ipairs({ "Model", "PlayerModel", "DressUpModel", "TabardModel", "CinematicModel" }) do
+      local ok, f = pcall(compat.probe, t)
+      local mt = ok and f and getmetatable(f)
+      if mt and mt.__index then models[mt.__index] = true end
+    end
+    for _, idx in ipairs(targets) do
+      if not models[idx] then install(idx) end
+    end
   end
 end
 
