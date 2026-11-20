@@ -217,7 +217,8 @@ print('== namespace members read by pfUI that are missing (%d)' % len(missing_me
 for n in sorted(missing_member):
     print('  %-45s %s' % (n, ' '.join(missing_member[n][:4])))
 
-# events and templates from string literals
+# events and templates from string literals (a CreateFrame's arguments end at its closing bracket:
+# a comment after it is not one)
 ev_bad, tpl_bad = defaultdict(list), defaultdict(list)
 custom_events = set()
 for p in walk(addon, ('.lua',)):
@@ -228,7 +229,7 @@ for p in walk(addon, ('.lua',)):
             if e not in events: ev_bad[e].append('%s:%d' % (rel, i))
         for e in re.findall(r'^\s*"([A-Z][A-Z0-9_]{5,})",?\s*$', l):
             pass
-        for t in re.findall(r'CreateFrame\s*\(\s*"\w+"\s*,[^,]*,[^,]*,\s*"([^"]+)"', l):
+        for t in re.findall(r'CreateFrame\s*\(\s*"\w+"\s*,(?:[^,()]|\([^()]*\))*,(?:[^,()]|\([^()]*\))*,\s*"([^"]+)"', l):
             for tt in t.split(','):
                 tt = tt.strip()
                 if tt and tt not in templates: tpl_bad[tt].append('%s:%d' % (rel, i))

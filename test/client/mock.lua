@@ -313,8 +313,31 @@ mock.resolveRel = resolveRel
 function impl:SetClipsChildren(v) D(self).clips = v and true or nil end
 function impl:DoesClipChildren() return D(self).clips and true or false end
 function impl:GetPoint(i) local p = D(self).points[i or 1]; if p then return p[1], resolveRel(p[2]), p[3], p[4], p[5] end end
+-- anchors on both edges of an axis (TOP and BOTTOM, LEFT and RIGHT) set the frame's size on it, as
+-- in the client: GetHeight is then the anchored span (offsets included), whatever SetHeight gave
+local layoutCalc
+local function anchoredSize(o, axis)
+  local d = D(o)
+  local a, b
+  for _, p in ipairs(d.points) do
+    local pt = p[1] or ""
+    if axis == "h" then
+      if pt:find("^TOP") then a = true elseif pt:find("^BOTTOM") then b = true end
+    else
+      if pt:find("LEFT$") then a = true elseif pt:find("RIGHT$") then b = true end
+    end
+  end
+  if not (a and b) then return nil end
+  layoutCalc = layoutCalc or dofile("test/client/layout.lua")(mock)
+  local ok, l, bt, w, h = pcall(layoutCalc.rect, o)
+  if not ok or not l then return nil end
+  local es = layoutCalc.effScale(o)
+  return (axis == "w" and w or h) / es
+end
 local function size(o, axis)
   local d = D(o)
+  local anchored = anchoredSize(o, axis)
+  if anchored then return anchored end
   local v = axis == "w" and d.w or d.h
   if (v == 0 or not v) and (d.allpoints or #d.points >= 2) then
     local rel = d.allpoints or (d.points[1] and resolveRel(d.points[1][2]))
@@ -331,7 +354,7 @@ function impl:GetSize() return size(self, "w"), size(self, "h") end
 -- a frame's edges from its anchors, as the client resolves them (test/client/layout.lua), in the
 -- frame's own scale; a frame the anchors do not place (one the panel manager would) keeps a
 -- fixed spot
-local layoutCalc
+-- (realRect uses the same layout module as anchoredSize, loaded once)
 local function realRect(self)
   layoutCalc = layoutCalc or dofile("test/client/layout.lua")(mock)
   local ok, l, b, w, h = pcall(layoutCalc.rect, self)

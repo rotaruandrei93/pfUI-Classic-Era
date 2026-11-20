@@ -34,6 +34,10 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
 - Taint check: a drop down entry's click action, stored by Blizzard's UIDropDownMenu_AddButton on the shared
   DropDownList buttons (DropDownListNButtonM.func), is a documented exception: it is how addons fill drop downs
   (DPSMate's settings are the first the scenario opens), and the next menu sets its own.
+- Mock client: a frame anchored on both edges of an axis (TOP and BOTTOM, LEFT and RIGHT) now measures the anchored
+  span (offsets included) as the client does; GetHeight gave the anchor frame's full size, so the settings window's
+  page list bar (anchored 5 px inside) got a thumb 11 px past the window's bottom (seen once a page was added).
+- API check: a CreateFrame's arguments end at its closing bracket (a comment after it named a template).
 - Events: PLAYER_PET_CHANGED is translated to UNIT_PET for the player (compat/events114.lua), like the other 1.12 events.
 - Test: the scenario sends DPSMate a white hit, a spell crit, a heal with overhealing and a fight outside the group,
   and reads its data.
