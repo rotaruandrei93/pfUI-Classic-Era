@@ -60,46 +60,7 @@ end)(self, button, down) end
 		</Scripts>
 	</Button>
 	
-	<Frame name="DPSMateTableAmountTemplate" virtual="true">
-		<Size x="140" y="30" />
-		<Layers>
-			<Layer level="ARTWORK">
-				<FontString name="$parent_Amount" inherits="GameFontNormalSmall" text="1000">
-					<Size x="35" y="24" />
-					<Anchors>
-						<Anchor point="LEFT" />
-					</Anchors>
-					<Color r="1" g="1" b="1" />
-				</FontString>
-				<FontString name="$parent_Percent" inherits="GameFontNormalSmall" text="100%">
-					<Size x="42" y="24" />
-					<Anchors>
-						<Anchor point="RIGHT">
-							<Offset x="-5" y="0" />
-						</Anchor>
-					</Anchors>
-					<Color r="1" g="1" b="1" />
-				</FontString>
-			</Layer>
-		</Layers>
-		<Frames>
-			<StatusBar name="$parent_StatusBar">
-				<Size x="58" y="12" />
-				<Anchors>
-					<Anchor point="LEFT" relativeTo="$parent_Amount" relativePoint="RIGHT" />
-				</Anchors>
-				<Scripts>
-					<OnLoad>
-if not pfUI_DPSMate_off then pfUI_Compat114.WrapScript("OnLoad", function() 						this:SetMinMaxValues(1,100)
-						this:SetStatusBarTexture("Interface\\AddOns\\pfUI\\modules\\dpsmate\\images\\statusbar\\Healbot")
-						this:SetValue(100)
-					
-end)(self) end
-</OnLoad>
-				</Scripts>
-			</StatusBar>
-		</Frames>
-	</Frame>
+	<!-- pfUI: DPSMateTableAmountTemplate is defined once, in Damage\DPSMate_Details_Damage.xml (1.14 warns of a template defined again) -->
 	
 	<Frame name="DPSMate_Details_Healing" parent="UIParent" movable="true" hidden="true">
 		<Size x="900" y="600" />

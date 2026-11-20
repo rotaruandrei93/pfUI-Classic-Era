@@ -206,7 +206,7 @@ pfUI:RegisterSkin("Profession", function ()
               preview:Hide()
               local itemlink  = GetTradeSkillItemLink(id)
               if not itemlink then return end
-              local _, _, link = string.find(itemlink, "(item:%d+:%d+:%d+:%d+)")
+              local link = GetItemString(itemlink)
 
               local off = requiretext and requiretext:GetHeight() or 1
               reagentlabel:SetPoint("TOPLEFT", seltitle, "BOTTOMLEFT", -45, -15-off)

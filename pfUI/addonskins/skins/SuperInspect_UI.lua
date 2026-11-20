@@ -129,7 +129,7 @@ pfUI.addonskinner:RegisterSkin("SuperInspect_UI", function()
       local unit = SuperInspect_InvFrame and SuperInspect_InvFrame.unit
       local link = unit and GetInventoryItemLink(unit, button:GetID())
       if link then
-        local _, _, itemstr = string.find(link, "(item:%d+:%d+:%d+:%d+)")
+        local itemstr = pfUI.api.GetItemString(link)
         local _, _, quality = GetItemInfo(itemstr or link)
         if quality ~= nil and button.backdrop and button.backdrop.SetBackdropBorderColor then
           local r, g, b = GetItemQualityColor(quality)

@@ -526,6 +526,18 @@ do -- create a scope so we don't have to worry about upvalue collisions
   end
 end
 
+-- [ GetItemString ]
+-- The "item:..." part of an item link, for GetItemInfo and SetHyperlink. 1.12 links have four
+-- numbers ("item:1234:0:0:0"); 1.14 links have more fields, some empty ("item:1234::::::::60:::::"),
+-- which the 1.12 pattern "item:%d+:%d+:%d+:%d+" does not find.
+-- 'link'       [string]  an item link or item string
+-- return       the item string or nil
+function pfUI.api.GetItemString(link)
+  if type(link) ~= "string" then return nil end
+  local _, _, itemstring = string.find(link, "(item:[%-%d:]+)")
+  return itemstring
+end
+
 -- [ GetTooltipItemID ]
 -- The item ID of the item a tooltip shows. 1.12 with ClassicAPI gives it as GetItem's third value;
 -- 1.14's GetItem gives name and link only, so it is read from the link there.

@@ -361,8 +361,8 @@ pfDatabase.itemlist:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- fill new item db with equipped items
   for i = 1, 19 do
     if GetInventoryItemLink("player", i) then
-      local _, _, link = string.find(GetInventoryItemLink("player", i), "(item:%d+:%d+:%d+:%d+)")
-      local item = GetItemInfo(link)
+      local link = pfUI.api.GetItemString(GetInventoryItemLink("player", i))
+      local item = link and GetItemInfo(link)
       if item then
         this.db[item] = true
       end
