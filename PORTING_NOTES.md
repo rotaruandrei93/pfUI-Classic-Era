@@ -28,7 +28,7 @@ Reference: upstream github.com/brues-code/pfUI at **be738b67** (18 Nov 2026; bui
   glancing blow loses that much damage at that skill; it shrinks as the skill rises.
 
 ### Checks in build 74 (offline)
-CHECKS_LINE
+Full suite, exit 0: all six built-in profiles and the all-options-on run: 293 scenario checks passed, 0 failed; 0 pfUI errors; 0 of 143 modules / skins failed to load; 0 layout findings in 66 windows; no Windows device names; no Lua 5.0 loops.
 
 ### In-game checklist for build 74
 1. pfQuest: quest markers on the world map (and their size when zooming), the minimap, the tracker, /db.
