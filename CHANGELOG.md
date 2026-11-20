@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.4
+
+### Changed
+- DPSMate's settings moved under **Combat → DPSMate**.
+- About page: the Donate button is gone, GitHub and Website are centred; Resolution shows the screen size.
+- Buttons in the settings are as wide as their text (the threat meter's two buttons ran into each other).
+
+### Fixed
+- Mark tracker: clicking a row targets the marked mob.
+- DPSMate's report window and pop-ups have pfUI's look.
+- pfQuest: the world map's quest filter showed "Custom" and ticked nothing after a choice.
+- pfQuest: green squares by Quest Journal, Welcome Screen and Settings in its menu.
+- aux: errors in the post tab and in tooltips (`aux_quantity`, `availability`, history), and the bright green rows and check box.
+- Pet happiness icon showed green before the pet's mood was known.
+
 ## 1.0.3
 
 ### Added

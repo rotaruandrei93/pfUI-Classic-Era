@@ -15,6 +15,26 @@ Build 74 became **1.0.0**; versions now count 1.0.1, 1.0.2, ... (user-facing cha
   tag vx.y.z with pfUI-x.y.z.zip and release.json (what addon managers read when given the repository's URL).
 - The update notice speaks on its own addon channel "pfUI-ce" (1.12 pfUI's higher numbers no longer count).
 
+## 1.0.4
+
+- Settings groups: pfUI.gui:AddPage / AddVariantPage take opts.group, a group entry inside the category (Combat »
+  DPSMate » Bars); a group opens its first page and shows its pages while one is open. Button rows size their
+  buttons to the text.
+- Mark tracker (1.14): rows are not secure (they move and hide in combat); each has a secure click button over it
+  (SecureActionButtonTemplate, macro "/targetexact <name>", set out of combat through pfUI.api.AfterCombat). A row
+  without a mob moves off the screen, and its click with it.
+- compat.ColorTextures: the 1.12 SetTexture(r, g, b, a) form for textures of frames pfUI made, now also for the
+  textures they hand back (Get*Texture: template highlights, check marks, status bars, thumbs). aux's frames go
+  through pfUI's CreateFrame (libs/package.lua's shim).
+- aux: Lua 5.0 table sizes in its environment (setn / getn / tinsert / tremove / unpack, libs/package.lua);
+  T.map(... nil ...) lost every value after a nil (aux_quantity, availability, next_push errors).
+- pfQuest: UIDropDownMenu_SetSelectedID's 1.12 third value (0) is dropped (1.14: useValue, so nothing matched and
+  the map filter said "Custom"); its menu's journal / welcome / settings entries have game icons (no files).
+- Missing pictures: the mock records every picture path of pfUI's folder that pfUI sets and that has no file
+  (case-insensitive, as the game); tools/texcheck.py checks literal paths; the suite fails on either. Found:
+  img:neutral (only neutral1 / neutral2 exist).
+- DPSMate skin: its top-level windows have no parent (were skipped).
+
 ## 1.0.3
 
 - DPSMate's settings are pfUI pages (modules/dpsmate/settings.lua, category "DPSMate", added at login: on a first

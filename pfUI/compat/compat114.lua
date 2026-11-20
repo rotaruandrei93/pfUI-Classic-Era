@@ -225,6 +225,24 @@ if not _G.pfUI_Compat114_NoScriptShim then
     return idx
   end
 
+  -- 1.12: SetTexture(r, g, b, a) painted a texture one colour. 1.14 reads a number as a texture file
+  -- (none: the game's missing-texture green) and has SetColorTexture for that. A texture given to
+  -- this takes both: three or four numbers are a colour, one number or a path a texture. (Only
+  -- textures of frames pfUI made, through ShimFrame: Blizzard's own are never changed.)
+  function compat.ColorTextures(tex)
+    if type(tex) == "table" and tex.SetColorTexture and not rawget(tex, "pfColorTexture") then
+      tex.pfColorTexture = true
+      local oTex = tex.SetTexture
+      tex.SetTexture = function(t, a, b, c, d, ...)
+        if type(a) == "number" and type(b) == "number" and type(c) == "number" then
+          return t:SetColorTexture(a, b, c, d or 1)
+        end
+        return oTex(t, a, b, c, d, ...)
+      end
+    end
+    return tex
+  end
+
   local shimmed = setmetatable({}, { __mode = "k" })
   local shim
   shim = function(f)
@@ -245,24 +263,18 @@ if not _G.pfUI_Compat114_NoScriptShim then
       f.HookScript = function(self, name, fn, ...) propagate(self, name); return oHook(self, name, wrap(name, fn), ...) end
     end
     if compat.onShim then compat.onShim(f) end
-    -- 1.12: SetTexture(r, g, b, a) painted a texture one colour. 1.14 reads a number as a texture file
-    -- (none: the game's missing-texture green) and has SetColorTexture for that. The textures this
-    -- frame makes take both: three or four numbers are a colour, one number or a path a texture.
+    -- 1.12: SetTexture(r, g, b, a) painted a texture one colour (see compat.ColorTextures): the
+    -- textures this frame makes, and the button textures it hands back, take that form too
     local oCT = f.CreateTexture
     if oCT then
-      f.CreateTexture = function(self, ...)
-        local tex = oCT(self, ...)
-        if tex and tex.SetColorTexture and not tex.pfColorTexture then
-          tex.pfColorTexture = true
-          local oTex = tex.SetTexture
-          tex.SetTexture = function(t, a, b, c, d, ...)
-            if type(a) == "number" and type(b) == "number" and type(c) == "number" then
-              return t:SetColorTexture(a, b, c, d or 1)
-            end
-            return oTex(t, a, b, c, d, ...)
-          end
-        end
-        return tex
+      f.CreateTexture = function(self, ...) return compat.ColorTextures(oCT(self, ...)) end
+    end
+    for _, getter in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture",
+      "GetCheckedTexture", "GetDisabledTexture", "GetDisabledCheckedTexture", "GetStatusBarTexture",
+      "GetThumbTexture" }) do
+      local oGet = f[getter]
+      if oGet then
+        f[getter] = function(self, ...) return compat.ColorTextures(oGet(self, ...)) end
       end
     end
     if oAG then

@@ -1,7 +1,7 @@
 if pfUI_aux_module 'T' then return end
 
--- pfUI (1.14): table.setn is gone in Lua 5.1 (getn counts the array part), so it does nothing here
-local next, getn, setn, tremove, setmetatable = next, getn, function() end, tremove, setmetatable
+-- pfUI (1.14): getn / setn / tremove are aux's Lua 5.0 table sizes (libs/package.lua)
+local next, getn, setn, tremove, setmetatable = next, getn, setn, tremove, setmetatable
 
 local wipe, acquire, release
 local pool, pool_size, overflow_pool, auto_release = {}, 0, setmetatable({}, {__mode='k'}), {}

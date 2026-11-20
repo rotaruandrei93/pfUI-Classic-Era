@@ -2429,6 +2429,40 @@ do
   if bg then check(bg:GetTexture() == "color", "textures: pfQuest's tracker background is a colour, not a missing texture") end
 end
 
+-- ---------------------------------------------------------------- batch after 1.0.3
+do
+  -- aux's tables keep the values after a nil (Lua 5.0 table sizes: its auction records lost
+  -- aux_quantity / availability, the history its next_push)
+  local T = G.pfUI_aux_require and G.pfUI_aux_require("T")
+  if T then
+    local m = T.map("value", nil, "next_push", 5, "availability", {})
+    check(m.next_push == 5 and m.availability, "aux: a map keeps the values after a nil one")
+  end
+  -- DPSMate's report window has pfUI's look
+  if G.DPSMate_Report then
+    step("dpsmate: report window", function() G.DPSMate_Report:Show() end)
+    check(rawget(G.DPSMate_Report, "backdrop") and not G.DPSMate_Report:GetBackdrop(), "dpsmate: the report window has pfUI's look")
+    G.DPSMate_Report:Hide()
+  end
+  -- pfQuest's map filter: a choice is ticked and named (1.12's third value of SetSelectedID was 0)
+  local pq = G.pfQuest114_env and G.pfQuest114_env.pfQuest or G.pfQuest
+  local menu = pq and pq.mapButton
+  if menu then
+    mock.safecall("pfquest: map filter", function()
+      G.pfQuest114_env.UIDropDownMenu_SetSelectedID(menu, 2, 0)
+    end)
+    check(G.UIDropDownMenu_GetSelectedID(menu) == 2 and G.UIDropDownMenu_GetText(menu) ~= G.VIDEO_QUALITY_LABEL6,
+      "pfquest: the map filter's choice is selected, not \"Custom\" (" .. tostring(G.UIDropDownMenu_GetText(menu)) .. ")")
+  end
+  -- aux's check box highlight: SetTexture(r, g, b, a) on a template texture is a colour
+  local f = G.pfUI_Compat114.CreateFrame("CheckButton", nil, G.UIParent, "UICheckButtonTemplate")
+  local hl = f:GetHighlightTexture()
+  if hl then
+    hl:SetTexture(1, 1, 1, .2)
+    check(hl:GetTexture() == "color", "textures: a button's own highlight takes SetTexture(r, g, b, a) as a colour")
+  end
+end
+
 -- ---------------------------------------------------------------- pfQuest keeps its saved variables
 do
   check(G.pfQuest_config and G.pfQuest_config.pfUI_saved and G.pfQuest_config.welcome == "1"
