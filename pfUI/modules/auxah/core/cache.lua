@@ -211,13 +211,18 @@ M.add_item = add_item
 function scan_wdb(item_id)
 	item_id = item_id or MIN_ITEM_ID
 
+	-- (pfUI: an item aux already has is skipped without asking the game; a batch stops after 2 ms,
+	-- so the scan after login never costs frame rate: it reads a tooltip for each new item)
+	local items = aux.account_data.items
+	local started = debugprofilestop and debugprofilestop()
 	local processed, scanned = 0, 0
 	while processed <= 100 and scanned < WDB_SCAN_ID_BUDGET and item_id <= MAX_ITEM_ID do
-		if (not IsCached or IsCached(item_id)) and add_item(item_id) then
+		if not items[item_id] and (not IsCached or IsCached(item_id)) and add_item(item_id) then
 			processed = processed + 1
 		end
 		scanned = scanned + 1
 		item_id = item_id + 1
+		if started and scanned % 25 == 0 and debugprofilestop() - started > 2 then break end
 	end
 
 	if item_id <= MAX_ITEM_ID then

@@ -4,7 +4,8 @@ local function check(c, m) if c then passes = passes + 1 else fails = fails + 1;
 local function eq(a, b, m) check(a == b, m .. " (got " .. tostring(a) .. ", want " .. tostring(b) .. ")") end
 
 -- mock frames: only GROUP_ROSTER_UPDATE etc. are valid events
-local valid = { UNIT_AURA = true, UPDATE_FACTION = true, GROUP_ROSTER_UPDATE = true, PLAYER_ENTERING_WORLD = true, ADDON_LOADED = true, PLAYER_LOGIN = true, UNIT_TARGET = true }
+local valid = { UNIT_AURA = true, UPDATE_FACTION = true, GROUP_ROSTER_UPDATE = true, PLAYER_ENTERING_WORLD = true, ADDON_LOADED = true, PLAYER_LOGIN = true, UNIT_TARGET = true,
+  PLAYER_LEVEL_UP = true, SKILL_LINES_CHANGED = true, SPELLS_CHANGED = true, PLAYER_PVP_RANK_CHANGED = true }
 local idx = {}
 function idx:RegisterEvent(e) if not valid[e] then error("Attempt to register unknown event \"" .. e .. "\"") end; self.ev[e] = true end
 function idx:UnregisterEvent(e) self.ev[e] = nil end

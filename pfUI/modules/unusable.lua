@@ -22,6 +22,7 @@ pfUI:RegisterModule("unusable", function ()
     local itemID = C_Container.GetContainerItemID(bag, slot)
     if itemID and not C_PlayerInfo.CanUseItem(itemID) then
       _G.SetItemButtonTextureVertexColor(frame, r, g, b, a)
+      pfUI.unusable.any = true
     end
   end
 
@@ -38,7 +39,11 @@ pfUI:RegisterModule("unusable", function ()
   -- requirement changes (level, proficiency/skill, required spell, reputation,
   -- honor rank) don't touch the bags; queue a full rebag through pfUI.bag's
   -- batched updates, whose UpdateSlot resets the tint before we reapply it
-  local function Refresh()
+  -- (only while an item shows as unusable: gaining a level, a skill point or a spell can only make
+  -- one usable, and weapon skill points come many times a fight; each redrew all the bags)
+  local function Refresh(event)
+    if event ~= "FACTION_STANDING_CHANGED" and not pfUI.unusable.any then return end
+    pfUI.unusable.any = nil
     for _, bag in pairs(pfUI.BACKPACK) do
       pfUI.bag:QueueBagUpdate(bag)
     end
@@ -52,6 +57,6 @@ pfUI:RegisterModule("unusable", function ()
 
   for _, event in ipairs({ "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "SPELLS_CHANGED",
       "FACTION_STANDING_CHANGED", "PLAYER_PVP_RANK_CHANGED" }) do
-    pfUI.events:RegisterFrameEventAndCallback(event, Refresh)
+    pfUI.events:RegisterFrameEventAndCallback(event, function() Refresh(event) end)
   end
 end)

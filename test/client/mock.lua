@@ -428,14 +428,24 @@ function impl:RegisterEvent(e)
   if not mock.events[e] and not fromAddon() then mock.events[e] = true end
   if not mock.events[e] then error(("%s:RegisterEvent(): Attempt to register unknown event \"%s\""):format(D(self).type, tostring(e)), 2) end
   D(self).events[e] = true; mock.eventFrames[self] = true
+  if D(self).unitFilter then D(self).unitFilter[e] = nil end
 end
-function impl:RegisterUnitEvent(e, ...) return impl.RegisterEvent(self, e) end
+-- the client delivers an event registered for units only when its first value is one of them
+function impl:RegisterUnitEvent(e, ...)
+  impl.RegisterEvent(self, e)
+  local d = D(self)
+  d.unitFilter = d.unitFilter or {}
+  local units = {}
+  for i = 1, select("#", ...) do local u = select(i, ...); if u then units[u] = true end end
+  d.unitFilter[e] = next(units) and units or nil
+end
 function impl:UnregisterEvent(e)
   if not mock.events[e] and not fromAddon() then mock.events[e] = true end
   if not mock.events[e] then error(("%s:UnregisterEvent(): Attempt to unregister unknown event \"%s\""):format(D(self).type, tostring(e)), 2) end
   D(self).events[e] = nil
+  if D(self).unitFilter then D(self).unitFilter[e] = nil end
 end
-function impl:UnregisterAllEvents() D(self).events = {} end
+function impl:UnregisterAllEvents() D(self).events = {}; D(self).unitFilter = nil end
 function impl:IsEventRegistered(e) return D(self).events[e] and true or false end
 function impl:RegisterAllEvents() D(self).allEvents = true; mock.eventFrames[self] = true end
 function impl:SetAttribute(k, v)
@@ -1134,7 +1144,10 @@ function mock.FireEvent(e, ...)
   local list = {}
   for f in pairs(mock.eventFrames) do
     local d = D(f)
-    if d and (d.events[e] or d.allEvents) then list[#list + 1] = f end
+    if d and (d.events[e] or d.allEvents) then
+      local filter = d.unitFilter and d.unitFilter[e]
+      if not filter or filter[(...)] then list[#list + 1] = f end
+    end
   end
   table.sort(list, function(a, b) return (D(a).serial or 0) < (D(b).serial or 0) end)
   for _, f in ipairs(list) do mock.RunScript(f, "OnEvent", e, ...) end

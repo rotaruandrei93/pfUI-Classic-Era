@@ -171,19 +171,27 @@ function Dispatcher:New()
   return o
 end
 
+-- copies of the listener lists, one per depth (a listener may fire another event), kept: a new
+-- table for every event was garbage many times a frame in a fight
+local snaps, snapDepth = {}, 0
 function Dispatcher:FireGame(ev, ...)
   local list = self.game[ev]
   if not list then return end
   -- copy: a listener may unregister itself (RegisterOnce) while we iterate
-  local snap = {}
-  for i = 1, #list do snap[i] = list[i] end
-  for i = 1, #snap do
+  snapDepth = snapDepth + 1
+  local snap = snaps[snapDepth]
+  if not snap then snap = {}; snaps[snapDepth] = snap end
+  local n = #list
+  for i = 1, n do snap[i] = list[i] end
+  for i = 1, n do
     local l = snap[i]
     if not l.dead and (not l.unit or (...) == l.unit) and (not l.kind or select(2, ...) == l.kind) then
       if l.once then self:Remove(ev, l) end
       safecall(l.func, l.owner, ...)
     end
   end
+  for i = 1, n do snap[i] = nil end
+  snapDepth = snapDepth - 1
 end
 
 function Dispatcher:AddGame(ev, func, owner, once)
@@ -312,9 +320,14 @@ function _G.pfUI_CreateEventRegistry()
   function reg:TriggerEvent(name, ...)
     local list = self.custom[name]
     if not list then return end
-    local snap = {}
-    for i = 1, #list do snap[i] = list[i] end
-    for i = 1, #snap do safecall(snap[i].func, snap[i].owner, ...) end
+    snapDepth = snapDepth + 1
+    local snap = snaps[snapDepth]
+    if not snap then snap = {}; snaps[snapDepth] = snap end
+    local n = #list
+    for i = 1, n do snap[i] = list[i] end
+    for i = 1, n do safecall(snap[i].func, snap[i].owner, ...) end
+    for i = 1, n do snap[i] = nil end
+    snapDepth = snapDepth - 1
   end
 
   return reg

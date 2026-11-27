@@ -175,22 +175,48 @@ do
     if durability and text:find(durability) then return false end
     return true
   end
+  -- The answer per item is kept: building a tooltip is slow, and the bags asked it for every slot
+  -- on every opening and bag change. Becoming able to use more (a level, a skill point, a spell)
+  -- only turns "no" into "yes", so those drop the "no" answers; a reputation change drops all.
+  local answers = {}
+  local watch = CreateFrame("Frame")
+  for _, ev in ipairs({ "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED", "SPELLS_CHANGED", "UPDATE_FACTION",
+    "PLAYER_PVP_RANK_CHANGED" }) do
+    watch:RegisterEvent(ev)
+  end
+  watch:SetScript("OnEvent", function(_, event)
+    for k, v in pairs(answers) do
+      if event == "UPDATE_FACTION" or v == false then answers[k] = nil end
+    end
+  end)
+  P.pfCanUseItemAnswers = answers
   fill(P, "C_PlayerInfo", "CanUseItem", function(id)
     if not id then return true end
+    local known = answers[id]
+    if known ~= nil then return known end
+    -- (an item the client has not loaded: asking its tooltip would ask the server; usable for now)
+    local itemID = type(id) == "number" and id or tonumber(string.match(tostring(id), "item:(%d+)"))
+    if itemID and C_Item and C_Item.IsItemDataCachedByID and not C_Item.IsItemDataCachedByID(itemID) then
+      return true
+    end
     if not scan then
       scan = CreateFrame("GameTooltip", "pfCompatCanUseScan", nil, "GameTooltipTemplate")
     end
     scan:SetOwner(WorldFrame, "ANCHOR_NONE")
     scan:ClearLines()
     scan:SetHyperlink(type(id) == "number" and ("item:" .. id) or id)
-    for i = 2, scan:NumLines() do
+    local lines = scan:NumLines()
+    local usable = true
+    for i = 2, lines do
       if red(_G["pfCompatCanUseScanTextLeft" .. i]) or red(_G["pfCompatCanUseScanTextRight" .. i]) then
-        scan:Hide()
-        return false
+        usable = false
+        break
       end
     end
     scan:Hide()
-    return true
+    -- (a tooltip with no lines is an item not loaded yet: not kept)
+    if lines > 0 then answers[id] = usable end
+    return usable
   end)
 
   local UA = ns("C_UnitAuras")
