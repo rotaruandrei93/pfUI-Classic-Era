@@ -77,6 +77,10 @@ local function DrawLine(path, x, y, nx, ny, hl, minimap)
   local display = true
   local zoom = 1
 
+  -- (1.14: the world map's route layer goes on the map surface, above the map's own art -- its
+  -- explored areas covered the line at the fixed level of 1.12)
+  if not minimap and pfQuest.route.RaiseLayer then pfQuest.route.RaiseLayer() end
+
   -- calculate minimap variables
   local xplayer, yplayer, xdraw, ydraw
   if minimap then
@@ -134,7 +138,7 @@ local function DrawLine(path, x, y, nx, ny, hl, minimap)
         end
       end
 
-      path[nline] = path[nline] or (minimap and pfMap.drawlayer or WorldMapButton.routes):CreateTexture(nil, "OVERLAY")
+      path[nline] = path[nline] or (minimap and pfMap.drawlayer or pfQuest.route.display):CreateTexture(nil, "OVERLAY")
       path[nline]:SetWidth(4)
       path[nline]:SetHeight(4)
       path[nline]:SetTexture(pfQuestConfig.path .. "\\img\\route")
@@ -519,9 +523,23 @@ end))
 pfQuest.route.drawlayer = CreateFrame("Frame", "pfQuestRouteDrawLayer", WorldMapButton)
 pfQuest.route.drawlayer:SetFrameLevel(113)
 pfQuest.route.drawlayer:SetAllPoints()
+pfQuest.route.drawlayer.pfQuestPin = true -- (not counted as the map's own art: pfMap.MapTopLevel)
 
-WorldMapButton.routes = CreateFrame("Frame", "pfQuestRouteDisplay", pfQuest.route.drawlayer)
-WorldMapButton.routes:SetAllPoints()
+-- (pfUI: kept on pfQuest's own table; it was a new field on the map's frame, a Blizzard frame on 1.14)
+pfQuest.route.display = CreateFrame("Frame", "pfQuestRouteDisplay", pfQuest.route.drawlayer)
+pfQuest.route.display:SetAllPoints()
+
+function pfQuest.route.RaiseLayer()
+  local layer, surface = pfQuest.route.drawlayer, WorldMapButton
+  if not surface or not pfUI_Compat114 or not pfMap.MapTopLevel then return end
+  if layer:GetParent() ~= surface then
+    layer:SetParent(surface)
+    layer:ClearAllPoints()
+    layer:SetAllPoints(surface)
+  end
+  layer:SetFrameLevel(math.min(pfMap.MapTopLevel(surface) + 1, 9980))
+  pfQuest.route.display:SetFrameLevel(layer:GetFrameLevel() + 1)
+end
 
 pfQuest.route.arrow = CreateFrame("Frame", "pfQuestRouteArrow", UIParent)
 pfQuest.route.arrow:SetPoint("CENTER", 0, -100)
