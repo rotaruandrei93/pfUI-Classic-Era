@@ -37,13 +37,21 @@ pfUI:RegisterModule("itemcount", function ()
     frame:Show()
   end
 
-  pfUI.itemcount = CreateFrame("Frame", "pfItemCountTooltip", GameTooltip)
-  pfUI.itemcount:SetScript("OnShow", pfScript("OnShow", function()
+  local function AddToGameTooltip()
     if GameTooltip:HasItem() then
       local id = GetTooltipItemID(GameTooltip)
       if id then AddCounts(GameTooltip, id) end
     end
-  end))
+  end
+
+  pfUI.itemcount = CreateFrame("Frame", "pfItemCountTooltip", GameTooltip)
+  if GameTooltip:HasScript("OnTooltipSetItem") then
+    -- 1.14 rebuilds an open item tooltip every second (equipped and bag
+    -- items) without hiding it, so the counts go in each time it is built.
+    GameTooltip:HookScript("OnTooltipSetItem", pfScript("OnTooltipSetItem", AddToGameTooltip))
+  else
+    pfUI.itemcount:SetScript("OnShow", pfScript("OnShow", AddToGameTooltip))
+  end
 
   hooksecurefunc("SetItemRef", function()
     if ItemRefTooltip:HasItem() then
