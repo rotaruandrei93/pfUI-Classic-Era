@@ -1121,18 +1121,40 @@ function pfMap:NodeLeave()
   pfMap:ReleaseNodeTooltip(this)
 end
 
--- a world-map pin's frame level: above its map surface's own art by a margin. (1.14: the map canvas
--- sits at a high level and its explored-area art above it, so the fixed 240 of 1.12 drew the pins
--- under the explored parts of a zone: only those in unexplored parts showed; a new parent also
--- resets a frame's level, so this runs again after SetParent.)
+-- a world-map pin's frame level: above everything its map surface holds. (1.14: the map canvas holds
+-- the map's own pins -- the explored-area art among them -- at levels of its own; a fixed level drew
+-- pfQuest's pins under the explored parts of a zone, and only those in unexplored parts showed. The
+-- highest level among the surface's other children is read, at most once a second per surface; a new
+-- parent also resets a frame's level, so this runs again after SetParent.)
+local surfaceTop, surfaceTopAt = {}, {}
+local function SurfaceTop(parent)
+  local now = GetTime()
+  if surfaceTop[parent] and now - surfaceTopAt[parent] < 1 then return surfaceTop[parent] end
+  local top = parent:GetFrameLevel()
+  local children = { parent:GetChildren() }
+  for i = 1, table.getn(children) do
+    local child = children[i]
+    if not child.pfQuestPin then
+      local level = child:GetFrameLevel()
+      if level > top then top = level end
+    end
+  end
+  surfaceTop[parent], surfaceTopAt[parent] = top, now
+  return top
+end
+
 function pfMap:SetPinLevel(frame)
   local parent = frame:GetParent()
-  local base = pfUI_Compat114 and parent and parent:GetFrameLevel() or 0
-  frame:SetFrameLevel(math.min(base + 240 + (frame.layer or 0), 9990))
+  if pfUI_Compat114 and parent then
+    frame:SetFrameLevel(math.min(SurfaceTop(parent) + 1 + (frame.layer or 0), 9990))
+  else
+    frame:SetFrameLevel(240 + (frame.layer or 0))
+  end
 end
 
 function pfMap:BuildNode(name, parent)
   local f = CreateFrame("Button", name, parent)
+  f.pfQuestPin = true
   f.worldmap = parent == WorldMapButton
 
   if parent == WorldMapButton then
@@ -1793,10 +1815,11 @@ function pfMap:UpdateNodes()
         end
         if pfMap.pins[i]:GetParent() ~= mapParent then
           pfMap.pins[i]:SetParent(mapParent)
-          pfMap:SetPinLevel(pfMap.pins[i])
           pfMap.pins[i].lastX = nil
           pfMap.pins[i].lastY = nil
         end
+        -- (each update: the map adds its own pins as it draws a zone)
+        pfMap:SetPinLevel(pfMap.pins[i])
 
         -- skip UpdateNode if this pin is already bound to this exact node table
         -- and nothing has been added/removed from it since the last UpdateNodes call.

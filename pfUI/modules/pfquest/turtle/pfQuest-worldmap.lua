@@ -584,6 +584,7 @@ end
 local function CreateContinentPin(index)
     if not continentPins[index] then
         local pin = CreateFrame("Button", "pfQuestContinentPin" .. index, WorldMapButton)
+        pin.pfQuestPin = true
         pin.worldmap = true
         pin:SetScript("OnHide", pfScript("OnHide", function()
             if pfMap.ReleaseNodeTooltip then pfMap:ReleaseNodeTooltip(this) end
