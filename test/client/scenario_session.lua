@@ -2779,10 +2779,6 @@ do
   end
 end
 
--- ---------------------------------------------------------------- report
-io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
-for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
-
 -- ---------------------------------------------------------------- upstream merge be738b67 -> 75916aa5
 do
   -- the mouseover highlight on a unit frame: shown while the cursor is on it, gone after
@@ -2818,3 +2814,7 @@ do
   -- the radar reads positions through C_PlayerInfo.UnitPosition (1.14's UnitPosition)
   check(G.C_PlayerInfo and G.C_PlayerInfo.UnitPosition, "upstream: C_PlayerInfo.UnitPosition for the radar")
 end
+
+-- ---------------------------------------------------------------- report
+io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
+for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
