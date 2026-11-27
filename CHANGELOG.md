@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.7
+
+### Fixed
+- **Auction house searches stuck on "searching"** (aux and Blizzard's window, new searches and page 2): at every login aux looked up every item number from 1 to 99,999, and on 1.14 each item the game had not seen yet is a request to the server. The server was busy with tens of thousands of them and auction searches got no answer. aux now builds its item list from the items the game already has, and adds others as they arrive.
+- Threat meter: the server's threat numbers with decimals are read (as CawDPSMeter reads them); they left the meter empty. An empty reading from the game no longer hides the server's answer. `/pfthreat info` shows the last answer received.
+- Cursive: its minimap button's right-click menu works; its tooltip says Cursive (it said pfUI); the "Cursive" title shows only with its bars, or while pfUI's settings or unlock mode are open to move it.
+- Cursive's and DPSMate's menus close with Escape the game's own way, without replacing a game function.
+
 ## 1.0.6
 
 ### Fixed
