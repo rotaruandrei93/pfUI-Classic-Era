@@ -1020,6 +1020,19 @@ pfUI:RegisterModule("chat", function ()
       text = gsub(text, "{CLINK:quest:(%x+):([%d-]-):([%d-]-):([^}]-)}", "|c%1|Hquest:%2:%3|h[%4]|h|r")
     end
 
+    -- the server's appearance-collection line sends a broken item link, the name twice after a bare
+    -- |H ("|H[Latched Belt]|h[Latched Belt]|h"), and the client printed the raw code: made the item's
+    -- real link (the item was just received, so the client knows it), or its name when it does not
+    if text:find("|H[", 1, true) then
+      local function Repair(_, shown)
+        local name = string.sub(shown, 2, -2)
+        local _, link = GetItemInfo(name)
+        return link or shown
+      end
+      text = gsub(text, "|H(%b[])|h(%b[])|h", Repair)
+      text = gsub(text, "|H(%b[])(%b[])", Repair)
+    end
+
     -- short channel tags (1.14, see ShortenChannelTag)
     if pfUI_Compat114 and group then
       text = ShortenChannelTag(text, group)
