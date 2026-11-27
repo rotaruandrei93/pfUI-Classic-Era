@@ -576,15 +576,9 @@ local function AcquireLevel(self, level)
 			numLevels = numLevels + 1
 			local frame = CreateFrame("Button", "Dewdrop20Level" .. numLevels, nil)
 			if i == 1 then
-				local old_CloseWindows = CloseWindows
-				function CloseWindows(ignoreCenter)
-					local found = old_CloseWindows(ignoreCenter)
-					if levels[1]:IsShown() then
-						self:Close()
-						return 1
-					end
-					return found
-				end
+				-- pfUI (1.14): Escape closes the menu as one of the game's special windows (its first
+				-- level hides, which closes the others), instead of replacing the game's CloseWindows
+				if frame:GetName() then table.insert(UISpecialFrames, frame:GetName()) end
 			end
 			levels[i] = frame
 			frame.num = i

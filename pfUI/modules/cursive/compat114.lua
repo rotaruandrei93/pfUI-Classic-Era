@@ -319,6 +319,19 @@ shim.C_Spell = setmetatable({
   CastAtUnit = function(_, u) Pick(u) return false end,
 }, { __index = C_Spell })
 
+-- [[ 1.12's frame functions the menu library (Dewdrop) calls ]]
+shim.GetFullScreenFrame = function() return UIParent end
+
+-- [[ its addon details ]]
+-- Cursive's files are pfUI's here: the Ace libraries read the addon's title, notes and version from
+-- the files' addon (the minimap button's tooltip said "pfUI"); Cursive's own are given for it
+local META = { Title = "Cursive", Author = "Pepopo & Heallios", Version = "3.3.0",
+  Notes = "Uses GUIDs to show units in combat and track curses" }
+shim.GetAddOnMetadata = function(addon, field)
+  if addon == "pfUI" or addon == "Cursive" then return META[field] end
+  return GetAddOnMetadata(addon, field)
+end
+
 -- [[ Nampower and its settings ]]
 shim.GetNampowerVersion = function() return 2, 99, 0 end
 shim.GetCVar = function(name)

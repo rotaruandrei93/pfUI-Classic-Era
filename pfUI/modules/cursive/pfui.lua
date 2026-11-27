@@ -260,11 +260,31 @@ local function Place()
   end
 end
 
+-- The title ("Cursive") is its window's handle: it shows while bars do, and while pfUI's unlock
+-- mode or settings are open to move the window; else it stood alone in the middle of the screen
+local function UpdateTitle()
+  local root = Cursive.ui and Cursive.ui.rootBarFrame
+  if not root or not root.caption then return end
+  local any = false
+  for _, rows in pairs(Cursive.ui.unitFrames or {}) do
+    for _, frame in pairs(rows) do
+      if frame:IsShown() then any = true break end
+    end
+    if any then break end
+  end
+  local moving = (pfUI.unlock and pfUI.unlock:IsShown()) or (pfUI.gui and pfUI.gui:IsShown())
+  local show = Cursive.db.profile.showtitle and (any or moving) and true or false
+  if root.caption:IsShown() ~= show then root.caption:SetShown(show) end
+end
+
 local placer = CreateFrame("Frame")
 placer:SetScript("OnUpdate", pfScript("OnUpdate", function()
   if (this.tick or 0) > GetTime() then return end
   this.tick = GetTime() + .1
-  if Cursive.ui and Cursive.db and Cursive.db.profile.enabled then Place() end
+  if Cursive.ui and Cursive.db and Cursive.db.profile.enabled then
+    Place()
+    UpdateTitle()
+  end
 end))
 
 -- the clickers are made out of combat (a secure button's unit is set once, when it is made)
