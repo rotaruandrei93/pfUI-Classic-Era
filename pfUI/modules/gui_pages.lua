@@ -2780,6 +2780,8 @@ p:Header(T["Button Background"])
     p:Color(T["Chat Bubble Border Color"], C.chat.bubbles, "bordercolor")
     p:Color(T["Chat Bubble Background Color"], C.chat.bubbles, "background")
     p:Number(T["Chat Bubble Transparency"], C.chat.bubbles, "alpha")
+    p:Number(T["Chat Bubble Padding"], C.chat.bubbles, "padding")
+    p:Number(T["Chat Bubble Max Width"], C.chat.bubbles, "maxwidth")
   end, { module = "chat" })
 
   gui:AddPage("panel", T["Panel"], nil, function(p)
