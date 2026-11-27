@@ -2776,7 +2776,7 @@ p:Header(T["Button Background"])
     p:Header(T["Chat Bubbles"])
     p:Checkbox(T["Enable Chat Bubbles"], CVars, "chatBubbles", nop)
     p:Checkbox(T["Enable Party Chat Bubbles"], CVars, "chatBubblesParty", nop)
-    p:Checkbox(T["Enable Chat Bubble Borders"], C.chat.bubbles, "borders")
+    p:Checkbox(T["Chat Bubble Borders In Chat Color"], C.chat.bubbles, "borders")
     p:Number(T["Chat Bubble Transparency"], C.chat.bubbles, "alpha")
   end, { module = "chat" })
 

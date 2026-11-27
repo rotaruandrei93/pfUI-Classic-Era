@@ -19,8 +19,12 @@ pfUI:RegisterModule("bubbles", function ()
     local r,g,b,a = f.text:GetTextColor()
     f.frame.text:SetText(f.text:GetText())
     f.frame.text:SetTextColor(r,g,b,a)
-    local border_alpha = C.chat.bubbles.borders == "1" and a or 0
-    f.frame.backdrop:SetBackdropBorderColor(r,g,b,border_alpha)
+    -- the border in the chat's colour when chosen, else pfUI's border colour like every other frame
+    if C.chat.bubbles.borders == "1" then
+      f.frame.backdrop:SetBackdropBorderColor(r,g,b,a)
+    else
+      f.frame.backdrop:SetBackdropBorderColor(GetStringColor(C.appearance.border.color))
+    end
   end
 
   function pfUI.bubbles:ScanBubbles()
