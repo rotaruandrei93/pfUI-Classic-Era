@@ -55,7 +55,8 @@ pfUI:RegisterModule("threat", function ()
     local list = {}
     for _, unit in ipairs(GroupUnits()) do
       local tanking, _, scaled, raw, value = UnitDetailedThreatSituation(unit, "target")
-      if value then
+      -- (a server that keeps no threat for the client answers 0 or nothing: that is no answer)
+      if value and (value > 0 or tanking) then
         found = true
         local name = UnitName(unit)
         local _, class = UnitClass(unit)
@@ -79,10 +80,13 @@ pfUI:RegisterModule("threat", function ()
     msg = string.sub(msg, start + string.len(ANSWER))
     msg = string.gsub(msg, "#.*$", "") -- the tank-mode part
     local list = {}
+    -- (name:tank:threat:percent:melee[:more]; threat and percent can have decimals, as CawDPSMeter
+    -- reads them: RavenCraft's server sends them so, and whole numbers only left the meter empty)
     for entry in string.gmatch(msg, "[^;]+") do
-      local name, tank, threat, perc, melee = string.match(entry, "^([^:]+):(%d):(%d+):(%d+):(%d)")
-      if name then
-        list[name] = { threat = tonumber(threat), perc = tonumber(perc), tank = tank == "1", melee = melee == "1" }
+      local name, tank, threat, perc, melee = string.match(entry, "^([^:]+):([01]):([^:]+):([^:]+):([01])")
+      threat, perc = tonumber(threat), tonumber(perc)
+      if name and threat and perc and threat >= 0 and perc >= 0 then
+        list[name] = { threat = threat, perc = perc, tank = tank == "1", melee = melee == "1" }
       end
     end
     -- class colours from the group
@@ -264,7 +268,9 @@ pfUI:RegisterModule("threat", function ()
       return
     end
     if not th.docked then f:Show() end
-    if not th.ReadNative() and cfg().turtle == "1" and IsInGroup() then
+    -- (the server's answer, while it keeps coming, is the one shown)
+    local serverRecent = th.source == "server" and th.updated and GetTime() - th.updated < 1.5
+    if (serverRecent or not th.ReadNative()) and cfg().turtle == "1" and IsInGroup() then
       th.Ask() -- the answer comes as CHAT_MSG_ADDON
     end
     -- a server that stopped answering leaves stale numbers: drop them
@@ -285,6 +291,7 @@ pfUI:RegisterModule("threat", function ()
       if prefix then th.prefixes[prefix] = (th.prefixes[prefix] or 0) + 1 end
       if msg and string.find(msg, ANSWER, 1, true) then
         th.answers = (th.answers or 0) + 1
+        th.lastAnswer = string.sub(msg, 1, 160)
         th.ReadPacket(msg)
       end
     elseif event == "PLAYER_TARGET_CHANGED" then
@@ -331,6 +338,7 @@ pfUI:RegisterModule("threat", function ()
     end
     say("game's own threat on the target: " .. (value and (tostring(scaled) .. "% (" .. tostring(value) .. ")") or "none"))
     say("questions to the server (Turtle way): " .. (th.asked or 0) .. ", answers: " .. (th.answers or 0))
+    if th.lastAnswer then say("last answer: " .. th.lastAnswer) end
     local seen = {}
     for prefix, n in pairs(th.prefixes or {}) do table.insert(seen, prefix .. " x" .. n) end
     say("addon messages seen: " .. (seen[1] and table.concat(seen, ", ") or "none"))

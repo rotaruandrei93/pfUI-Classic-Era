@@ -1255,6 +1255,12 @@ do
     mock.safecall("threat: bars", function() th.Refresh() end)
     check(th.frame.bars[1]:IsShown() and th.frame.bars[4]:IsShown() and not th.frame.bars[5]:IsShown(), "threat: one bar per player and the aggro line")
     check(th.warned, "threat: a warning at 90% (over 85%)")
+    -- an answer with decimals and an extra field (RavenCraft's, as CawDPSMeter reads it) and the tank-mode part
+    mock.safecall("threat: decimals", function()
+      th.ReadPacket("TWTv4=Tanky:1:10000.5:100:1:x;" .. me .. ":0:8550.25:85.5:0#TMv1=whatever")
+    end)
+    check(th.list.Tanky and th.list[me] and th.list[me].perc == 85.5 and th.list[me].threat == 8550.25,
+      "threat: answers with decimals are read (the meter stayed empty on them)")
     th.list, th.warned = {}, nil
     th.frame:Hide()
   end
