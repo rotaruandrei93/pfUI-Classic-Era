@@ -578,9 +578,24 @@ end
 -- addons that call AddMessage still show.
 local errorsheight = UIErrorsFrame:GetHeight()
 
+-- 1.14's message frame keeps an old line on screen when the frame is cut to
+-- one line high (a quest's "1/4" stayed after "4/4"). There the frame keeps
+-- its size and each new message clears the ones before it instead.
+local singleByClear = UIErrorsFrame.TryDisplayMessage and true
+if singleByClear then
+  local adding
+  hooksecurefunc(UIErrorsFrame, "AddMessage", function(self, msg, r, g, b, a, id)
+    if adding or pfUI_config.global.uierrors ~= "single" then return end
+    adding = true
+    self:Clear()
+    self:AddMessage(msg, r, g, b, a, id)
+    adding = nil
+  end)
+end
+
 function pfUI.UpdateErrorMessages()
   local mode = pfUI_config.global.uierrors
-  UIErrorsFrame:SetHeight(mode == "single" and 25 or errorsheight)
+  UIErrorsFrame:SetHeight((mode == "single" and not singleByClear) and 25 or errorsheight)
   if mode == "hide" then
     UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
   else
