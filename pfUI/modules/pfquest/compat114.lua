@@ -223,7 +223,10 @@ end
 -- 1.12: title, level, tag, isHeader, isCollapsed, isComplete
 function shim.GetQuestLogTitle(index)
   local title, level, group, header, collapsed, complete, _, questID = GetQuestLogTitle(index)
-  local tag = group and group > 0 and (GROUP or "Group") or nil
+  -- (suggestedGroup is a number on 1.14; some quests carry a text there instead -- "Elite", ...)
+  local size = tonumber(group)
+  local tag = size and size > 0 and (GROUP or "Group")
+    or (type(group) == "string" and not size and group ~= "" and group) or nil
   return title, level, tag, header, collapsed, complete, questID
 end
 

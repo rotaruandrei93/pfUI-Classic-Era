@@ -4,6 +4,8 @@
 -- page for the quest just turned in, within a few seconds, is closed again. Not a skin: it runs with
 -- the skins off too.
 do
+  -- (this file's top level runs outside pfUI's environment: its script wrapper comes from compat)
+  local pfScript = pfUI_Compat114 and pfUI_Compat114.WrapScript or function(_, fn) return fn end
   local turnedIn, turnedInAt
   hooksecurefunc("GetQuestReward", function()
     turnedIn, turnedInAt = GetTitleText and GetTitleText(), GetTime()
