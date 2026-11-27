@@ -357,6 +357,9 @@ pfUI:RegisterModule("threat", function ()
     dock:SetScript("OnEvent", pfScript("OnEvent", function()
       if not (pfUI.thirdparty and pfUI.thirdparty.meters and pfUI.chat and pfUI.chat.right) then return end
       th.docked = true
+      -- the panel places it: off unlock mode's list, which put every frame on it back on its own
+      -- spot when unlock mode closed, and so took the meter out of the dock
+      pfUI.api.RemoveMovable(f)
       -- on the chat panel's own background, like the chat and the meter beside it (its own dark box
       -- made one half black and reached past the middle)
       if f.backdrop then f.backdrop:SetAlpha(0) end

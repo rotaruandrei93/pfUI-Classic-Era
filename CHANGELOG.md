@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.15
+
+### Fixed
+- **Loot window in combat**: it flashed and closed without opening (the game refuses to open an addon's window through its window manager in combat). It opens and closes directly now.
+- **Tooltip jumping** between pfUI's spot and the game's own spot near the bags when the mouse went from one mob to the next: it stays where Tooltip » Position puts it.
+- **Threat meter left the dock** after unlock mode was closed: unlock mode no longer moves it while it is docked.
+- **No quest marks on the world map**: pfQuest's zone list could stay empty for the session, so every zone was read as its continent and the zone's marks were hidden.
+- **Quest icon beside a nameplate** hung below the bar: it sits beside the level, centred on the bar.
+
 ## 1.0.14
 
 ### Fixed
