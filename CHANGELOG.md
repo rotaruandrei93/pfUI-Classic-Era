@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.25
+
+### Fixed
+- **Item tooltips jumped in size**: the game rebuilds an open item tooltip every second, which dropped pfUI's Bags / Bank / Equipped lines until the next rebuild; they are added on every rebuild now.
+- **Quest progress text stuck on an old count** ("Chunk of Boar Meat: 1/4" after 4/4): with error messages set to one line, the message area keeps its size and each new message clears the older ones.
+
 ## 1.0.24
 
 ### Fixed
