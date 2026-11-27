@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.17
+
+### Changed
+- **Chat bubbles**: the border is black like pfUI's other frames by default, with new options for the border and background colours (Chat » Chat Bubbles). "Chat Bubble Borders In Chat Color" keeps the old coloured border.
+
+### Fixed
+- **Quest marks on the world map** still hidden under explored areas: pfQuest now places them above the highest layer the map uses.
+- **Quest object tooltips** (like Milly's Harvest) missing the quest count on the first hover.
+- **Cast bar showed "Opening - No Text"**: it shows the text the game displays for the cast.
+
 ## 1.0.16
 
 ### Fixed

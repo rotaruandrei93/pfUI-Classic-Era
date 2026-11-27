@@ -52,7 +52,8 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("global",     nil,           "language",         GetLocale())
   pfUI:UpdateConfig("global",     nil,           "profile",          "default")
   pfUI:UpdateConfig("global",     nil,           "pixelperfect",     "0")
-  pfUI:UpdateConfig("global",     nil,           "hoverbrighten",    "0") -- (1.0.9: the border highlight became Brighten once)
+  pfUI:UpdateConfig("global",     nil,           "hoverbrighten",    "0")
+  pfUI:UpdateConfig("global",     nil,           "bubbleborder",     "0") -- (1.0.17: bubble borders in pfUI's colour by default, once) -- (1.0.9: the border highlight became Brighten once)
   pfUI:UpdateConfig("global",     nil,           "offscreen",        "0")
 
   pfUI:UpdateConfig("global",     nil,           "font_blizzard",    "0")
@@ -926,8 +927,10 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("chat",       "global",      "fadeout",          "0")
   pfUI:UpdateConfig("chat",       "global",      "fadetime",         "300")
   pfUI:UpdateConfig("chat",       "global",      "scrollspeed",      "1")
-  pfUI:UpdateConfig("chat",       "bubbles",     "borders",          "1")
+  pfUI:UpdateConfig("chat",       "bubbles",     "borders",          "0")
   pfUI:UpdateConfig("chat",       "bubbles",     "alpha",            ".75")
+  pfUI:UpdateConfig("chat",       "bubbles",     "bordercolor",      "0,0,0,1")
+  pfUI:UpdateConfig("chat",       "bubbles",     "background",       "0,0,0,1")
 
   pfUI:UpdateConfig("nameplates", nil,           "showhostile",                "1")
   pfUI:UpdateConfig("nameplates", nil,           "showfriendly",               "0")
@@ -1209,6 +1212,12 @@ function pfUI:MigrateConfig()
       if type(unit) == "table" and unit.hoverhighlight == "border" then unit.hoverhighlight = "brighten" end
     end
     pfUI_config.global.hoverbrighten = "1"
+  end
+  -- 1.0.17: a chat bubble's border is pfUI's border colour by default; the old default (the chat's
+  -- colour) changes once
+  if pfUI_config.global.bubbleborder ~= "1" then
+    if pfUI_config.chat and pfUI_config.chat.bubbles then pfUI_config.chat.bubbles.borders = "0" end
+    pfUI_config.global.bubbleborder = "1"
   end
 
   -- migrating to new fonts (1.5 -> 1.6)
