@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.14
+
+### Fixed
+- **pfQuest's quest lines missing on a mob's tooltip** when the mouse went from one mob to another: the tooltip stays open on 1.14 and only its mob changes. The lines are now added each time the game puts a mob in the tooltip.
+
 ## 1.0.13
 
 ### Fixed
