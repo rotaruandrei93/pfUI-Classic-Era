@@ -2831,6 +2831,24 @@ do
   check(G.C_PlayerInfo and G.C_PlayerInfo.UnitPosition, "upstream: C_PlayerInfo.UnitPosition for the radar")
 end
 
+-- aux on 1.14: its item list asks the server for no item; an item the client loads joins the list
+do
+  local info = G.pfUI_aux_require and G.pfUI_aux_require('aux.util.info')
+  check(info and info.add_item, "aux: items join its list as the client loads them")
+  if info and info.add_item then
+    local saved = G.GetItemInfo
+    local asked = 0
+    G.GetItemInfo = function(...) asked = asked + 1 return saved(...) end
+    local cached = G.C_Item.IsItemDataCachedByID
+    G.C_Item.IsItemDataCachedByID = function() return false end
+    -- (the scan, as at login, over ids the client has not cached)
+    local env = getfenv(info.add_item)
+    if env and env.scan_wdb then mock.safecall("aux: scan", function() env.scan_wdb(1) end) end
+    check(asked == 0, "aux: its item scan asks the server for no uncached item (it asked " .. asked .. " times)")
+    G.GetItemInfo, G.C_Item.IsItemDataCachedByID = saved, cached
+  end
+end
+
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end

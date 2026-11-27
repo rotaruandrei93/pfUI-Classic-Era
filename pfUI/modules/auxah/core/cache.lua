@@ -7,6 +7,8 @@ local persistence = pfUI_aux_require 'aux.util.persistence'
 local MIN_ITEM_ID = 1
 local MAX_ITEM_ID = 99999
 local WDB_SCAN_ID_BUDGET = 500
+-- (1.14: whether the client has an item without asking the server; see scan_wdb)
+local IsCached = C_Item and C_Item.IsItemDataCachedByID and function(id) return C_Item.IsItemDataCachedByID(id) end
 
 local items_schema = {'tuple', '#', {name='string'}, {quality='number'}, {level='number'}, {class='string'}, {subclass='string'}, {slot='string'}, {max_stack='number'}, {texture='string'}}
 local merchant_buy_schema = {'tuple', '#', {unit_price='number'}, {limited='boolean'}}
@@ -21,6 +23,12 @@ function aux.handle.LOAD()
 	aux.event_listener('MERCHANT_CLOSED', on_merchant_closed)
 	aux.event_listener('MERCHANT_UPDATE', on_merchant_update)
 	aux.event_listener('BAG_UPDATE', on_bag_update)
+	-- (1.14: an item the client has just loaded; arg1 its id, arg2 whether it exists)
+	if IsCached then
+		aux.event_listener('GET_ITEM_INFO_RECEIVED', function()
+			if arg2 ~= false and tonumber(arg1) then M.add_item(tonumber(arg1)) end
+		end)
+	end
 
 	aux.event_listener('NEW_AUCTION_UPDATE', function()
 		local data = auction_sell_item()
@@ -169,33 +177,44 @@ function merchant_sell_scan()
 	end
 end
 
+-- 1.14 (pfUI): GetItemInfo of an item the client has not cached asks the server for it (1.12 read
+-- the WDB file only). Scanning ids 1-99999 that way sent the server tens of thousands of item
+-- requests at every login, and an auction search waited behind them: it never got its answer. The
+-- scan reads the items the client has cached; one that arrives later (a tooltip, a bag, an auction)
+-- is added when the client reports it (GET_ITEM_INFO_RECEIVED, aux.handle.LOAD).
+-- adds a cached item to aux's item list; true when it was new
+local function add_item(item_id)
+	local itemstring = 'item:' .. item_id
+	local name, _, quality, level, class, subclass, max_stack, slot, texture = GetItemInfo(itemstring)
+	if not name then return end
+	local lower_name = strlower(name)
+	if aux.account_data.item_ids[lower_name] then return end
+	aux.account_data.item_ids[lower_name] = item_id
+	aux.account_data.items[item_id] = persistence.write(items_schema, T.temp-T.map(
+		'name', name,
+		'quality', quality,
+		'level', level,
+		'class', class,
+		'subclass', subclass,
+		'slot', slot,
+		'max_stack', max_stack,
+		'texture', texture
+	))
+	local tooltip = tooltip('link', itemstring)
+	if auctionable(tooltip, quality) then
+		tinsert(aux.account_data.auctionable_items, lower_name)
+	end
+	return true
+end
+M.add_item = add_item
+
 function scan_wdb(item_id)
 	item_id = item_id or MIN_ITEM_ID
 
 	local processed, scanned = 0, 0
 	while processed <= 100 and scanned < WDB_SCAN_ID_BUDGET and item_id <= MAX_ITEM_ID do
-		local itemstring = 'item:' .. item_id
-		local name, _, quality, level, class, subclass, max_stack, slot, texture = GetItemInfo(itemstring)
-		if name then
-			local lower_name = strlower(name)
-			if not aux.account_data.item_ids[lower_name] then
-				aux.account_data.item_ids[lower_name] = item_id
-				aux.account_data.items[item_id] = persistence.write(items_schema, T.temp-T.map(
-					'name', name,
-					'quality', quality,
-					'level', level,
-					'class', class,
-					'subclass', subclass,
-					'slot', slot,
-					'max_stack', max_stack,
-					'texture', texture
-				))
-				local tooltip = tooltip('link', itemstring)
-				if auctionable(tooltip, quality) then
-					tinsert(aux.account_data.auctionable_items, lower_name)
-				end
-				processed = processed + 1
-			end
+		if (not IsCached or IsCached(item_id)) and add_item(item_id) then
+			processed = processed + 1
 		end
 		scanned = scanned + 1
 		item_id = item_id + 1
