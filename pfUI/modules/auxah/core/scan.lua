@@ -128,12 +128,25 @@ do
 		end
 		return wait_for_results()
 	end
+	-- pfUI (1.14, Turtle-based servers): the server drops a search sent right after its last answer, while
+	-- CanSendAuctionQuery already says yes; asked again seconds later, it answers. A search goes out
+	-- LIST_GAP seconds after the last answer and the last search (any: aux's or Blizzard's window's).
+	local LIST_GAP = 2
+	local last_answer, last_sent = 0, 0
+	local watch = CreateFrame('Frame')
+	watch:RegisterEvent('AUCTION_ITEM_LIST_UPDATE')
+	watch:SetScript('OnEvent', pfScript('OnEvent', function() last_answer = GetTime() end))
+	hooksecurefunc('QueryAuctionItems', function() last_sent = GetTime() end)
+	local function can_send()
+		local now = GetTime()
+		return CanSendAuctionQuery() and now - last_answer >= LIST_GAP and now - last_sent >= LIST_GAP
+	end
 	function submit_query()
 		if get_state().stopped then return end
 		if get_state().params.type ~= 'list' then
 			return submit()
 		else
-			return aux.when(CanSendAuctionQuery, submit)
+			return aux.when(can_send, submit)
 		end
 	end
 end
