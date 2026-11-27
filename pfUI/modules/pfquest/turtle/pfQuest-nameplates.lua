@@ -1,5 +1,10 @@
 if pfQuest114_off then return end pfQuest114_queue(function() setfenv(1, pfQuest114_env) -- pfUI: runs after pfUI's settings load (compat114.lua)
 local questObjectives = {}
+-- (pfUI: the plates are checked again 5 times a second; one whose name and the quest objectives are
+-- the same as at its last check is left as it is. A new version of the objectives, or of the icon
+-- settings, checks every plate again.)
+local objectivesVersion = 0
+local checked = setmetatable({}, { __mode = "k" })
 local nameplateFrames = {}
 local iconFrames = {}
 local unusedIconFrames = {}
@@ -17,6 +22,7 @@ end
 
 local function ScanQuestObjectives()
     questObjectives = {}
+    objectivesVersion = objectivesVersion + 1
 
     -- Disabling icons must also disable database/objective work, not just drawing.
     if pfQuest_config and pfQuest_config["nameplatesEnabled"] == "0" then return 0 end
@@ -219,6 +225,7 @@ end
 local cachedScale, cachedX, cachedY = 1, -20, -8
 
 local function UpdateCachedSettings()
+    objectivesVersion = objectivesVersion + 1
     cachedScale = (pfQuest_config and tonumber(pfQuest_config["nameplateScale"])) or 1
     cachedX = (pfQuest_config and tonumber(pfQuest_config["nameplateX"])) or -25
     cachedY = (pfQuest_config and tonumber(pfQuest_config["nameplateY"])) or -5
@@ -289,6 +296,15 @@ local function OnNameplateShow(nameplateFrame)
     local unitName = nameText:GetText()
     if not unitName then return end
 
+    local last = checked[nameplateFrame]
+    if last and last.name == unitName and last.version == objectivesVersion then
+        local iconFrame = iconFrames[nameplateFrame]
+        if iconFrame and not iconFrame:IsShown() then iconFrame:Show() end
+        return
+    end
+    if not last then last = {}; checked[nameplateFrame] = last end
+    last.name, last.version = unitName, objectivesVersion
+
     local icon = questObjectives[unitName]
 
     -- A styled nameplate overlay (pfUI, etc.) can abbreviate a long creature
@@ -322,6 +338,7 @@ local function OnNameplateShow(nameplateFrame)
 end
 
 local function OnNameplateHide(nameplateFrame)
+    checked[nameplateFrame] = nil
     RemoveIconFrame(nameplateFrame)
 end
 

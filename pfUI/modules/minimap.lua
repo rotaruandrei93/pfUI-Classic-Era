@@ -171,8 +171,12 @@ pfUI:RegisterModule("minimap", function ()
 
     local coord = pfUI.minimapCoordinates
     coord.posX, coord.posY = GetPlayerMapPosition("player")
+    -- (the text is set only when the shown numbers change: standing still set it 10 times a second)
+    local x, y = round((coord.posX or 0) * 100, 1), round((coord.posY or 0) * 100, 1)
+    if x == coord.shownX and y == coord.shownY then return end
+    coord.shownX, coord.shownY = x, y
     if coord.posX ~= 0 and coord.posY ~= 0 then
-      coord.text:SetFormattedText("%.1f, %.1f", round(coord.posX * 100, 1), round(coord.posY * 100, 1))
+      coord.text:SetFormattedText("%.1f, %.1f", x, y)
     else
       coord.text:SetText("|cffffaaaaN/A")
     end

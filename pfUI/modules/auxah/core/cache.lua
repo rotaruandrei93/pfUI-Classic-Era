@@ -15,8 +15,14 @@ local merchant_buy_schema = {'tuple', '#', {unit_price='number'}, {limited='bool
 
 local merchant_update_frame
 
+local scan_started
 function aux.handle.LOAD()
-	scan_wdb()
+	-- (pfUI: the item list is used at the auction house only, so it is brought up to date there: the
+	-- first time the auction house opens in a session, not while the game is loading and you play)
+	aux.event_listener('AUCTION_HOUSE_SHOW', function(kill)
+		kill()
+		if not scan_started then scan_started = true; scan_wdb() end
+	end)
 	merchant_update_frame = CreateFrame('Frame', nil, MerchantFrame)
 
 	aux.event_listener('MERCHANT_SHOW', on_merchant_show)
@@ -26,7 +32,8 @@ function aux.handle.LOAD()
 	-- (1.14: an item the client has just loaded; arg1 its id, arg2 whether it exists)
 	if IsCached then
 		aux.event_listener('GET_ITEM_INFO_RECEIVED', function()
-			if arg2 ~= false and tonumber(arg1) then M.add_item(tonumber(arg1)) end
+			-- (before the scan has started it finds the item itself)
+			if scan_started and arg2 ~= false and tonumber(arg1) then M.add_item(tonumber(arg1)) end
 		end)
 	end
 
@@ -211,13 +218,18 @@ M.add_item = add_item
 function scan_wdb(item_id)
 	item_id = item_id or MIN_ITEM_ID
 
+	-- (pfUI: an item aux already has is skipped without asking the game; a batch stops after 1 ms,
+	-- so the scan never costs frame rate: it reads a tooltip for each new item)
+	local items = aux.account_data.items
+	local started = debugprofilestop and debugprofilestop()
 	local processed, scanned = 0, 0
 	while processed <= 100 and scanned < WDB_SCAN_ID_BUDGET and item_id <= MAX_ITEM_ID do
-		if (not IsCached or IsCached(item_id)) and add_item(item_id) then
+		if not items[item_id] and (not IsCached or IsCached(item_id)) and add_item(item_id) then
 			processed = processed + 1
 		end
 		scanned = scanned + 1
 		item_id = item_id + 1
+		if started and scanned % 25 == 0 and debugprofilestop() - started > 1 then break end
 	end
 
 	if item_id <= MAX_ITEM_ID then

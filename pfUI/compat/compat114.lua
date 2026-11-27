@@ -105,22 +105,51 @@ if not _G.pfUI_Compat114_NoScriptShim then
     local stack = _G.debugstack and _G.debugstack(2) or (debug and debug.traceback and debug.traceback("", 2)) or ""
     return tostring(e) .. "\n" .. stack
   end
-  local function invoke(fn, ...)
-    local n, args = select("#", ...), { ... }
-    return xpcall(function() return fn(unpack(args, 1, n)) end, tracer)
+  -- Every handler of pfUI's runs through here, many times a frame in a fight: nothing is made per
+  -- call. A handler's values go into a table kept for its depth (handlers run inside handlers: a
+  -- Show() runs OnShow), and xpcall runs a function made once per handler, which reads them there.
+  local depth, pool = 0, {}
+  local function fill(a, ...)
+    local n = select("#", ...)
+    a.n = n
+    a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], a[12] = ...
+    if n > 12 then
+      -- (the combat log has about 24: in one assignment, not one select per value)
+      a[13], a[14], a[15], a[16], a[17], a[18], a[19], a[20], a[21], a[22], a[23], a[24] = select(13, ...)
+      for i = 25, n do a[i] = (select(i, ...)) end
+    end
+  end
+  local function runner(fn)
+    return function()
+      local a = pool[depth]
+      return fn(unpack(a, 1, a.n))
+    end
+  end
+  local function invoke(run, ...)
+    depth = depth + 1
+    local a = pool[depth]
+    if not a then a = {}; pool[depth] = a end
+    fill(a, ...)
+    local ok, r1, r2 = xpcall(run, tracer)
+    -- (the values are let go: a frame or a table kept here would stay in memory)
+    for i = 1, a.n do a[i] = nil end
+    depth = depth - 1
+    return ok, r1, r2
   end
 
-  -- arg10..arg24 for events with that many values (1.12 handlers read the combat log so)
+  -- arg10..arg24 for events with that many values (1.12 handlers read the combat log so); the
+  -- global names are made once
   local function setExtraArgs(...)
-    local n = select("#", ...)
-    for i = 10, 24 do _G["arg" .. i] = i <= n and (select(i, ...)) or nil end
+    arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17, arg18, arg19, arg20, arg21, arg22, arg23, arg24 =
+      select(10, ...)
     return true
   end
   local function clearExtraArgs()
-    for i = 10, 24 do _G["arg" .. i] = nil end
+    arg10, arg11, arg12, arg13, arg14, arg15, arg16, arg17, arg18, arg19, arg20, arg21, arg22, arg23, arg24 = nil
   end
 
   local function wrapEvent(fn)
+    local run = runner(fn)
     local function w(self, ev, ...)
       if self == nil then return fn(self, ev, ...) end
       -- GROUP_ROSTER_UPDATE stands in for the 1.12 party/raid events (events114.lua)
@@ -152,9 +181,10 @@ if not _G.pfUI_Compat114_NoScriptShim then
         end
       end
       -- (the combat log's fields as arguments, as ClassicAPI gives them; events114.lua)
-      if ev == "COMBAT_LOG_EVENT_UNFILTERED" and select("#", ...) == 0 and compat.withCombatLog then
-        local fields = { compat.withCombatLog(ev) }
-        if fields[1] ~= nil then return w(self, ev, unpack(fields, 1, table.maxn(fields))) end
+      -- (passed straight on: a table of the fields for every line and handler was garbage)
+      if ev == "COMBAT_LOG_EVENT_UNFILTERED" and select("#", ...) == 0 and _G.CombatLogGetCurrentEventInfo
+        and CombatLogGetCurrentEventInfo() ~= nil then
+        return w(self, ev, CombatLogGetCurrentEventInfo())
       end
       local s0, s1 = this, event
       local a1, a2, a3, a4, a5, a6, a7, a8, a9 = arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
@@ -162,7 +192,7 @@ if not _G.pfUI_Compat114_NoScriptShim then
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = ...
       -- events with more values (the combat log): arg10 and on too, as the 1.12 client set them
       local extra = select("#", ...) > 9 and setExtraArgs(...)
-      local ok, r1, r2 = invoke(fn, self, ev, ...)
+      local ok, r1, r2 = invoke(run, self, ev, ...)
       if extra then clearExtraArgs() end
       this, event = s0, s1
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = a1, a2, a3, a4, a5, a6, a7, a8, a9
@@ -189,13 +219,14 @@ if not _G.pfUI_Compat114_NoScriptShim then
   end
 
   local function wrapGeneric(fn)
+    local run = runner(fn)
     local function w(self, ...)
       if self == nil then return fn(...) end
       local s0 = this
       local a1, a2, a3, a4, a5, a6, a7, a8, a9 = arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9
       this = self
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = ...
-      local ok, r1, r2 = invoke(fn, self, ...)
+      local ok, r1, r2 = invoke(run, self, ...)
       this = s0
       arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9 = a1, a2, a3, a4, a5, a6, a7, a8, a9
       if not ok then error(r1, 0) end

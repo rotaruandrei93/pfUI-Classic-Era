@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.8
+
+### Faster
+- **Opening the bags**: no longer reads an item tooltip for every slot each time (whether you can use the item is remembered per item), and the slots are only moved when the layout really changed.
+- **Fights**: pfUI's own work per combat event and per frame is roughly halved; the code that hands events to pfUI's modules makes no garbage any more (less stutter from Lua clean-ups).
+- **Standing around**: about a fifth of the work it was. aux builds its item list the first time you open the auction house (not right after login), using at most 1 ms a frame; the chat scroll-down buttons, minimap coordinates, info panel texts, Outfitter label and pfQuest nameplate icons only update when something changed; Cursive's unit lookup is rebuilt at most ten times a second.
+
 ## 1.0.7
 
 ### Fixed

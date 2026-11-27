@@ -654,7 +654,11 @@ pfUI:RegisterModule("panel", function()
     for i,p in pairs(panels) do
       local frame, config = p[1], p[2]
       if config == entry then
-        frame.text:SetText(value)
+        -- (only a changed text is set: several widgets report every second)
+        if frame.text.pfValue ~= value then
+          frame.text.pfValue = value
+          frame.text:SetText(value)
+        end
         if not frame.initialized or frame.initialized ~= entry then
           if tooltip then
             frame:SetScript("OnEnter", pfScript("OnEnter", tooltip))

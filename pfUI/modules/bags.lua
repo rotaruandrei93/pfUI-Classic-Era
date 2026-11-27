@@ -415,12 +415,19 @@ pfUI:RegisterModule("bags", function ()
       for slot=1, bagsize do
         pfUI.bag:UpdateSlot(bag, slot)
 
-        pfUI.bags[bag].slots[slot].frame:ClearAllPoints()
-        pfUI.bags[bag].slots[slot].frame:SetPoint("TOPLEFT",
-          default_border + x*(frame.button_size+default_border*3),
-          -default_border*2 - y*(frame.button_size+default_border*3) - topspace)
-
-        pfUI.bags[bag].slots[slot].frame:SetSize(frame.button_size, frame.button_size)
+        -- (placed and sized only when that changed: every opening laid out every slot again)
+        local entry = pfUI.bags[bag].slots[slot]
+        local px = default_border + x*(frame.button_size+default_border*3)
+        local py = -default_border*2 - y*(frame.button_size+default_border*3) - topspace
+        if entry.px ~= px or entry.py ~= py then
+          entry.px, entry.py = px, py
+          entry.frame:ClearAllPoints()
+          entry.frame:SetPoint("TOPLEFT", px, py)
+        end
+        if entry.size ~= frame.button_size then
+          entry.size = frame.button_size
+          entry.frame:SetSize(frame.button_size, frame.button_size)
+        end
 
         if x >= rowlength - 1 then
           y = y + 1
