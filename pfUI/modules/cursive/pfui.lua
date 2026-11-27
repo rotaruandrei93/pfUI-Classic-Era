@@ -63,6 +63,7 @@ events:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 events:RegisterEvent("UNIT_COMBAT")
 events:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+events:RegisterEvent("PLAYER_TARGET_CHANGED")
 events:RegisterEvent("UNIT_TARGET")
 events:RegisterEvent("PLAYER_LOGIN")
 
@@ -106,6 +107,10 @@ events:SetScript("OnEvent", pfScript("OnEvent", function()
     return
   end
 
+  if event == "NAME_PLATE_UNIT_ADDED" or event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_MOUSEOVER_UNIT" then
+    pfUI_Cursive_Dirty()
+    if event == "PLAYER_TARGET_CHANGED" then return end
+  end
   if event == "NAME_PLATE_UNIT_ADDED" or event == "UNIT_COMBAT" then
     AddGuid(UnitGUID(arg1))
     return

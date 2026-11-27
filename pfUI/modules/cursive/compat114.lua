@@ -102,10 +102,13 @@ local function Rebuild(now)
     if c.icon and not marks[c.icon] and not c.dead then marks[c.icon] = guid end
   end
 end
+-- (rebuilt at most 10 times a second: in a raid it asks ~90 units, and every combat log line asked
+-- it again; a new target or nameplate rebuilds it at once, pfui.lua)
 local function Fresh()
   local now = GetTime()
-  if now ~= mapTime then mapTime = now Rebuild(now) end
+  if now - mapTime >= .1 then mapTime = now Rebuild(now) end
 end
+function pfUI_Cursive_Dirty() mapTime = -1 end
 -- the unit that shows a mob now, or nil
 function pfUI_Cursive_ResolveGUID(guid)
   Fresh()
