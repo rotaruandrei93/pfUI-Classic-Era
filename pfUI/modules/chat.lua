@@ -1020,9 +1020,13 @@ pfUI:RegisterModule("chat", function ()
       text = gsub(text, "{CLINK:quest:(%x+):([%d-]-):([%d-]-):([^}]-)}", "|c%1|Hquest:%2:%3|h[%4]|h|r")
     end
 
-    -- the server's appearance-collection line sends a broken item link, the name twice after a bare
-    -- |H ("|H[Latched Belt]|h[Latched Belt]|h"), and the client printed the raw code: made the item's
-    -- real link (the item was just received, so the client knows it), or its name when it does not
+    -- the server's appearance-collection line wraps a whole item link in a second, broken one:
+    -- "|cff..|H" + "|cff..|Hitem:6084:..|h[Name]|h|r" + "|h[Name]|h|r". The client could not read the
+    -- outer one and printed its code ("|H[Name][Name]"): the inner, real link is kept.
+    if text:find("|H|c", 1, true) then
+      text = gsub(text, "|c%x%x%x%x%x%x%x%x|H(|c%x%x%x%x%x%x%x%x|H[^|]+|h%b[]|h|r)|h%b[]|h|r", "%1")
+    end
+    -- (and a bare |H before the name twice: the item's link, or its name)
     if text:find("|H[", 1, true) then
       local function Repair(_, shown)
         local name = string.sub(shown, 2, -2)

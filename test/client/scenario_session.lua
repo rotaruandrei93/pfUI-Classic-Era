@@ -2897,6 +2897,15 @@ do
   end
 end
 
+-- the server's appearance-collection line wraps a whole item link in a broken one: the real link stays
+do
+  local raw = "|cff1eff00|H|cff1eff00|Hitem:6084::::::::11:::::::::|h[Stormwind Guard Leggings]|h|r|h[Stormwind Guard Leggings]|h|r has been added to your appearance collection."
+  mock.safecall("chat: appearance line", function() G.ChatFrame1:AddMessage(raw, 1, 1, 0) end)
+  local shown = G.ChatFrame1:GetMessageInfo(G.ChatFrame1:GetNumMessages()) or ""
+  check(not shown:find("|H|c", 1, true) and shown:find("|Hitem:6084:", 1, true) and select(2, shown:gsub("%[Stormwind Guard Leggings%]", "")) == 1,
+    "chat: the server's wrapped appearance link becomes the item's own link (" .. shown:gsub("|", "!") .. ")")
+end
+
 -- aux's lists scroll (1.0.9 report: its 1.12 FauxScrollFrame_OnVerticalScroll call errored on 1.14)
 do
   local scrolled, errs = 0, mock.errorCount or 0
