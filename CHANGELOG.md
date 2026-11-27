@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.10
+
+### Fixed
+- **aux searches stuck on "Scanning auctions..."**: the server ignores a search sent right after its last answer (the game still says a search may be sent). aux now sends a search or the next page 2 seconds after the last answer.
+- aux: an error when scrolling its auction lists.
+
 ## 1.0.9
 
 ### Changed
