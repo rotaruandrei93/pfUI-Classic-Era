@@ -268,7 +268,12 @@ pfMap.minimap_zoom = minimap_zoom
 pfMap.minimap_sizes = minimap_sizes
 
 pfMap.tooltip = CreateFrame("Frame", "pfMapTooltip", GameTooltip)
-pfMap.tooltip:SetScript("OnShow", pfScript("OnShow", function()
+-- (1.14: the tooltip stays shown while the mouse goes from one mob to the next and only its unit
+-- changes, so its OnShow does not run again: the quest lines are also added when the game puts a
+-- unit in it, once per tooltip content)
+local tooltipDone
+local function QuestTooltip()
+  if tooltipDone then return end
   local focus = GetMouseFocus()
   -- abort on pfQuest nodes
   if focus and focus.title then
@@ -284,6 +289,9 @@ pfMap.tooltip:SetScript("OnShow", pfScript("OnShow", function()
   end
 
   local name = getglobal("GameTooltipTextLeft1") and getglobal("GameTooltipTextLeft1"):GetText() or "__NONE__"
+  -- (done once its name is there: a tooltip can show before the game wrote the unit into it)
+  if name == "__NONE__" or name == "" then return end
+  tooltipDone = true
   local zone = pfMap:GetMapID(GetCurrentMapContinent(), GetCurrentMapZone())
 
   -- remove all colors from received tooltip text
@@ -303,7 +311,16 @@ pfMap.tooltip:SetScript("OnShow", pfScript("OnShow", function()
       end
     end
   end
-end))
+end
+pfMap.tooltip:SetScript("OnShow", pfScript("OnShow", QuestTooltip))
+if GameTooltip:HasScript("OnTooltipSetUnit") then
+  GameTooltip:HookScript("OnTooltipSetUnit", pfScript("OnTooltipSetUnit", QuestTooltip))
+end
+if GameTooltip:HasScript("OnTooltipCleared") then
+  GameTooltip:HookScript("OnTooltipCleared", pfScript("OnTooltipCleared", function() tooltipDone = nil end))
+else
+  pfMap.tooltip:SetScript("OnHide", pfScript("OnHide", function() tooltipDone = nil end))
+end
 
 -- dummy function that can be used by extensions
 -- to avoid drawing the minimap at some locations
