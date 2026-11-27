@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.19
+
+### Fixed
+- **pfQuest's route line missing on the world map** (it showed on the minimap): it was drawn under the map's explored areas; it is drawn above the map's own art now, under the quest marks.
+- **"|H[Item][Item] has been added to your appearance collection"**: the server sends a broken item link in that message; pfUI's chat shows the item's real link instead.
+
 ## 1.0.18
 
 ### Changed
