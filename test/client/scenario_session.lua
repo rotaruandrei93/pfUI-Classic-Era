@@ -2547,6 +2547,14 @@ do
   check(C and C.nampower and C.ui and C.curses, "cursive: loaded (its own files)")
   if C and C.nampower and C.ui and C.curses then
     local curses = C.curses
+    -- off until switched on; while on, pfUI's mark tracking is hidden (both list the marked mobs)
+    check(not C.db.profile.enabled, "cursive: off by default")
+    mock.safecall("cursive: switch on", function() C.db.profile.enabled = true C.core.enable() end)
+    local mt = G.pfUI.marktracking
+    if mt then
+      mock.safecall("marktracking: a pass", function() mt:SetSuppressed(G.pfUI_Cursive_On()) end)
+      check(not mt:IsShown() and not G.pfUI.unlock:IsShown(), "cursive on: pfUI's mark tracking stays hidden")
+    end
     local saved = {}
     local names = { "UnitExists", "UnitGUID", "UnitName", "UnitHealth", "UnitHealthMax", "UnitCanAttack", "UnitIsEnemy",
       "UnitAffectingCombat", "UnitIsDead", "UnitIsVisible", "UnitReaction", "UnitAura", "UnitClassification", "UnitIsPlayer",
@@ -2654,6 +2662,8 @@ do
     mock.Tick(3)
     mock.Tick(3)
     check(not C.ui.rootBarFrame.caption:IsShown(), "cursive: and not on its own, with no bars")
+    mock.safecall("cursive: switch off", function() C.db.profile.enabled = false C.core.disable() end)
+    check(not G.pfUI_Cursive_On(), "cursive: off again")
   end
 end
 

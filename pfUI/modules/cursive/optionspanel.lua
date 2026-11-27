@@ -46,8 +46,8 @@ function Cursive:BuildOptionsPanel()
 			if v then Cursive.core.enable() else Cursive.core.disable() end
 		end,
 		reset = function()
-			Cursive.db.profile.enabled = true
-			Cursive.core.enable()
+			Cursive.db.profile.enabled = false
+			Cursive.core.disable()
 		end,
 	}
 	local faerieFireSetting = {

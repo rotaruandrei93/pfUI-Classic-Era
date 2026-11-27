@@ -295,7 +295,22 @@ end))
 -- the clickers are made out of combat (a secure button's unit is set once, when it is made)
 pfUI.api.AfterCombat("cursive_clickers", MakeClickers)
 
+function pfUI_Cursive_On()
+  return Cursive and Cursive.db and Cursive.db.profile and Cursive.db.profile.enabled and true or false
+end
+
 -- [[ pfUI's settings and look ]]
 pfUI:RegisterModule("cursive", function()
+  -- while Cursive is on, pfUI's mark tracking is hidden: both list the marked mobs, and only one at a time
+  local function Sync()
+    if pfUI.marktracking and pfUI.marktracking.SetSuppressed then pfUI.marktracking:SetSuppressed(pfUI_Cursive_On()) end
+  end
+  if Cursive.core and not Cursive.core.pfSynced then
+    Cursive.core.pfSynced = true
+    local enable, disable = Cursive.core.enable, Cursive.core.disable
+    Cursive.core.enable = function(...) enable(...) Sync() end
+    Cursive.core.disable = function(...) disable(...) Sync() end
+  end
+  Sync()
   pfUI_Cursive_FlushPages()
 end)
