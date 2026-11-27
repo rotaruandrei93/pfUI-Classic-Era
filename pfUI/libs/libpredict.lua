@@ -154,7 +154,7 @@ local function OnOwnCastStart(spellId, castGUID)
   local castTime = startMs and endMs - startMs or 0
 
   libpredict.sender.castGUID = castGUID
-  libpredict.sender.delayMs = 0
+  libpredict.sender.endMs = endMs -- (the cast's end: a pushback moves it, UNIT_SPELLCAST_DELAYED)
   libpredict.sender.current_cast = spellName
   libpredict.sender.current_cast_target = target
 
@@ -816,11 +816,12 @@ libpredict.sender:SetScript("OnEvent", pfScript("OnEvent", function()
       -- must not cancel the heal that is still casting
       if arg2 == this.castGUID then onCastFailed() end
     elseif event == "UNIT_SPELLCAST_DELAYED" then
-      -- delayTimeMs is the pushback so far; HealComm wants each step
-      local _, _, _, _, _, _, _, _, _, _, delayMs = C_Spell.CastingInfo()
-      if this.healing and delayMs and delayMs > this.delayMs then
-        local step = delayMs - this.delayMs
-        this.delayMs = delayMs
+      -- each pushback step is how far the cast's end moved (1.14's cast info has no pushback total:
+      -- the heal estimate kept the first end and was gone before the heal landed)
+      local _, _, _, _, endMs = C_Spell.CastingInfo()
+      if this.healing and endMs and this.endMs and endMs > this.endMs then
+        local step = endMs - this.endMs
+        this.endMs = endMs
         libpredict:HealDelay(player, step)
         this:SendHealCommMsg("Healdelay/" .. step .. "/")
       end
