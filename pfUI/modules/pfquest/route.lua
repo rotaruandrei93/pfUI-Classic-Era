@@ -656,7 +656,6 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   local nextcell = modulo(below + 1, 108)
   local ncol, nrow = modulo(nextcell, 9), floor(nextcell / 9)
   this.blend:SetTexCoord((ncol * 56) / 512, ((ncol + 1) * 56) / 512, (nrow * 42) / 512, ((nrow + 1) * 42) / 512)
-  this.blend:SetVertexColor(r, g, b)
   this.blendFrac = frac
 
   -- guess area based on node count
@@ -678,6 +677,9 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- update arrow
   this.model:SetTexCoord(xstart, xend, ystart, yend)
   this.model:SetVertexColor(r, g, b)
+  -- (the in-between picture in the same colour: it had the plain gradient colour while the arrow was
+  -- brightened near a target, and the arrow flickered green / grey as the two traded places)
+  this.blend:SetVertexColor(r, g, b)
 
   -- recalculate values on target change
   if target ~= lasttarget then
