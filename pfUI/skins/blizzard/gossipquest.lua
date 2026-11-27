@@ -161,6 +161,22 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
     if G(name) then G(name):HookScript("OnShow", pfScript("OnShow", Recolor)) end
   end
 
+  -- the dot beside a quest or gossip line: the game puts it at the line's top left, sized for its own
+  -- font, so beside pfUI's font it hung below the text; centred on the text's first line instead
+  for _, prefix in pairs({ "QuestTitleButton", "GossipTitleButton" }) do
+    for i = 1, 32 do
+      local button = G(prefix .. i)
+      if not button then break end
+      local icon = G(prefix .. i .. "QuestIcon") or G(prefix .. i .. "GossipIcon")
+      local text = button.GetFontString and button:GetFontString()
+      if icon and text then
+        local _, size = text:GetFont()
+        icon:ClearAllPoints()
+        icon:SetPoint("CENTER", text, "TOPLEFT", -10, -(size or 12) / 2)
+      end
+    end
+  end
+
   for _, f in pairs(frames) do
     local frameName = f
     local frame = G(frameName.."Frame")
