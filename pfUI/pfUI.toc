@@ -3,7 +3,7 @@
 ## Author: Shagu - modified by me0wg4ming & brues - Classic Era port by rotaruandrei93
 ## Notes: A complete user interface replacement.
 ## Notes-ruRU: Полная замена пользовательского интерфейса.
-## Version: 1.0.12
+## Version: 1.0.13
 ## SavedVariables: pfUI_profiles, pfUI_addon_profiles, pfUI_cache, pfUI_combatlog, pfUI_automarker, pfUI_aux, pfQuest_questcache, pfQuest_global, pfQuest_turtlecount, DPSMateSettings, RINSE_CONFIG
 ## SavedVariablesPerCharacter: pfUI_config, pfUI_init, pfUI_playerDB, pfUI_eqmgr, pfUI_totems, pfUI_trinketmenu, pfUI_outfitter, pfQuest_config, pfBrowser_fav, pfQuest_history, pfQuest_colors, pfQuest_server, pfQuest_track, CursiveDB, RINSE_CHAR_CONFIG
 ## X-Website: https://github.com/rotaruandrei93/pfUI-Classic-Era

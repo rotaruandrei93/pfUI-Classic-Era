@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.13
+
+### Fixed
+- **Everything was looted at once, Shift or not**: the option "Disable Loot Confirmation Dialog (Without Group)" also took every item when loot opened. It now only skips the bind question; Shift and the game's Auto Loot setting decide again.
+
 ## 1.0.12
 
 ### Fixed
