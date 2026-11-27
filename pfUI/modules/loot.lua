@@ -572,7 +572,10 @@ pfUI:RegisterModule("loot", function ()
     end
 
     if event == "LOOT_OPENED" then
-      ShowUIPanel(this)
+      -- shown directly: ShowUIPanel refuses an addon's call in combat (CheckProtectedFunctionsAllowed),
+      -- the window stayed closed and the loot was closed with it. It is no managed panel (Escape closes
+      -- it through UISpecialFrames).
+      this:Show()
 
       if(not this:IsShown()) then
         -- 1.14 hands auto loot over with the event (arg1), like Blizzard's LootFrame reads it
@@ -599,7 +602,7 @@ pfUI:RegisterModule("loot", function ()
 
     if event == "LOOT_CLOSED" then
       StaticPopup_Hide("LOOT_BIND")
-      HideUIPanel(this)
+      this:Hide() -- (directly, as it is shown: HideUIPanel refuses an addon's call in combat)
       for _, v in pairs(this.slots) do
         v:Hide()
       end
