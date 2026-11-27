@@ -1,4 +1,12 @@
 pfUI:RegisterModule("loot", function ()
+  -- a loot slot in 1.12's order: texture, name, quantity, quality, locked. 1.14 put a currency ID
+  -- before the quality, so the 4th value was read as the quality and was nil there.
+  local function LootInfo(slot)
+    local texture, item, quantity, a4, a5, a6 = GetLootSlotInfo(slot)
+    if pfUI_Compat114 then return texture, item, quantity, a5 or 0, a6 end
+    return texture, item, quantity, a4 or 0, a5
+  end
+
   local rawborder, border = GetBorderSize()
 
   pfUI.loot = CreateFrame("Frame", "pfLootFrame", UIParent)
@@ -40,7 +48,7 @@ pfUI:RegisterModule("loot", function ()
     local slot = pfUI.loot.selectedSlot or 0
     local to = table.getn(candidates)
     if to >= 1 then
-      local _,_,_,quality = GetLootSlotInfo(slot)
+      local _,_,_,quality = LootInfo(slot)
       if quality >= tonumber(C.loot.rollannouncequal) then
         SendChatMessageWide(T["Random Rolling"].." "..GetLootSlotLink(slot))
         if C.loot.rollannounce == "1" then
@@ -360,7 +368,7 @@ pfUI:RegisterModule("loot", function ()
     if items > 0 then
       local real = 0
       for i=1, items do
-        local texture, item, quantity, quality, locked = GetLootSlotInfo(i)
+        local texture, item, quantity, quality, locked = LootInfo(i)
         if texture then real = real + 1 end
       end
 
@@ -368,7 +376,7 @@ pfUI:RegisterModule("loot", function ()
       for id=0, items do
         if GetLootSlotInfo(id) then
           local slot = pfUI.loot.slots[slotid] or pfUI.loot:CreateSlot(slotid)
-          local texture, item, quantity, quality, locked = GetLootSlotInfo(id)
+          local texture, item, quantity, quality, locked = LootInfo(id)
           local color = ITEM_QUALITY_COLORS[quality]
 
           if(LootSlotIsCoin(id)) then
