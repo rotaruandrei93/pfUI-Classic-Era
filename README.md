@@ -5,7 +5,7 @@
 **The complete pfUI interface for the WoW Classic Era client (1.14)**
 Made for Turtle WoW based servers on that client — RavenCraft *Mysteries of Azeroth* and CapyCraft / Capybara Paradise — and works on any 1.14 Classic Era server.
 
-[![Version](https://img.shields.io/badge/version-1.0.23-33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.24-33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases/latest)
 ![Client](https://img.shields.io/badge/client-1.14%20Classic%20Era-blue)
 ![No DLLs](https://img.shields.io/badge/DLLs-none%20needed-green)
 
