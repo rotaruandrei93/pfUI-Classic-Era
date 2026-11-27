@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.20
+
+### Fixed
+- **Quest window text unreadable after Cancel**: going back to the quest giver's greeting left its text in the parchment's dark ink on pfUI's dark page. Every quest page is recoloured when it shows now.
+
 ## 1.0.19
 
 ### Fixed
