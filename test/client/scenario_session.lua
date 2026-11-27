@@ -2619,6 +2619,12 @@ do
     check(not curses.guids[GUID]["curse of agony"], "cursive: a resisted curse is not tracked")
     G.CombatLogGetCurrentEventInfo = saved.CombatLogGetCurrentEventInfo
 
+    -- its minimap button: the tooltip names Cursive, the right-click menu opens (in pfUI's look)
+    check(G.CursiveOptions and G.CursiveOptions:GetTitle() == "Cursive", "cursive: its minimap button is Cursive's ("
+      .. tostring(G.CursiveOptions and G.CursiveOptions:GetTitle()) .. ")")
+    local menuOk = mock.safecall("cursive: quick menu", function() G.CursiveOptions:OpenMenu(G.UIParent) end)
+    check(G.Dewdrop20Level1 and G.Dewdrop20Level1:IsShown(), "cursive: its quick menu opens")
+    mock.safecall("cursive: quick menu closed", function() G.AceLibrary("Dewdrop-2.0"):Close() end)
     step("cursive: settings", function() G.SlashCmdList.CURSIVE("") end)
     local pages = G.pfUI.gui:GetPages()
     check(G.pfUI.gui:IsShown() and pages["cursive.cursive"] and pages["cursive.bars"] and pages["cursive.mobfilters"]
@@ -2632,6 +2638,7 @@ do
     mock.Tick(5)
     check(G.pfUI_Cursive_env.UnitExists(GUID) and G.pfUI_Cursive_env.UnitName(GUID) == "Kobold" and curses.guids[GUID]
       and bar:IsShown(), "cursive: a mob no unit shows any more keeps its bar and timers")
+    check(C.ui.rootBarFrame.caption:IsShown(), "cursive: its title shows with its bars")
 
     for _, n in ipairs(names) do G[n] = saved[n] end
     curses.guids[GUID] = nil
@@ -2639,6 +2646,8 @@ do
     curses.trackedCurseIds = tracked
     G.pfUI_Cursive_Forget(GUID)
     mock.Tick(3)
+    mock.Tick(3)
+    check(not C.ui.rootBarFrame.caption:IsShown(), "cursive: and not on its own, with no bars")
   end
 end
 
