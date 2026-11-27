@@ -1121,6 +1121,16 @@ function pfMap:NodeLeave()
   pfMap:ReleaseNodeTooltip(this)
 end
 
+-- a world-map pin's frame level: above its map surface's own art by a margin. (1.14: the map canvas
+-- sits at a high level and its explored-area art above it, so the fixed 240 of 1.12 drew the pins
+-- under the explored parts of a zone: only those in unexplored parts showed; a new parent also
+-- resets a frame's level, so this runs again after SetParent.)
+function pfMap:SetPinLevel(frame)
+  local parent = frame:GetParent()
+  local base = pfUI_Compat114 and parent and parent:GetFrameLevel() or 0
+  frame:SetFrameLevel(math.min(base + 240 + (frame.layer or 0), 9990))
+end
+
 function pfMap:BuildNode(name, parent)
   local f = CreateFrame("Button", name, parent)
   f.worldmap = parent == WorldMapButton
@@ -1365,7 +1375,11 @@ function pfMap:UpdateNode(frame, node, color, obj, distance)
     -- City maps such as Ironforge draw their detailed map artwork above the
     -- normal outdoor-map pin layer. Keep world-map pins above that artwork;
     -- minimap pins retain their existing compact layer range.
-    frame:SetFrameLevel((obj == "minimap" and 4 or 240) + frame.layer)
+    if obj == "minimap" then
+      frame:SetFrameLevel(4 + frame.layer)
+    else
+      pfMap:SetPinLevel(frame)
+    end
   end
 
   if frame.updateTexture or frame.updateVertex or frame.updateColor or frame.updateLayer then
@@ -1779,6 +1793,7 @@ function pfMap:UpdateNodes()
         end
         if pfMap.pins[i]:GetParent() ~= mapParent then
           pfMap.pins[i]:SetParent(mapParent)
+          pfMap:SetPinLevel(pfMap.pins[i])
           pfMap.pins[i].lastX = nil
           pfMap.pins[i].lastY = nil
         end
@@ -2350,6 +2365,7 @@ function pfMap:PrepareHiddenMapPins()
     end
     if pin:GetParent() ~= WorldMapButton then
       pin:SetParent(WorldMapButton)
+      self:SetPinLevel(pin)
       pin.lastX, pin.lastY = nil, nil
     end
     if pin.node ~= node or self.dirtyNodes[node]
