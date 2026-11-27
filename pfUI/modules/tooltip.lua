@@ -90,24 +90,11 @@ pfUI:RegisterModule("tooltip", function ()
   end
 
   pfUI.tooltip:SetAllPoints()
-  pfUI.tooltip:SetScript("OnShow", pfScript("OnShow", function()
-      -- (1.12 with ClassicAPI: GetItem / GetSpell give the ID third; 1.14: GetItem gives
-      -- name, link and GetSpell name, spellID)
-      if C.tooltip.itemid == "1" and GameTooltip:HasItem() then
-        local itemID = GetTooltipItemID(GameTooltip)
-        if itemID then
-          GameTooltip:AddLine(T["ItemID"] .. ": " .. itemID, .25,.5,1)
-          GameTooltip:Show()
-        end
-      elseif C.tooltip.spellid == "1" and GameTooltip:HasSpell() then
-        local _, second, third = GameTooltip:GetSpell()
-        local spellID = third or (type(second) == "number" and second) or nil
-        if spellID then
-          GameTooltip:AddLine("SpellID: " .. spellID, .25,.5,1)
-          GameTooltip:Show()
-        end
-      end
-
+  -- puts the tooltip where the position setting says, when the game left it at its default spot
+  -- (ANCHOR_NONE). Run when it shows, and again each time the game sets its default spot: on 1.14 the
+  -- tooltip stays shown from one mob to the next and the game moved it back to its own spot near the
+  -- bags without a new OnShow.
+  local function PlaceTooltip()
       if GameTooltip:GetAnchorType() == "ANCHOR_NONE" then
         GameTooltip:ClearAllPoints()
         if C.tooltip.position == "bottom" then
@@ -131,12 +118,38 @@ pfUI:RegisterModule("tooltip", function ()
             GameTooltip:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -5, 5)
           end
         elseif C.tooltip.position == "free" then
-          local point = this:GetAnchorPoint()
+          local point = pfUI.tooltip:GetAnchorPoint()
           if point then
-            GameTooltip:SetPoint(point, this.anchorframe, point, 0, 0)
+            GameTooltip:SetPoint(point, pfUI.tooltip.anchorframe, point, 0, 0)
           end
         end
       end
+  end
+  if C.tooltip.position ~= "cursor" then
+    hooksecurefunc("GameTooltip_SetDefaultAnchor", function(tooltip)
+      if tooltip == GameTooltip then PlaceTooltip() end
+    end)
+  end
+
+  pfUI.tooltip:SetScript("OnShow", pfScript("OnShow", function()
+      -- (1.12 with ClassicAPI: GetItem / GetSpell give the ID third; 1.14: GetItem gives
+      -- name, link and GetSpell name, spellID)
+      if C.tooltip.itemid == "1" and GameTooltip:HasItem() then
+        local itemID = GetTooltipItemID(GameTooltip)
+        if itemID then
+          GameTooltip:AddLine(T["ItemID"] .. ": " .. itemID, .25,.5,1)
+          GameTooltip:Show()
+        end
+      elseif C.tooltip.spellid == "1" and GameTooltip:HasSpell() then
+        local _, second, third = GameTooltip:GetSpell()
+        local spellID = third or (type(second) == "number" and second) or nil
+        if spellID then
+          GameTooltip:AddLine("SpellID: " .. spellID, .25,.5,1)
+          GameTooltip:Show()
+        end
+      end
+
+      PlaceTooltip()
     end))
 
   pfUI.tooltipStatusBar = CreateFrame('Frame', nil, GameTooltipStatusBar)
