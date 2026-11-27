@@ -398,6 +398,12 @@ end
 C_Timer.NewTicker(.2, function()
   for frame in pairs(visibilityframes) do
     if frame.tick or frame.chain then frame:UpdateVisibility() end
+    -- (1.14 fires no unit events for a chained unit such as "targettarget": its bars and auras
+    -- are read here while it shows, or they kept what they had when the unit last changed)
+    if frame.chain and pfUI_Compat114 and frame:IsVisible() then
+      pfUI.uf:QueueUpdate(frame, "base")
+      pfUI.uf:QueueUpdate(frame, "aura")
+    end
   end
 end)
 
@@ -424,6 +430,9 @@ local VISIBILITY_EVENTS = {
 -- with its GUID events: the focus, and the focus's target, whose unit events
 -- ClassicAPI fires as "focustarget" from the unit's own fields.
 local CHAIN_TOKENS = { focus = true, focustarget = true }
+-- (1.14: a GUID is no unit token there, so UNIT_TARGET of the target -- a link of every
+-- "targettarget" chain -- is followed by its token: the target-of-target frame then hears it retarget)
+if pfUI_Compat114 then CHAIN_TOKENS.target = true end
 
 -- The events a frame hears hidden or not: the visibility events that concern
 -- the unit it was created for (raid.lua remaps a raid frame's label, so this is
