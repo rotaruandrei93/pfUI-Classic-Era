@@ -447,6 +447,22 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
 
   b:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
 
+  -- a disabled button looks disabled: its text grey while the game has it off (Continue on a quest
+  -- whose items are missing looked clickable), its own colour again when it is turned back on
+  local text = b.GetFontString and b:GetFontString()
+  if text and b.IsEnabled then
+    local tr, tg, tb, ta = text:GetTextColor()
+    -- (read off a button that is off already, that is the grey: the normal colour is then white)
+    if not b:IsEnabled() then tr, tg, tb, ta = 1, 1, 1, 1 end
+    local function ShowState()
+      if b:IsEnabled() then text:SetTextColor(tr, tg, tb, ta) else text:SetTextColor(.5, .5, .5, 1) end
+    end
+    Reapply(b, "Disable", ShowState)
+    Reapply(b, "Enable", ShowState)
+    Reapply(b, "SetEnabled", ShowState)
+    ShowState()
+  end
+
   -- the highlight follows Lock/UnlockHighlight (Blizzard's calls included) through hooks:
   -- replacing the methods would taint every Blizzard button skinned here
   Reapply(b, "LockHighlight", function()
