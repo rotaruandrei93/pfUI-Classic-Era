@@ -10,6 +10,9 @@ pfUI:RegisterModule("chatscroll", function ()
   local accent = { .2, 1, .8 }
   local PULSE = .45
   local buttons = {}
+  -- (the watcher below looks ten times a second; a scroll, a new line or the mouse wakes it at once)
+  local wait, pulsing, woken = 0, false, true
+  local function Wake() woken = true end
 
   local function SetBorder(btn, r, g, b, a)
     local frame = btn.backdrop or btn
@@ -35,8 +38,8 @@ pfUI:RegisterModule("chatscroll", function ()
     btn.glow:Hide()
 
     btn.pulse, btn.unread, btn.state = 0, false, nil
-    btn:SetScript("OnEnter", pfScript("OnEnter", function(self) self.over = true; self.icon:SetVertexColor(1, 1, 1, 1) end))
-    btn:SetScript("OnLeave", pfScript("OnLeave", function(self) self.over = nil; self.icon:SetVertexColor(1, 1, 1, .9) end))
+    btn:SetScript("OnEnter", pfScript("OnEnter", function(self) self.over = true; Wake(); self.icon:SetVertexColor(1, 1, 1, 1) end))
+    btn:SetScript("OnLeave", pfScript("OnLeave", function(self) self.over = nil; Wake(); self.icon:SetVertexColor(1, 1, 1, .9) end))
     btn:SetScript("OnClick", pfScript("OnClick", function(self)
       chatFrame:ScrollToBottom()
       self.unread = false
@@ -52,6 +55,9 @@ pfUI:RegisterModule("chatscroll", function ()
     local chatFrame = _G["ChatFrame" .. i]
     if chatFrame then
       local btn = CreateScrollButton(chatFrame, i)
+      for _, method in ipairs({ "ScrollUp", "ScrollDown", "ScrollToTop", "ScrollToBottom", "PageUp", "PageDown", "SetScrollOffset", "AddMessage" }) do
+        if chatFrame[method] then hooksecurefunc(chatFrame, method, Wake) end
+      end
       if chatFrame ~= ChatFrame2 then
         -- a line that arrives while the window is scrolled up leaves it scrolled up
         hooksecurefunc(chatFrame, "AddMessage", function(self)
@@ -67,6 +73,9 @@ pfUI:RegisterModule("chatscroll", function ()
 
   local watcher = CreateFrame("Frame")
   watcher:SetScript("OnUpdate", pfScript("OnUpdate", function(_, elapsed)
+    wait = wait + (elapsed or 0)
+    if not pulsing and not woken and wait < .1 then return end
+    elapsed, wait, pulsing, woken = wait, 0, false, false
     for _, btn in ipairs(buttons) do
       local chatFrame = btn.chat
       local show = chatFrame:IsVisible() and not chatFrame:AtBottom()
@@ -92,6 +101,7 @@ pfUI:RegisterModule("chatscroll", function ()
           btn.pulse = math.max(0, btn.pulse - (elapsed or 0))
           local a = .15 + math.sin((1 - btn.pulse / PULSE) * math.pi) * .55
           if a > glow then glow = a end
+          if btn.pulse > 0 then pulsing = true end
         end
       end
       -- (only when it changes: hiding the glow of every chat's button every frame made the game

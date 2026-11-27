@@ -1188,18 +1188,22 @@ pfUI:RegisterModule("outfitter", function ()
     if o.kind == "partial" and o.accessory then return "accessory" end
     return o.kind
   end
+  local ticksOn -- (the slot ticks were last shown: once hidden they stay hidden without being looked at)
   Refresh = function()
     if not panel:IsShown() then selected = nil end
     -- the slot ticks and Enable all / none: while an outfit is selected
-    for _, slot in ipairs(SLOTS) do
-      local cb = Tick(slot)
-      if cb then
-        cb:SetShown(selected and true or false)
-        if selected then cb:SetChecked(selected.items[slot] ~= nil) end
+    if selected or ticksOn ~= false then
+      for _, slot in ipairs(SLOTS) do
+        local cb = Tick(slot)
+        if cb then
+          cb:SetShown(selected and true or false)
+          if selected then cb:SetChecked(selected.items[slot] ~= nil) end
+        end
       end
+      enableNone:SetShown(selected and true or false)
+      enableAll:SetShown(selected and true or false)
+      ticksOn = selected and true or false
     end
-    enableNone:SetShown(selected and true or false)
-    enableAll:SetShown(selected and true or false)
     if of.display then of.display:Update() end
     if not panel:IsShown() then return end
 
@@ -1304,7 +1308,8 @@ pfUI:RegisterModule("outfitter", function ()
       if o and active[s.id] and not db.specialOff[s.id] and next(o.items) then table.insert(names, "|cff33ff33" .. o.name .. "|r") end
     end
     -- (shown with no outfit worn too: the button is the way to put one on)
-    self.text:SetText(#names > 0 and table.concat(names, ", ") or ("|cff999999" .. T["No outfit"] .. "|r"))
+    local text = #names > 0 and table.concat(names, ", ") or ("|cff999999" .. T["No outfit"] .. "|r")
+    if self.shownText ~= text then self.shownText = text; self.text:SetText(text) end
     self:Show()
   end
   of.display = display
