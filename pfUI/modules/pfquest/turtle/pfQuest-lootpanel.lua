@@ -147,26 +147,13 @@ panel:RegisterForDrag("LeftButton")
 panel:SetScript("OnDragStart", pfScript("OnDragStart", function() this:StartMoving() end))
 panel:SetScript("OnDragStop", pfScript("OnDragStop", function() this:StopMovingOrSizing() end))
 
-panel:SetBackdrop({
-  bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-  edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-  tile = true, tileSize = 16, edgeSize = 16,
-  insets = { left = 4, right = 4, top = 4, bottom = 4 },
-})
-panel:SetBackdropColor(0, 0, 0, 0.9)
-panel:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+-- (pfUI: its window look -- backdrop, border, shadow -- and its close button)
+pfUI.api.CreateBackdrop(panel, nil, true, .9)
+pfUI.api.CreateBackdropShadow(panel)
 
-local closeButton = CreateFrame("Button", nil, panel)
-closeButton:SetWidth(14)
-closeButton:SetHeight(14)
-closeButton:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -3, -3)
+local closeButton = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
 closeButton:SetFrameLevel(panel:GetFrameLevel() + 10)
-closeButton.text = closeButton:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-closeButton.text:SetPoint("CENTER", closeButton, "CENTER", 0, 0)
-closeButton.text:SetText("x")
-closeButton.text:SetTextColor(0.8, 0.3, 0.3)
-closeButton:SetScript("OnEnter", pfScript("OnEnter", function() closeButton.text:SetTextColor(1, 1, 1) end))
-closeButton:SetScript("OnLeave", pfScript("OnLeave", function() closeButton.text:SetTextColor(0.8, 0.3, 0.3) end))
+pfUI.api.SkinCloseButton(closeButton, panel, -3, -3)
 closeButton:SetScript("OnClick", pfScript("OnClick", function() pfQuestLoot.Hide() end))
 
 panel.header = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -231,7 +218,7 @@ local function GetButton(index)
   button.icon:SetAllPoints(button)
 
   button.chanceText = button:CreateFontString(nil, "OVERLAY")
-  button.chanceText:SetFont("Fonts\\FRIZQT__.TTF", 9, "OUTLINE")
+  button.chanceText:SetFont(pfUI.font_default or "Fonts\\FRIZQT__.TTF", 9, "OUTLINE")
   button.chanceText:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 1, -1)
   button.chanceText:SetTextColor(1, 1, 0)
 

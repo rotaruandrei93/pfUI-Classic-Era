@@ -29,6 +29,19 @@ pfUI:RegisterModule("bubbles", function ()
     end
     local br, bg, bb = GetStringColor(C.chat.bubbles.background)
     f.frame.backdrop:SetBackdropColor(br, bg, bb, tonumber(C.chat.bubbles.alpha) or .75)
+
+    -- the box fits pfUI's text, not the game's bubble (sized for its larger font): the text on one
+    -- line up to the maximum width, wrapped past it, and the padding around it
+    local text = f.frame.text
+    local pad = tonumber(C.chat.bubbles.padding) or 6
+    local maxwidth = tonumber(C.chat.bubbles.maxwidth) or 300
+    text:ClearAllPoints()
+    text:SetPoint("CENTER", f.frame, "CENTER", 0, 0)
+    text:SetWidth(maxwidth)
+    text:SetWidth(math.min(text:GetStringWidth() + 2, maxwidth))
+    f.frame.backdrop:ClearAllPoints()
+    f.frame.backdrop:SetPoint("TOPLEFT", text, "TOPLEFT", -pad, pad)
+    f.frame.backdrop:SetPoint("BOTTOMRIGHT", text, "BOTTOMRIGHT", pad, -pad)
   end
 
   function pfUI.bubbles:ScanBubbles()
@@ -63,17 +76,10 @@ pfUI:RegisterModule("bubbles", function ()
           f.frame.text:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
           f.frame.text:SetJustifyH("CENTER")
           f.frame.text:SetJustifyV("CENTER")
-          f.frame.text:SetAllPoints(f.frame)
+          f.frame.text:SetWordWrap(true)
 
           CreateBackdrop(f.frame, nil, nil, alpha)
           CreateBackdropShadow(f.frame)
-          if f.inner then
-            f.frame.backdrop:SetPoint("TOPLEFT", f.inner, "TOPLEFT", 0, 0)
-            f.frame.backdrop:SetPoint("BOTTOMRIGHT", f.inner, "BOTTOMRIGHT", 0, 0)
-          else
-            f.frame.backdrop:SetPoint("TOPLEFT", f, "TOPLEFT", -10, -10)
-            f.frame.backdrop:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 10, 10)
-          end
 
           pfUI.bubbles:ProcessBubble(f)
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.18
+
+### Changed
+- **Chat bubbles** fit their text: the box is sized around pfUI's text (the font size stays), with new "Chat Bubble Padding" and "Chat Bubble Max Width" settings (Chat » Chat Bubbles); longer messages wrap.
+- **pfQuest's item drop panel** in pfUI's look (window, shadow, close button, font).
+
+### Fixed
+- **pfQuest map hints on a zone map** said "Ctrl-Alt-Click To Show Item Drops", but holding Ctrl hides those marks: they say Alt-Click now. Continent marks keep their Ctrl hints.
+
 ## 1.0.17
 
 ### Changed

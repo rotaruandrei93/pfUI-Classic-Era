@@ -931,6 +931,8 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("chat",       "bubbles",     "alpha",            ".75")
   pfUI:UpdateConfig("chat",       "bubbles",     "bordercolor",      "0,0,0,1")
   pfUI:UpdateConfig("chat",       "bubbles",     "background",       "0,0,0,1")
+  pfUI:UpdateConfig("chat",       "bubbles",     "padding",          "6")
+  pfUI:UpdateConfig("chat",       "bubbles",     "maxwidth",         "300")
 
   pfUI:UpdateConfig("nameplates", nil,           "showhostile",                "1")
   pfUI:UpdateConfig("nameplates", nil,           "showfriendly",               "0")
