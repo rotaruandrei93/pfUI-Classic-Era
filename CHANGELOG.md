@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.16
+
+### Fixed
+- **Quest marks hidden on the world map** where a zone is explored: 1.14's map draws its explored areas above the layer pfQuest used. The marks now sit above the map's own art.
+- **Heal estimate gone before the heal landed** when the cast was pushed back: it now follows the cast's new end.
+- **Target of target (and pet target, party and raid targets, target of target of target) not updating**: 1.14 sends no updates for "someone's target", so these frames now follow their unit themselves.
+- **Quest icon beside a nameplate** (sword, bag): centred on the bar with a small gap before the level, at the default icon position settings.
+
 ## 1.0.15
 
 ### Fixed
