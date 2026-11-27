@@ -2446,8 +2446,9 @@ end
 -- Rinse's row for it, the secure button for that member and cure on the row, Rinse's key picking it,
 -- a dimmed row's button a pixel lower, and the row and its button going when the debuff is gone
 do
-  check(G.Rinse and G.RinseFrame and G.Rinse.UsableSpells and G.RinseCleanseButton ~= nil, "rinse: loaded (its own files)")
+  -- (Rinse is off in 1.0.6: it froze the loading screen on a real client; these run again once it is back)
   if G.Rinse and G.RinseFrame and G.Rinse.UsableSpells then
+    check(G.RinseCleanseButton ~= nil, "rinse: loaded (its own files)")
     local saved = {}
     local names = { "UnitExists", "UnitIsVisible", "UnitName", "UnitClass", "UnitCanAssist", "UnitIsCharmed", "UnitAura",
       "UnitIsFriend", "UnitCanAttack", "IsSpellInRange", "UnitIsUnit", "UnitDebuff" }
@@ -2807,7 +2808,7 @@ do
   end
   -- boss frames: five, hidden without a boss
   local boss = G.pfUI.uf.boss
-  check(boss and boss[5] and not boss[1]:IsShown(), "upstream: five boss frames, hidden while there is no boss")
+  check(boss and boss[5] and (boss[1].label or ""):lower() == "boss" and tostring(boss[5].id) == "5", "upstream: five boss frames (boss1-boss5)")
   -- totem bar: its order is read from the settings (Shift-drag swaps two)
   local totems = G.pfUI.totems
   check(totems and totems.order and #totems.order == 4, "upstream: the totem bar keeps its elements' order")

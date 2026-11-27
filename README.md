@@ -5,7 +5,7 @@
 **The complete pfUI interface for the WoW Classic Era client (1.14)**
 Made for Turtle WoW based servers on that client — RavenCraft *Mysteries of Azeroth* and CapyCraft / Capybara Paradise — and works on any 1.14 Classic Era server.
 
-[![Version](https://img.shields.io/badge/version-1.0.5-33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.0.6-33ffcc)](https://github.com/rotaruandrei93/pfUI-Classic-Era/releases/latest)
 ![Client](https://img.shields.io/badge/client-1.14%20Classic%20Era-blue)
 ![No DLLs](https://img.shields.io/badge/DLLs-none%20needed-green)
 
@@ -46,7 +46,7 @@ The manager takes the newest release and keeps it updated.
 | 💍 **TrinketMenu** | Trinket bar, swap menu and auto queue |
 | 📊 **Character stats** | A full stats panel and enchant checks beside the character window |
 | 📈 **DPSMate** | Damage, healing, deaths, dispels, interrupts and more, per fight and in total |
-| 🧼 **Rinse** | Rinse itself: your group's debuffs you can remove — click a line or press Rinse's key to cure (in combat too) |
+| 🧼 **Rinse** | *Off in 1.0.6 (it froze the loading screen); back in a later version.* Your group's debuffs you can remove — click a line or press Rinse's key to cure |
 | 💀 **Cursive** | Cursive itself, with Turtle WoW's mechanics (Dark Harvest, ticks, combo points): enemies with your DoTs and their timers — click to target, hover to cast with mouseover macros |
 | ⚔️ **Threat meter** | Group threat with the pull-aggro line and a warning sound |
 | 🎯 **Combat helpers** | Proc alerts, auto marker, mark tracking, swing timer with Flurry charges |
@@ -85,7 +85,7 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | `/sas` | Action sets |
 | `/trinket` | TrinketMenu options |
 | `/dps` | DPSMate menu |
-| `/rinse options` · `/cursive` | Rinse / Cursive settings |
+| `/cursive` | Cursive settings |
 | `/pfthreat test` · `/pfthreat info` | Threat meter test / diagnostics |
 | `/pfmail log` | Mail log |
 | `/pfcompat` | What the compatibility layer filled in |

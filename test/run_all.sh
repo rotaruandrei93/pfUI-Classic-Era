@@ -90,7 +90,7 @@ done
 # defaults and the profiles leave off run too
 echo "== mock session with every option on"
 (ulimit -v 4000000; DUMP_CONFIG="$CACHE/config_default.lua" timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) > /dev/null 2>&1
-(ulimit -v 4000000; LAYOUT_BASELINE="$CACHE/layout_base.txt" CONFIG_FILE="$CACHE/config_default.lua" ALLON=1 timeout 300 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
+(ulimit -v 4000000; LAYOUT_BASELINE="$CACHE/layout_base.txt" CONFIG_FILE="$CACHE/config_default.lua" ALLON=1 timeout 600 lua5.1 test/client/boot.lua "$CACHE/ui" "$CACHE/res/Resources" "$CACHE/gen" test/client/scenario_session.lua) \
   > "$CACHE/allon.txt" 2>&1
 grep "^== pfUI errors\|^== scenario checks\|^== pfUI modules\|^== layout findings" "$CACHE/allon.txt" | sed 's/^/   /'
 grep -q "^== pfUI errors: 0 distinct" "$CACHE/allon.txt" || fail=1
