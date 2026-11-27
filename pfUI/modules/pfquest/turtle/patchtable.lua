@@ -692,8 +692,10 @@ end
 
 -- Override NodeEnter to show custom tooltips for ITEM_START nodes
 local originalNodeEnter = pfMap.NodeEnter
+-- (only for a continent pin: those take clicks with Ctrl held; a zone map's pins take them as they
+-- are, and holding Ctrl hides those -- "Ctrl-Alt-Click To Show Item Drops" could not be done there)
 local function AddConfiguredClickModifier(text, tooltip)
-  if pfQuest_config["continentClickThrough"] == "1" and tooltip == WorldMapTooltip then
+  if pfQuest_config["continentClickThrough"] == "1" and tooltip == WorldMapTooltip and this and this.continentPin then
     text = string.gsub(text, "<Shift>%-Click", "<Ctrl>%-<Shift>%-Click")
     text = string.gsub(text, "Remove Nodes", "Hide Nodes")
     text = string.gsub(text, "<Alt>%-Click", "<Ctrl>%-<Alt>%-Click")
@@ -704,7 +706,7 @@ local function AddConfiguredClickModifier(text, tooltip)
 end
 
 local function AddWorldMapHideHint(tooltip)
-  if pfQuest_config["continentClickThrough"] == "1" and tooltip == WorldMapTooltip then
+  if pfQuest_config["continentClickThrough"] == "1" and tooltip == WorldMapTooltip and this and this.continentPin then
     tooltip:AddLine(pfQuest_Loc["<Ctrl>-<Shift>-Click To Hide Nodes"], .6, .6, .6)
   end
 end
