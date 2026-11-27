@@ -362,6 +362,9 @@ pfUI:RegisterModule("tooltip", function ()
           local color = UnitReactionColor[reaction]
           SetBarColor(color.r, color.g, color.b)
           SetTooltipBorder(color.r, color.g, color.b)
+          -- the colour the mouseover tooltip's name gets, kept when SetUnit
+          -- rebuilds the tooltip (SetUnit itself leaves the name uncoloured)
+          GameTooltipTextLeft1:SetTextColor(GameTooltip_UnitColor(unit))
         end
         if pvptitle ~= name and pvptitle ~= "" then
           GameTooltip:AppendText(" |cff666666["..pvptitle.."]|r")
@@ -415,9 +418,7 @@ pfUI:RegisterModule("tooltip", function ()
     end
 
   if C.tooltip.aurasource == "1" or C.tooltip.spellid == "1" then
-    hooksecurefunc(GameTooltip, "SetUnitAura", function(self, ...)
-      local aura = C_UnitAuras.GetAuraDataByIndex(...)
-      if not aura then return end
+    local function AddAuraLines(self, aura)
       if C.tooltip.aurasource == "1" then
         local caster = aura.sourceUnit and UnitName(aura.sourceUnit)
         if not caster and aura.sourceGUID then
@@ -440,6 +441,30 @@ pfUI:RegisterModule("tooltip", function ()
         self:AddLine("SpellID: " .. aura.spellId, .25,.5,1)
       end
       self:Show()
+    end
+
+    hooksecurefunc(GameTooltip, "SetUnitAura", function(self, ...)
+      local aura = C_UnitAuras.GetAuraDataByIndex(...)
+      if aura then AddAuraLines(self, aura) end
     end)
+
+    -- The by-ID setters leave the tooltip as it was for an aura their filter
+    -- rejects. The Buff and Debuff forms put their own range in place of the
+    -- filter's.
+    -- (1.14.2's tooltip has no by-ID setters: nothing to hook there)
+    local function HookByAuraInstanceID(method, range)
+      if not GameTooltip[method] then return end
+      hooksecurefunc(GameTooltip, method, function(self, unit, auraInstanceID, filter)
+        if range then
+          filter = (filter or ""):gsub("HELPFUL", ""):gsub("HARMFUL", "") .. "|" .. range
+        end
+        if C_UnitAuras.IsAuraFilteredOutByInstanceID(unit, auraInstanceID, filter or "") then return end
+        local aura = C_UnitAuras.GetAuraDataByAuraInstanceID(unit, auraInstanceID)
+        if aura then AddAuraLines(self, aura) end
+      end)
+    end
+    HookByAuraInstanceID("SetUnitAuraByAuraInstanceID")
+    HookByAuraInstanceID("SetUnitBuffByAuraInstanceID", "HELPFUL")
+    HookByAuraInstanceID("SetUnitDebuffByAuraInstanceID", "HARMFUL")
   end
 end)

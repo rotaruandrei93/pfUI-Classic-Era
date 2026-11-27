@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.6
+
+### Fixed
+- **The game froze on the loading screen** (1.0.5): the new built-in Rinse caused it. Rinse is switched off in this version until that is fixed; Cursive and everything else are unchanged.
+
+### Added (from pfUI's own updates, 36 changes since the last merge)
+- **Mouseover highlight** on unit frames: a tint, border or glow, with its colour, per frame (Unit Frames » each frame).
+- **Rainbow health bar colour** (Unit Frames » Health Bar Color): the bar's colour cycles through the rainbow.
+- **Boss frames** for an encounter's bosses (boss1–boss5), movable in unlock mode; hold Alt there to move one frame off its stack.
+- **Totem bar**: Shift-drag a totem onto another to swap their places (out of combat).
+- Tooltips: NPC names keep their reaction colour; the loot history window opens by itself and shows who has not rolled.
+
+### Changed
+- Faster: bags lay themselves out once when they open; 3D portraits load one per frame and stay loaded when hidden; empty raid slots no longer listen to every unit; buff and debuff colours are made once.
+- The "new item" glow goes away when you hover the item or close the bags.
+
 ## 1.0.5
 
 ### Changed
