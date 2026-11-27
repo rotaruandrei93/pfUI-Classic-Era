@@ -1150,6 +1150,8 @@ local function SurfaceTop(parent)
   return top
 end
 
+pfMap.MapTopLevel = SurfaceTop
+
 function pfMap:SetPinLevel(frame)
   local parent = frame:GetParent()
   if pfUI_Compat114 and parent then
