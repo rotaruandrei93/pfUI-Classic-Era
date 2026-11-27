@@ -643,7 +643,9 @@ pfUI:RegisterModule("loot", function ()
           LootSlot(slot)
           StaticPopup_Hide("LOOT_BIND")
         end)
-      elseif event == "LOOT_OPENED" then
+      elseif event == "LOOT_OPENED" and not pfUI_Compat114 then
+        -- (1.12 asked no bind question of its own here; on 1.14 LOOT_BIND_CONFIRM above answers it,
+        -- and taking every item at each loot made Shift and the game's auto loot setting do nothing)
         for i=1,GetNumLootItems() do
           LootSlot(i)
         end
