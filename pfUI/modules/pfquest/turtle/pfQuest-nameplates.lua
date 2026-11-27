@@ -232,14 +232,15 @@ local function UpdateCachedSettings()
 end
 
 -- where the icon goes: beside pfUI's level and health bar, centred on the bar (the settings' X / Y
--- offsets move it from there; their defaults, -25 / -5, place it as before beside the level). Without
+-- offsets move it from there; at their defaults, -20 / -8 (the settings' "Icon X / Y Position"), it sits
+-- 3 px left of the level, centred on the bar). Without
 -- pfUI's nameplate, beside the game's plate, as 1.12 placed it.
 local function PlaceIcon(frame, nameplateFrame)
     frame:ClearAllPoints()
     local plate = nameplateFrame.nameplate
     local anchor = plate and (plate.level or plate.health)
     if anchor then
-        frame:SetPoint("RIGHT", anchor, "LEFT", cachedX + 25 - 3, cachedY + 5)
+        frame:SetPoint("RIGHT", anchor, "LEFT", cachedX + 20 - 3, cachedY + 8)
     else
         frame:SetPoint("LEFT", cachedX, cachedY)
     end
