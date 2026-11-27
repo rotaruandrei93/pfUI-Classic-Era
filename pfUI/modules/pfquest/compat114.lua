@@ -89,7 +89,9 @@ local function Zones(c)
   end
   table.sort(list, function(a, b) return a.name < b.name end)
   for i, z in ipairs(list) do zoneOf[z.id] = { c, i } end
-  zones[c] = list
+  -- (an empty list is not kept: asked before the client has its map data, it would leave every
+  -- zone read as its continent for the whole session, and the world map showed no quest pins)
+  if list[1] then zones[c] = list end
   return list
 end
 shim.pfQuest114Zones = Zones

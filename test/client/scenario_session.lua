@@ -2867,6 +2867,36 @@ do
   end
 end
 
+-- pfQuest's pins on the world map (1.0.14 report: none on Elwynn Forest): a zone's list must not stay
+-- empty when it was first asked for before the map data was there
+do
+  local E, pfMap, pfDatabase = G.pfQuest114_env, G.pfMap, G.pfDatabase
+  if E and pfMap and pfDatabase and E.pfQuest114Zones then
+    local CM, saved = G.C_Map, {}
+    for _, k in ipairs({ "GetMapInfo", "GetMapChildrenInfo", "GetBestMapForUnit", "GetPlayerMapPosition" }) do saved[k] = CM[k] end
+    local gc = G.GetCVar
+    local maps = { [1415] = { mapID = 1415, name = "Eastern Kingdoms", parentMapID = 947 },
+      [1429] = { mapID = 1429, name = "Elwynn Forest", parentMapID = 1415 },
+      [1453] = { mapID = 1453, name = "Stormwind City", parentMapID = 1415 },
+      [1414] = { mapID = 1414, name = "Kalimdor", parentMapID = 947 } }
+    CM.GetMapInfo = function(id) return maps[id] end
+    CM.GetMapChildrenInfo = function(id) local r = {} for _, m in pairs(maps) do if m.parentMapID == id then r[#r + 1] = m end end return r end
+    CM.GetBestMapForUnit = function() return 1429 end
+    CM.GetPlayerMapPosition = function() return { GetXY = function() return .5, .4 end } end
+    G.GetCVar = function(k) if k == "minimapZoom" or k == "minimapInsideZoom" then return "0" end return gc(k) end
+    mock.safecall("pfquest: Kobold Vermin on the map", function() pfDatabase:SearchMob("Kobold Vermin", { addon = "PFDB" }) end)
+    step("pfquest: the world map on Elwynn Forest", function() G.ShowUIPanel(G.WorldMapFrame) G.WorldMapFrame:SetMapID(1429) end)
+    mock.Tick(30, 1 / 30)
+    local shown = 0
+    for _, pin in pairs(pfMap.pins or {}) do if pin:IsShown() then shown = shown + 1 end end
+    check(shown > 0, "pfquest: quest pins show on the world map's zone (" .. shown .. " shown)")
+    step("pfquest: close the world map again", function() G.HideUIPanel(G.WorldMapFrame) end)
+    mock.safecall("pfquest: clear the test pins", function() pfMap:DeleteNode("PFDB") pfMap:UpdateNodes() end)
+    for k, v in pairs(saved) do CM[k] = v end
+    G.GetCVar = gc
+  end
+end
+
 -- aux's lists scroll (1.0.9 report: its 1.12 FauxScrollFrame_OnVerticalScroll call errored on 1.14)
 do
   local scrolled, errs = 0, mock.errorCount or 0
