@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.22
+
+### Fixed
+- **Error at login in 1.0.21** ("gossipquest.lua: attempt to call global 'pfScript'"): the new quest-window fix could not start; it works now.
+- **pfQuest error "attempt to compare number with string"** (repeating): a quest whose group tag in the quest log is text, not a number.
+
 ## 1.0.21
 
 ### Fixed
