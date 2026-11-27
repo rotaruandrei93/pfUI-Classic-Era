@@ -2782,3 +2782,39 @@ end
 -- ---------------------------------------------------------------- report
 io.write(("== scenario checks: %d passed, %d failed\n"):format(checks.pass, #checks.fail))
 for _, f in ipairs(checks.fail) do io.write("  FAIL " .. f .. "\n") end
+
+-- ---------------------------------------------------------------- upstream merge be738b67 -> 75916aa5
+do
+  -- the mouseover highlight on a unit frame: shown while the cursor is on it, gone after
+  local pf = G.pfPlayer
+  check(pf and pf.hover, "upstream: unit frames have the mouseover highlight")
+  if pf and pf.hover then
+    mock.safecall("hover in", function() mock.RunScript(pf, "OnEnter") end)
+    local shown = pf.hover:IsShown() or pf.hover.hp:IsShown()
+    mock.safecall("hover out", function() mock.RunScript(pf, "OnLeave") end)
+    check(shown and not pf.hover:IsShown() and not pf.hover.hp:IsShown(),
+      "upstream: the highlight shows while the cursor is on the frame")
+  end
+  -- the animated health colour themes: a bar takes the theme and drops it again
+  local bar = pf and pf.hp and pf.hp.bar
+  local seen = {}
+  local orig = bar and bar.SetStatusBarColor
+  if bar then bar.SetStatusBarColor = function(self, r, g, b, ...) table.insert(seen, r + g * 10 + b * 100) return orig(self, r, g, b, ...) end end
+  local ok = bar and G.pfUI.uf.SetColorTheme and G.pfUI.uf:SetColorTheme(bar, "rainbow")
+  mock.Tick(20)
+  if bar then bar.SetStatusBarColor = orig end
+  check(ok and #seen > 2 and math.abs(seen[1] - seen[#seen]) > .01,
+    "upstream: a health bar takes the Rainbow colour theme, and its colour moves")
+  if ok then
+    check(G.pfUI.uf:SetColorTheme(bar, nil) == false, "upstream: and drops it again")
+    G.pfUI.uf:RefreshUnit(pf, "all")
+  end
+  -- boss frames: five, hidden without a boss
+  local boss = G.pfUI.uf.boss
+  check(boss and boss[5] and not boss[1]:IsShown(), "upstream: five boss frames, hidden while there is no boss")
+  -- totem bar: its order is read from the settings (Shift-drag swaps two)
+  local totems = G.pfUI.totems
+  check(totems and totems.order and #totems.order == 4, "upstream: the totem bar keeps its elements' order")
+  -- the radar reads positions through C_PlayerInfo.UnitPosition (1.14's UnitPosition)
+  check(G.C_PlayerInfo and G.C_PlayerInfo.UnitPosition, "upstream: C_PlayerInfo.UnitPosition for the radar")
+end

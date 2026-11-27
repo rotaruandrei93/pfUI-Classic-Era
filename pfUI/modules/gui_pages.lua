@@ -684,6 +684,12 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       "right:" .. T["Right"],
       "off:" .. T["Disabled"]
     },
+    ["uf_hoverhighlight"] = {
+      "0:" .. T["Disabled"],
+      "tint:" .. T["Tint"],
+      "border:" .. T["Border"],
+      "glow:" .. T["Glow"]
+    },
     ["uf_happiness"] = {
       "0:" .. T["Disabled"],
       "1:" .. T["Face"],
@@ -1015,15 +1021,26 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
 
   -- Turtle WoW's patch-5.mpq ships Noto Sans SC as FZLBJW.TTF, but some
   -- installs replace FRIZQT__.TTF with it instead. SetFont returns nil for a
-  -- file the client can't load, so only offer it where it exists.
-  if gui:CreateFontString():SetFont("Fonts\\FZLBJW.TTF", 12) then
-    table.insert(D.fonts, "Fonts\\FZLBJW.TTF:Noto Sans SC")
-  end
+  -- file the client can't load, so only offer it where it exists. Loading the
+  -- font takes tens of ms, so the test waits for the window's first opening,
+  -- before any page builds its font dropdowns.
+  local fontchecked
+  gui:HookScript("OnShow", pfScript("OnShow", function()
+    if fontchecked then return end
+    fontchecked = true
+    if gui:CreateFontString():SetFont("Fonts\\FZLBJW.TTF", 12) then
+      table.insert(D.fonts, "Fonts\\FZLBJW.TTF:Noto Sans SC")
+    end
+  end))
 
   D.loot_rarity = {}
   for i=0, getn(_G.ITEM_QUALITY_COLORS)-2  do
     local entry = string.format("%d:%s", i, string.format("%s%s%s", _G.ITEM_QUALITY_COLORS[i].hex, _G[string.format("ITEM_QUALITY%d_DESC",i)], FONT_COLOR_CODE_CLOSE))
     table.insert(D.loot_rarity, entry)
+  end
+
+  for _, theme in ipairs(pfUI.uf.colorthemes) do
+    table.insert(D.uf_color, theme.id .. ":" .. T[theme.name])
   end
 
   D.screenshot_battle = {
@@ -1588,11 +1605,12 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     [6] = { "ptarget",     T["Pet-Target"]},
     [7] = { "focus",       T["Focus"] },
     [8] = { "focustarget", T["Focus-Target"] },
-    [9] = { "group",       GROUP },
-    [10] = { "grouptarget", T["Group-Target"]},
-    [11] = { "grouppet",   T["Group-Pet"] },
-    [12] = { "raid",       RAID },
-    [13] = { "raidpet",    T["Raid-Pet"] },
+    [9] = { "boss",        BOSS },
+    [10] = { "group",      GROUP },
+    [11] = { "grouptarget", T["Group-Target"]},
+    [12] = { "grouppet",   T["Group-Pet"] },
+    [13] = { "raid",       RAID },
+    [14] = { "raidpet",    T["Raid-Pet"] },
   }
 
   gui:AddPage("unitframes.clickcast", T["Unit Frames"], T["Click Casting"], function(p)
@@ -1944,6 +1962,8 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       p:Dropdown(T["Offline Transparency"], f, "alpha_offline", D.percent_small, U[c])
       p:Checkbox(T["Enable Aggro Glow"], f, "glowaggro", U[c])
       p:Checkbox(T["Enable Combat Glow"], f, "glowcombat", U[c])
+      p:Dropdown(T["Mouseover Highlight"], f, "hoverhighlight", D.uf_hoverhighlight, U[c])
+      p:Color(T["Mouseover Highlight Color"], f, "hovercolor", U[c])
 
       p:Header(T["Portrait"])
       p:Dropdown(T["Portrait Position"], f, "portrait", D.uf_portrait_position, U[c])
@@ -1993,7 +2013,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
       p:Checkbox(T["Automatic Level Text Color"], f, "levelcolor", U[c])
       p:Checkbox(T["Automatic Class Text Color"], f, "classcolor", U[c])
 
-      if c == "group" or c == "raid" then
+      if c == "group" or c == "raid" or c == "boss" then
         p:Header(T["Castbar"])
         p:Checkbox(T["Enable Castbars"], f, "castbar", U[c])
         p:Number(T["Castbar Height"], f, "castbarheight", U[c], { requires = "castbar" })

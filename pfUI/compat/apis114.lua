@@ -154,6 +154,11 @@ do
   end)
 
   local P = ns("C_PlayerInfo")
+  -- a unit's position as 1.14.2's UnitPosition gives it (y before x, as ClassicAPI up to v1.23.9:
+  -- the radar swaps them back while UnitCombatReach is missing)
+  if _G.UnitPosition then
+    fill(P, "C_PlayerInfo", "UnitPosition", function(unit) return UnitPosition(unit) end)
+  end
   -- "can the player use or wear this item": what the newer API answers. 1.14.2's IsUsableItem is
   -- another question (does it have a Use: effect), and said no for cloth, meat, reagents. The answer
   -- is in the item's tooltip: a requirement the player does not meet (level, class, race, skill,
