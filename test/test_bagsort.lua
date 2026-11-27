@@ -30,20 +30,26 @@ end
 local before = {}
 for id in pairs(ITEMS) do before[id] = total(id) end
 
--- ---- fake client
+-- ---- fake client: a cursor, slots locked until the server confirms a move, stacks that merge up to
+-- their maximum (the rest stays on the cursor)
 local frames = {}
 local idx = {}
 function idx:RegisterEvent(e) self.ev[e] = true end
 function idx:UnregisterEvent(e) self.ev[e] = nil end
 function idx:SetScript(n, f) self.sc[n] = f end
+function idx:Show() self.shown = true end
+function idx:Hide() self.shown = nil end
+function idx:IsShown() return self.shown end
 local mt = { __index = idx }
 local env = setmetatable({}, { __index = _G })
-env.CreateFrame = function() local f = setmetatable({ ev = {}, sc = {} }, mt); frames[#frames + 1] = f; return f end
-env.pfScript = function(_, fn) return function(self, ev, ...) env.event = ev; return fn(self, ev, ...) end end
+env.CreateFrame = function() local f = setmetatable({ ev = {}, sc = {}, shown = true }, mt); frames[#frames + 1] = f; return f end
+env.pfScript = function(_, fn) return function(self, ...) env.this = self; return fn(self, ...) end end
 env.Enum = { ItemClass = { Weapon = 2, Armor = 4, Consumable = 0, Reagent = 5, Tradegoods = 7, Questitem = 12 },
   ItemQuality = { Poor = 0, Common = 1, Uncommon = 2, Rare = 3, Epic = 4 } }
 env.HEARTHSTONE_ITEM_ID = 6948
 env.tinsert = table.insert
+local now = 0
+env.GetTime = function() return now end
 env.GetContainerNumSlots = function(b) return size[b] or 0 end
 env.GetContainerItemInfo = function(b, s)
   local it = bags[b] and bags[b][s]
@@ -52,22 +58,36 @@ env.GetContainerItemInfo = function(b, s)
 end
 env.GetInventoryItemID = function() return nil end
 env.ContainerIDToInventoryID = function(b) return 19 + b end
-local swaps = 0
+local cursor, onlocked = nil, 0
+env.CursorHasItem = function() return cursor ~= nil end
+env.ClearCursor = function() cursor = nil end
+local function pickup(b, s, n)
+  if locked[key(b, s)] then onlocked = onlocked + 1 return end
+  if not cursor then
+    if bags[b][s] then cursor = { b = b, s = s, n = n } end
+    return
+  end
+  local src, dst = bags[cursor.b][cursor.s], bags[b][s]
+  local n2 = cursor.n or src.count
+  locked[key(cursor.b, cursor.s)], locked[key(b, s)] = true, true
+  if not dst then
+    if n2 >= src.count then bags[b][s], bags[cursor.b][cursor.s] = src, nil
+    else bags[b][s] = { id = src.id, count = n2 }; src.count = src.count - n2 end
+    cursor = nil
+  elseif dst.id == src.id then
+    local m = math.min(ITEMS[src.id][5] - dst.count, n2)
+    dst.count = dst.count + m; src.count = src.count - m
+    if src.count == 0 then bags[cursor.b][cursor.s] = nil end
+    if n2 - m <= 0 then cursor = nil end
+  else
+    bags[b][s], bags[cursor.b][cursor.s] = src, dst
+    cursor = nil
+  end
+end
 env.C_Container = {
   GetContainerItemID = function(b, s) local it = bags[b][s]; return it and it.id end,
-  SwapItems = function(sb, ss, db, ds)
-    assert(not locked[key(sb, ss)] and not locked[key(db, ds)], "swap on a locked slot")
-    bags[sb][ss], bags[db][ds] = bags[db][ds], bags[sb][ss]
-    locked[key(sb, ss)], locked[key(db, ds)] = true, true
-    swaps = swaps + 1
-  end,
-  MoveItem = function(sb, ss, db, ds, count)
-    local src, dst = bags[sb][ss], bags[db][ds]
-    assert(src and dst and src.id == dst.id, "merge of different items")
-    dst.count = dst.count + count; src.count = src.count - count
-    if src.count == 0 then bags[sb][ss] = nil end
-    locked[key(sb, ss)], locked[key(db, ds)] = true, true
-  end,
+  PickupContainerItem = function(b, s) pickup(b, s) end,
+  SplitContainerItem = function(b, s, n) if not cursor then pickup(b, s, n) end end,
 }
 env.C_Item = {
   GetItemInfo = function(id) local i = ITEMS[id]; return i[1], nil, i[2], nil, nil, nil, nil, i[5], "", nil, nil, i[3], i[4] end,
@@ -83,18 +103,18 @@ chunk()
 local lib = env.pfUI.api.libbagsort
 check(lib ~= nil, "libbagsort loads")
 
--- the server confirms everything, then the client reports BAG_UPDATE_DELAYED
-local function confirm()
-  locked = {}
-  for _, f in ipairs(frames) do
-    if f.ev.BAG_UPDATE_DELAYED and f.sc.OnEvent then f.sc.OnEvent(f, "BAG_UPDATE_DELAYED") end
-  end
-end
-
+-- frames run each 0.03 s; the server confirms (unlocks) every third frame
 lib:Sort({ 0, 1 })
-local rounds = 0
-while lib.bagList and rounds < 50 do confirm(); rounds = rounds + 1 end
-check(lib.bagList == nil, "sort finishes (" .. rounds .. " server rounds)")
+local ticks = 0
+while (lib.Busy() or lib.bagList) and ticks < 5000 do
+  ticks = ticks + 1
+  now = now + .03
+  for _, f in ipairs(frames) do if f.shown and f.sc.OnUpdate then f.sc.OnUpdate(f, .03) end end
+  if ticks % 3 == 0 then locked = {} end
+end
+check(not lib.Busy() and lib.bagList == nil, "sort finishes (" .. ticks .. " frames)")
+check(onlocked == 0, "no move is tried on a locked slot (" .. onlocked .. ")")
+check(cursor == nil, "nothing left on the cursor")
 
 for id in pairs(ITEMS) do check(total(id) == before[id], "no items lost: " .. ITEMS[id][1]) end
 check(bags[0][1] and bags[0][1].id == 6948, "hearthstone first")
