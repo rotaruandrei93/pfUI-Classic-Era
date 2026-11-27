@@ -110,7 +110,7 @@ pfUI:RegisterModule("castbar", function ()
 
   -- Stamp the bar with cast data and render text/icon/lag once. From here the
   -- bar's timer and text binding follow cb.duration without any Lua.
-  local function StampBar(cb, name, tex, startMs, endMs, spellID, isChannel, delayMs, isTradeskill, rank, noInterrupt)
+  local function StampBar(cb, name, tex, startMs, endMs, spellID, isChannel, delayMs, isTradeskill, rank, noInterrupt, display)
     cb.duration:SetTimeSpan(startMs / 1000, endMs / 1000)
     cb.active = true
     cb.isChannel = isChannel
@@ -133,7 +133,10 @@ pfUI:RegisterModule("castbar", function ()
       rank = C_Spell.GetSpellSubtext(spellID) or ""
     end
     rank = rank or ""
-    local spellname = (cb.showname and name) and (name .. " ") or ""
+    -- (the text the game shows for the cast, as its own cast bar does: some spells' names are not
+    -- meant to be seen -- "Opening - No Text" -- and their text says what is done)
+    local shown = (display and display ~= "") and display or (name and (string.gsub(name, " %- No Text$", "")))
+    local spellname = (cb.showname and shown) and (shown .. " ") or ""
     local rankstr = (cb.showrank and rank ~= "") and string.format("|cffaaffcc[%s]|r", rank) or ""
     cb.bar.left:SetText(spellname .. rankstr)
 
@@ -170,10 +173,10 @@ pfUI:RegisterModule("castbar", function ()
       ClearBar(cb)
       return
     end
-    local name, _, tex, startMs, endMs, isTradeskill, _, noInterrupt, spellID, _, delayMs = C_Spell.UnitCastingInfo(query)
+    local name, display, tex, startMs, endMs, isTradeskill, _, noInterrupt, spellID, _, delayMs = C_Spell.UnitCastingInfo(query)
     local isChan
     if not name then
-      name, _, tex, startMs, endMs, _, noInterrupt, spellID = C_Spell.UnitChannelInfo(query)
+      name, display, tex, startMs, endMs, _, noInterrupt, spellID = C_Spell.UnitChannelInfo(query)
       isChan = true
     end
     -- Synthetic fallback for abilities the engine treats as instant-cast but
@@ -187,7 +190,7 @@ pfUI:RegisterModule("castbar", function ()
       end
     end
     if name and startMs and endMs then
-      StampBar(cb, name, tex, startMs, endMs, spellID, isChan, delayMs, isTradeskill, rank, noInterrupt)
+      StampBar(cb, name, tex, startMs, endMs, spellID, isChan, delayMs, isTradeskill, rank, noInterrupt, display)
     else
       ClearBar(cb)
     end

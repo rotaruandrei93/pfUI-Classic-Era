@@ -271,8 +271,9 @@ pfMap.tooltip = CreateFrame("Frame", "pfMapTooltip", GameTooltip)
 -- (1.14: the tooltip stays shown while the mouse goes from one mob to the next and only its unit
 -- changes, so its OnShow does not run again: the quest lines are also added when the game puts a
 -- unit in it, once per tooltip content)
-local tooltipDone
-local function QuestTooltip()
+local tooltipDone, tooltipRetry
+local QuestTooltip
+function QuestTooltip()
   if tooltipDone then return end
   local focus = GetMouseFocus()
   -- abort on pfQuest nodes
@@ -289,8 +290,15 @@ local function QuestTooltip()
   end
 
   local name = getglobal("GameTooltipTextLeft1") and getglobal("GameTooltipTextLeft1"):GetText() or "__NONE__"
-  -- (done once its name is there: a tooltip can show before the game wrote the unit into it)
-  if name == "__NONE__" or name == "" then return end
+  -- (done once its name is there: a tooltip can show before the game wrote the unit or object into
+  -- it -- a world object's has no later event of its own -- so it is looked at again next frame)
+  if name == "__NONE__" or name == "" then
+    if not tooltipRetry then
+      tooltipRetry = true
+      C_Timer.After(0, function() tooltipRetry = nil if GameTooltip:IsShown() then QuestTooltip() end end)
+    end
+    return
+  end
   tooltipDone = true
   local zone = pfMap:GetMapID(GetCurrentMapContinent(), GetCurrentMapZone())
 
@@ -318,9 +326,8 @@ if GameTooltip:HasScript("OnTooltipSetUnit") then
 end
 if GameTooltip:HasScript("OnTooltipCleared") then
   GameTooltip:HookScript("OnTooltipCleared", pfScript("OnTooltipCleared", function() tooltipDone = nil end))
-else
-  pfMap.tooltip:SetScript("OnHide", pfScript("OnHide", function() tooltipDone = nil end))
 end
+pfMap.tooltip:SetScript("OnHide", pfScript("OnHide", function() tooltipDone = nil end))
 
 -- dummy function that can be used by extensions
 -- to avoid drawing the minimap at some locations
