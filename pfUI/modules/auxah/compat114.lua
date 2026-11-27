@@ -69,6 +69,13 @@ function shim.QueryAuctionItems(name, minLevel, maxLevel, slot, class, subclass,
     quality or -1, false, false, shim.AuxFilters(slot, class, subclass))
 end
 
+-- 1.12's FauxScrollFrame_OnVerticalScroll(itemHeight, update) read the frame and the offset from this and
+-- arg1; 1.14's takes (frame, offset, itemHeight, update). The 1.12 call errored when the auction list scrolled.
+function shim.FauxScrollFrame_OnVerticalScroll(a, b, ...)
+  if type(a) == "number" then return FauxScrollFrame_OnVerticalScroll(this, arg1, a, b) end
+  return FauxScrollFrame_OnVerticalScroll(a, b, ...)
+end
+
 -- 1.14 added the level column's header and the full names of bidder and owner; aux reads 1.12's order:
 -- name, texture, count, quality, usable, level, start price, min increment, buyout, high bid,
 -- high bidder, owner, sale status
