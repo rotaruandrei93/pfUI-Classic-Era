@@ -2867,6 +2867,20 @@ do
   end
 end
 
+-- aux's lists scroll (1.0.9 report: its 1.12 FauxScrollFrame_OnVerticalScroll call errored on 1.14)
+do
+  local scrolled, errs = 0, mock.errorCount or 0
+  for n = 1, 400 do
+    local f = G["aux.frame" .. n]
+    if f and f.GetObjectType and f:GetObjectType() == "ScrollFrame" and f:GetScript("OnVerticalScroll") then
+      mock.safecall("aux: scroll a list", function() mock.RunScript(f, "OnVerticalScroll", 16) end)
+      scrolled = scrolled + 1
+    end
+  end
+  check(scrolled > 0 and (mock.errorCount or 0) == errs,
+    "aux: its lists scroll without errors (" .. scrolled .. " lists, " .. ((mock.errorCount or 0) - errs) .. " errors)")
+end
+
 -- aux on 1.14: its item list asks the server for no item; an item the client loads joins the list
 do
   local info = G.pfUI_aux_require and G.pfUI_aux_require('aux.util.info')
