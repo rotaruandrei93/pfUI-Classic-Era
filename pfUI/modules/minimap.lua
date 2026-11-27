@@ -53,6 +53,13 @@ pfUI:RegisterModule("minimap", function ()
   Minimap:SetPoint("CENTER", pfUI.minimap, "CENTER", 0.5, -.5)
   Minimap:SetFrameLevel(1)
   Minimap:SetMaskTexture(pfUI.media["img:minimap"])
+  -- (the game keeps the mask through a reload: with pfUI then switched off the map stayed square and
+  -- spilled out of its round border; the game's own round mask goes back at logout and reload)
+  local mask = CreateFrame("Frame")
+  mask:RegisterEvent("PLAYER_LOGOUT")
+  mask:SetScript("OnEvent", pfScript("OnEvent", function()
+    Minimap:SetMaskTexture("Textures\\MinimapMask")
+  end))
   Minimap:EnableMouseWheel(true)
   Minimap:SetScript("OnMouseWheel", pfScript("OnMouseWheel", function()
     if(arg1 > 0) then Minimap_ZoomIn() else Minimap_ZoomOut() end

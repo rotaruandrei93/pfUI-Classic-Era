@@ -2664,6 +2664,9 @@ do
     check(not C.ui.rootBarFrame.caption:IsShown(), "cursive: and not on its own, with no bars")
     mock.safecall("cursive: switch off", function() C.db.profile.enabled = false C.core.disable() end)
     check(not G.pfUI_Cursive_On(), "cursive: off again")
+    -- (1.0.8 report: "Usage: CursiveHealthBar:SetMinMaxValues(min, max)" for a mob the client forgot)
+    check(G.pfUI_Cursive_env.UnitHealthMax("Creature-0-1-2-3-4242-9") == 0 and G.pfUI_Cursive_env.UnitHealth("Creature-0-1-2-3-4242-9") == 0,
+      "cursive: a mob the client no longer knows has 0 health, as SuperWoW answered")
   end
 end
 

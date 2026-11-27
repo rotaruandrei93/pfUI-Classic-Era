@@ -103,6 +103,8 @@ events:SetScript("OnEvent", pfScript("OnEvent", function()
       and bit.band(dstFlags or 0, COMBATLOG_OBJECT_AFFILIATION_OUTSIDER) == 0 then
       AddGuid(src)
     end
+    if src then pfUI_Cursive_Active(src) end
+    if dst then pfUI_Cursive_Active(dst) end
     if sub == "UNIT_DIED" and dst then pfUI_Cursive_Forget(dst) end
     return
   end
