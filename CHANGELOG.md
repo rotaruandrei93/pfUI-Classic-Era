@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.11
+
+### Fixed
+- **Quest names missing in the NPC talk window** (gossip and quest greeting): the game writes them in black ink, which pfUI's dark pages hid. They are white now.
+- **Loot window error** ("Unknown frame type 'LootButton'"): the 1.14.2 client has no such frame type; the loot slots are plain buttons there and loot the same.
+
 ## 1.0.10
 
 ### Fixed

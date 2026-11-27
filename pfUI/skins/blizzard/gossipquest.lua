@@ -114,6 +114,18 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
     for _, name in pairs(pages) do if G(name) then SetPageTexts(G(name)) end end
     if G("QuestFrameNpcNameText") then SetPageText(QuestFrameNpcNameText) end
     if G("GossipFrameNpcNameText") then SetPageText(GossipFrameNpcNameText) end
+    -- quest and gossip lines: the game writes quest names in black ink (NORMAL_QUEST_DISPLAY,
+    -- "|cff000000%s|r"), which a text colour cannot change and a dark page hides: the ink goes white
+    for _, prefix in pairs({ "GossipTitleButton", "QuestTitleButton" }) do
+      for i = 1, 32 do
+        local button = G(prefix .. i)
+        if not button then break end
+        local text = button:IsShown() and button:GetText()
+        if text and string.find(text, "|cff000000", 1, true) then
+          button:SetText((string.gsub(text, "|cff000000", "|cffffffff")))
+        end
+      end
+    end
   end
   for _, fn in pairs({ "QuestInfo_Display", "QuestFrameItems_Update", "GossipFrameUpdate",
     "QuestFrameGreetingPanel_OnShow", "QuestFrameDetailPanel_OnShow", "QuestFrameProgressPanel_OnShow",

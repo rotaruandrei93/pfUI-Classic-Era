@@ -438,8 +438,14 @@ pfUI:RegisterModule("loot", function ()
     if lootbind or masterLootMenu then else CloseLoot() end
   end
 
+  -- (the 1.14.2 client has no LootButton frame type, later clients do: a Button then, and the
+  -- SetSlot below is skipped; the clicks loot through LootSlot either way)
+  local slotType
   function pfUI.loot:CreateSlot(id)
-    local frame = CreateFrame("LootButton", 'pfLootButton'..id, pfUI.loot)
+    if not slotType then
+      slotType = pfUI_Compat114 and pfUI_Compat114.probe and pcall(pfUI_Compat114.probe, "LootButton") and "LootButton" or "Button"
+    end
+    local frame = CreateFrame(slotType, 'pfLootButton'..id, pfUI.loot)
     frame:RegisterForClicks('LeftButtonUp', 'RightButtonUp')
     frame:SetPoint("LEFT", border*2, 0)
     frame:SetPoint("RIGHT", -border*2, 0)
