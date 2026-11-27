@@ -430,9 +430,14 @@ local VISIBILITY_EVENTS = {
 -- with its GUID events: the focus, and the focus's target, whose unit events
 -- ClassicAPI fires as "focustarget" from the unit's own fields.
 local CHAIN_TOKENS = { focus = true, focustarget = true }
--- (1.14: a GUID is no unit token there, so UNIT_TARGET of the target -- a link of every
--- "targettarget" chain -- is followed by its token: the target-of-target frame then hears it retarget)
-if pfUI_Compat114 then CHAIN_TOKENS.target = true end
+-- 1.14: a GUID is no unit token there, so a chain's links that the client names -- "target", "pet",
+-- "party1", "raid5", ... (no "...target" past the first) -- are followed by token: the frames for
+-- their targets then hear them retarget. The links that are someone's target ("targettarget") get
+-- no events at all; the visibility timer reads those (below).
+local function ChainToken(owner)
+  if CHAIN_TOKENS[owner] then return true end
+  return pfUI_Compat114 and (owner == "target" or not string.find(owner, "target", 1, true))
+end
 
 -- The events a frame hears hidden or not: the visibility events that concern
 -- the unit it was created for (raid.lua remaps a raid frame's label, so this is
@@ -1853,7 +1858,7 @@ function pfUI.uf:RegisterChainEvents(owner)
   while owner do
     local guid = UnitGUID(owner)
     if guid then
-      local link = CHAIN_TOKENS[owner] and owner or guid
+      local link = ChainToken(owner) and owner or guid
       n = n + 1
       chainlinks[n] = link
       key = key and key .. link or link
