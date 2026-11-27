@@ -177,6 +177,19 @@ function shim.GetPlayerMapPosition(unit)
   return pos:GetXY()
 end
 
+-- the player's position on the map they stand on, whatever map pfQuest looks at just then: the route
+-- and the arrow measure from here (read through GetPlayerMapPosition, the position was taken on
+-- whichever map pfQuest had last set, and the arrow jumped between directions and colours)
+function shim.pfQuest114PlayerPosition()
+  -- (with the world map open its map is the one meant: off it the player reads 0, 0, and the arrow
+  -- hides as on 1.12)
+  if WorldMapFrame and WorldMapFrame:IsShown() then return shim.GetPlayerMapPosition("player") end
+  local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+  local pos = map and C_Map.GetPlayerMapPosition(map, "player")
+  if not pos then return 0, 0 end
+  return pos:GetXY()
+end
+
 -- exploration overlays are not read on 1.14: pfQuest then counts every area as explored
 function shim.GetNumMapOverlays() return 0 end
 function shim.GetMapOverlayInfo() return nil end

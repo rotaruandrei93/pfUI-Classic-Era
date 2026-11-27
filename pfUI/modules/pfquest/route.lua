@@ -4,6 +4,12 @@ local pairs = pairs
 local floor, ceil, sqrt, abs = math.floor, math.ceil, math.sqrt, math.abs
 local sin, cos, rad, pi = math.sin, math.cos, math.rad, math.pi
 -- WoW's global atan2 returns degrees; fallback for clients without it
+-- pfUI (1.14): the player's position on the map they stand on (compat114.lua)
+local function PlayerPosition()
+  if pfQuest114PlayerPosition then return pfQuest114PlayerPosition() end
+  return GetPlayerMapPosition("player")
+end
+
 local atan2 = atan2 or function(x, y)
   return math.deg(math.atan2(x, y))
 end
@@ -85,7 +91,7 @@ local function DrawLine(path, x, y, nx, ny, hl, minimap)
   local xplayer, yplayer, xdraw, ydraw
   if minimap then
     -- player coords
-    xplayer, yplayer = GetPlayerMapPosition("player")
+    xplayer, yplayer = PlayerPosition()
     xplayer, yplayer = xplayer * 100, yplayer * 100
 
     -- query minimap zoom/size data
@@ -229,7 +235,7 @@ end
 -- while the player moves, but consumers such as the tracker can request an
 -- immediate, consistent snapshot when changing sort modes.
 pfQuest.route.UpdateDistances = function(self)
-  local xplayer, yplayer = GetPlayerMapPosition("player")
+  local xplayer, yplayer = PlayerPosition()
   if xplayer == 0 and yplayer == 0 then return nil end
 
   for id, data in ipairs(self.coords) do
@@ -312,7 +318,7 @@ local function sortfunc(a, b)
   return tostring(an) < tostring(bn)
 end
 pfQuest.route:SetScript("OnUpdate", pfScript("OnUpdate", function()
-  local xplayer, yplayer = GetPlayerMapPosition("player")
+  local xplayer, yplayer = PlayerPosition()
   local wrongmap = xplayer == 0 and yplayer == 0 and true or nil
   local curpos = xplayer + yplayer
 
@@ -585,7 +591,7 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- pfUI (1.14): the arrow turns every frame (the player's facing changes every frame; at 20 Hz the
   -- arrow lagged and jumped while turning). The route, its target and the texts below keep their
   -- 20 Hz pace (the route's own OnUpdate; texts change only when their value does).
-  xplayer, yplayer = GetPlayerMapPosition("player")
+  xplayer, yplayer = PlayerPosition()
   wrongmap = xplayer == 0 and yplayer == 0 and true or nil
   if (this.tick or 0) <= GetTime() or not this.target then
     this.tick = GetTime() + 0.05
