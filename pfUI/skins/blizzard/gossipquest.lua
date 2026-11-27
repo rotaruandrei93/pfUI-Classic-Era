@@ -132,7 +132,11 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
     "QuestFrameRewardPanel_OnShow" }) do
     if G(fn) then hooksecurefunc(fn, Recolor) end
   end
-  for _, name in pairs({ "QuestFrame", "GossipFrame" }) do
+  -- (each page too: the game's XML calls a panel's OnShow function directly, so a hook on its global
+  -- name is not reached when only a page changes -- Cancel back to the greeting left it in the
+  -- parchment's dark ink on the dark page)
+  for _, name in pairs({ "QuestFrame", "GossipFrame", "QuestFrameGreetingPanel", "QuestFrameDetailPanel",
+    "QuestFrameProgressPanel", "QuestFrameRewardPanel", "GossipFrameGreetingPanel" }) do
     if G(name) then G(name):HookScript("OnShow", pfScript("OnShow", Recolor)) end
   end
 
