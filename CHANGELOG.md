@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.23
+
+### Changed
+- **Shift-clicking a name in chat** inserts it as [Name] in the colour it had in the line, as on 1.12 (Chat » Generate Playerlinks).
+- **Party and raid members on the world map** are smaller (their icons filled their square and looked huge).
+
 ## 1.0.22
 
 ### Fixed
