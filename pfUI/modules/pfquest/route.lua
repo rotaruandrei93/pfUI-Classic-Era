@@ -656,7 +656,6 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   local nextcell = modulo(below + 1, 108)
   local ncol, nrow = modulo(nextcell, 9), floor(nextcell / 9)
   this.blend:SetTexCoord((ncol * 56) / 512, ((ncol + 1) * 56) / 512, (nrow * 42) / 512, ((nrow + 1) * 42) / 512)
-  this.blend:SetVertexColor(r, g, b)
   this.blendFrac = frac
 
   -- guess area based on node count
@@ -678,6 +677,9 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- update arrow
   this.model:SetTexCoord(xstart, xend, ystart, yend)
   this.model:SetVertexColor(r, g, b)
+  -- (the in-between picture in the same colour: it had the plain gradient colour while the arrow was
+  -- brightened near a target, and the arrow flickered green / grey as the two traded places)
+  this.blend:SetVertexColor(r, g, b)
 
   -- recalculate values on target change
   if target ~= lasttarget then
@@ -721,8 +723,11 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
 
   -- update transparencies
   this.texture:SetAlpha(texalpha)
-  this.model:SetAlpha(alpha)
-  this.blend:SetAlpha(alpha * (this.blendFrac or 0))
+  -- pfUI: the arrow fades out over the last stretch to the target (gone at 0.2): standing on it the
+  -- direction swings with every step, and the arrow spun and changed colour there
+  local near = math.min(1, math.max(0, (target[4] - 0.2) / 0.8))
+  this.model:SetAlpha(alpha * near)
+  this.blend:SetAlpha(alpha * near * (this.blendFrac or 0))
 end))
 
 pfQuest.route.arrow.texture = pfQuest.route.arrow:CreateTexture("pfQuestRouteNodeTexture", "OVERLAY")

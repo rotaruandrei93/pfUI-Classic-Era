@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.24
+
+### Fixed
+- **"|H[Item][Item] has been added to your appearance collection"**: the server wraps the item's link in a second, broken one; pfUI keeps the real link, so the line reads "[Item] has been added..." and the item can be clicked.
+- **pfQuest's arrow flickered green / grey**: its two blended pictures had different colours near a target; they share one now. The arrow also fades out over the last steps to its target, where its direction swings with every step.
+
 ## 1.0.23
 
 ### Changed
