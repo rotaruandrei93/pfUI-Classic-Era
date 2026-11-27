@@ -121,6 +121,11 @@ local function Seen(guid)
   if c and not c.dead then return c end
 end
 pfUI_Cursive_Seen = Seen
+-- a mob in a combat log line (pfui.lua): it is still fighting
+function pfUI_Cursive_Active(guid)
+  local c = seen[guid]
+  if c then c.active = GetTime() end
+end
 -- a mob that died is gone for good
 function pfUI_Cursive_Forget(guid) seen[guid] = nil end
 
@@ -157,9 +162,18 @@ Unit1("UnitIsDead", function(c) return c.dead end)
 Unit1("UnitIsDeadOrGhost", function(c) return c.dead end)
 Unit1("UnitHealth", function(c) return c.hp end)
 Unit1("UnitHealthMax", function(c) return c.hpmax end)
+-- (SuperWoW answered 0 for a GUID the client no longer knew; Cursive's bars set their range from it)
+for _, name in ipairs({ "UnitHealth", "UnitHealthMax" }) do
+  local get = shim[name]
+  if get then shim[name] = function(u, ...) return get(u, ...) or 0 end end
+end
 Unit1("UnitName", function(c) return c.name end)
 Unit1("UnitIsPlayer", function(c) return c.player end)
-Unit1("UnitAffectingCombat", function(c) return c.combat end)
+-- (a mob no unit shows is taken as still fighting while the combat log shows it busy: 6 seconds after
+-- its last line it counts as out of combat, as it would to SuperWoW, and its bar goes)
+Unit1("UnitAffectingCombat", function(c)
+  return c.combat and GetTime() - math.max(c.time, c.active or 0) < 6 or false
+end)
 Unit1("UnitClassification", function(c) return c.classif end)
 Unit1("UnitLevel", function(c) return c.level end)
 Unit1("UnitClass", function(c) return c.class, c.classFile end)

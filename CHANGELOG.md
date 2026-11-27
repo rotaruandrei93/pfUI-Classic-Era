@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.9
+
+### Changed
+- **Mouseover highlight on unit frames**: new **Brighten** style, the default: the bars light up softly, fading in and out, with no outline. The old border default switches to it once; Tint, Border and Glow stay in Unit Frames » Mouseover Highlight.
+- **Cursive is off by default.** While it is on, pfUI's mark tracking is hidden (both list the marked mobs).
+
+### Fixed
+- aux: an error when an item arrived after the auction house was opened (1.0.8). Its item list now stops after 20 requests to the server, so it can never hold up auction searches.
+- Cursive: the "SetMinMaxValues" error for a mob the game no longer knows; a mob off the screen counts as out of combat 6 seconds after its last combat action, so its bar goes; the sliders in its menu (and DPSMate's) are in pfUI's look.
+- **With pfUI switched off**, the minimap was square and spilled out of its round border, and the chat stayed dark: at logout and reload pfUI now gives back the game's round minimap and normal chat background (and restores its own at the next login with pfUI).
+
 ## 1.0.8
 
 ### Faster

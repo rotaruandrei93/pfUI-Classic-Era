@@ -233,8 +233,12 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     row:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", -100, -100)
   end
 
+  -- (hidden while Cursive is on: it lists the same marked mobs; pfUI.marktracking:SetSuppressed)
+  local suppressed = pfUI_Cursive_On and pfUI_Cursive_On() or false
+
   local function UpdateDisplay()
     if isUnlocked then return end
+    if suppressed then pfUI.marktracking:Hide() return end
     if RESOLVE then ResolveMarks() end
     local anyActive = false
     local visibleCount = 0
@@ -342,7 +346,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   -- just the bar + hp text. If the mark's visibility flips (comes into range,
   -- dies, hp crosses 0) the visible rows re-pack, so hand off to UpdateDisplay.
   local function UpdateRow(i)
-    if isUnlocked then return end
+    if isUnlocked or suppressed then return end
     local row = pfUI.marktracking.rows[i]
     if not row then return end
     local token = markerTokens[i]
@@ -392,7 +396,7 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
   local poll
   local function UpdatePoll()
     -- (1.14: the marks are polled, solo too: the units that carry them change all the time)
-    local grouped = IsInGroup() or RESOLVE
+    local grouped = (IsInGroup() or RESOLVE) and not suppressed
     if grouped and not poll then
       poll = C_Timer.NewTicker(RESOLVE and .25 or FALLBACK_INTERVAL, UpdateDisplay)
     elseif not grouped and poll then
@@ -445,4 +449,10 @@ pfUI.marktracking = CreateFrame("Frame", "pfMarkTracking", UIParent)
     if event ~= "RAID_TARGET_UPDATE" then UpdatePoll() end
     UpdateDisplay()
   end))
+
+  function pfUI.marktracking:SetSuppressed(on)
+    suppressed = on and true or false
+    UpdatePoll()
+    UpdateDisplay()
+  end
 end)

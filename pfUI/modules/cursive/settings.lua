@@ -12,7 +12,7 @@ Cursive.defaults = {
 	y = 120,
 
 	-- editable
-	enabled = true,
+	enabled = false, -- (pfUI: off until switched on; while on, pfUI's mark tracking stays hidden)
 	clickthrough = false,
 	showbackdrop = false,
 	showtitle = true,

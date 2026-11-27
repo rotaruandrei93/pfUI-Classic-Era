@@ -1534,6 +1534,7 @@ function OpenSlider(self, parent)
 		text:SetPoint("LEFT", slider, "RIGHT")
 		text:SetPoint("RIGHT", sliderFrame, "RIGHT", -6, 0)
 		text:SetJustifyH("CENTER")
+		pfUI.api.SkinSlider(slider) -- pfUI: its look
 		local changed = false
 		local inside = false
 		slider:SetScript("OnValueChanged", pfScript("OnValueChanged", function()

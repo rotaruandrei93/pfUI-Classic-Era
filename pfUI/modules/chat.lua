@@ -582,7 +582,34 @@ pfUI:RegisterModule("chat", function ()
     pfUI.chat:RefreshChat()
   end
 
+  -- The game keeps each chat window's background alpha in its own chat settings, so pfUI's darker
+  -- background stayed when pfUI was switched off. At logout and reload the game's default goes back
+  -- and pfUI's is kept (per character); at the next login with pfUI it comes back.
+  local keepAlpha = CreateFrame("Frame")
+  keepAlpha:RegisterEvent("PLAYER_LOGOUT")
+  keepAlpha:SetScript("OnEvent", pfScript("OnEvent", function()
+    pfUI_init.chatalpha = {}
+    for i = 1, NUM_CHAT_WINDOWS do
+      local frame = _G["ChatFrame" .. i]
+      local _, _, _, _, _, alpha = GetChatWindowInfo(i)
+      if frame and tonumber(alpha) then
+        pfUI_init.chatalpha[i] = tonumber(alpha)
+        FCF_SetWindowAlpha(frame, DEFAULT_CHATFRAME_ALPHA or .25)
+      end
+    end
+  end))
+  local function RestoreAlpha()
+    if type(pfUI_init.chatalpha) ~= "table" then return end
+    for i, alpha in pairs(pfUI_init.chatalpha) do
+      local frame = _G["ChatFrame" .. i]
+      if frame then FCF_SetWindowAlpha(frame, alpha) end
+    end
+    pfUI_init.chatalpha = nil
+  end
+
   pfUI.chat:SetScript("OnEvent", pfScript("OnEvent", function()
+    -- pfUI's chat background alphas, kept at the last logout
+    RestoreAlpha()
     -- restore legacy chat windows stuck at 0 alpha before anything reads it
     pfUI.chat:MigrateBackgroundAlpha()
 
