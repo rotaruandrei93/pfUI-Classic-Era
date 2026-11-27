@@ -686,6 +686,7 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     },
     ["uf_hoverhighlight"] = {
       "0:" .. T["Disabled"],
+      "brighten:" .. T["Brighten"],
       "tint:" .. T["Tint"],
       "border:" .. T["Border"],
       "glow:" .. T["Glow"]

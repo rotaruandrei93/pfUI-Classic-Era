@@ -2802,9 +2802,10 @@ do
   check(pf and pf.hover, "upstream: unit frames have the mouseover highlight")
   if pf and pf.hover then
     mock.safecall("hover in", function() mock.RunScript(pf, "OnEnter") end)
-    local shown = pf.hover:IsShown() or pf.hover.hp:IsShown()
+    local light = pf.hover.light
+    local shown = pf.hover:IsShown() or pf.hover.hp:IsShown() or (light and light:IsShown())
     mock.safecall("hover out", function() mock.RunScript(pf, "OnLeave") end)
-    check(shown and not pf.hover:IsShown() and not pf.hover.hp:IsShown(),
+    check(shown and not pf.hover:IsShown() and not pf.hover.hp:IsShown() and (not light or not light:IsShown() or light.fadingOut),
       "upstream: the highlight shows while the cursor is on the frame")
   end
   -- the animated health colour themes: a bar takes the theme and drops it again
@@ -2831,6 +2832,28 @@ do
   check(G.C_PlayerInfo and G.C_PlayerInfo.UnitPosition, "upstream: C_PlayerInfo.UnitPosition for the radar")
 end
 
+-- the mouseover highlight's default: Brighten (the bars light up, fading in and out); a saved border
+-- setting from before became Brighten once
+do
+  local f = G.pfUI.uf and G.pfUI.uf.player
+  local light = f and f.hover and f.hover.light
+  check(G.pfUI_config.global.hoverbrighten == "1" and G.pfUI_config.unitframes.player.hoverhighlight == "brighten",
+    "mouseover highlight: Brighten by default (" .. tostring(G.pfUI_config.unitframes.player.hoverhighlight) .. ")")
+  if light then
+    -- (the test client plays no animations: the fade's end is run by hand)
+    local function finish(group) local fn = group:GetScript("OnFinished") if fn then fn(group) end end
+    step("mouseover: the player frame", function() G.pfUI.uf.SetHover(f, true) finish(light["in"]) end)
+    local lit = light:IsShown() and not f.hover:IsShown() and not f.hover.hp:IsShown()
+    step("mouseover: off the player frame", function() G.pfUI.uf.SetHover(f, false) end)
+    local fading = light.fadingOut and light:IsShown()
+    mock.safecall("mouseover: the fade ends", function() finish(light.out) end)
+    check(lit and fading and not light:IsShown(),
+      "mouseover highlight: Brighten lights the bars without a border and fades out (lit " .. tostring(lit) .. ", fading " .. tostring(fading) .. ")")
+  else
+    check(false, "mouseover highlight: the player frame has its light")
+  end
+end
+
 -- aux on 1.14: its item list asks the server for no item; an item the client loads joins the list
 do
   local info = G.pfUI_aux_require and G.pfUI_aux_require('aux.util.info')
@@ -2846,6 +2869,18 @@ do
     if env and env.scan_wdb then mock.safecall("aux: scan", function() env.scan_wdb(1) end) end
     check(asked == 0, "aux: its item scan asks the server for no uncached item (it asked " .. asked .. " times)")
     G.GetItemInfo, G.C_Item.IsItemDataCachedByID = saved, cached
+    -- (1.0.8 report: an item that arrived after the auction house was opened hit a nil export)
+    local looked = false
+    G.GetItemInfo = function(item, ...) if tostring(item):find("^item:987654") then looked = true end return saved(item, ...) end
+    local errs = mock.errorCount or 0
+    step("aux: the auction house opens, then an item arrives", function()
+      mock.FireEvent("AUCTION_HOUSE_SHOW")
+      mock.FireEvent("GET_ITEM_INFO_RECEIVED", 987654, true)
+    end)
+    mock.safecall("aux: close", function() mock.FireEvent("AUCTION_HOUSE_CLOSED") end)
+    G.GetItemInfo = saved
+    check(looked, "aux: an item the client loads after the auction house opened is added to its list")
+    check((mock.errorCount or 0) == errs, "aux: no error when an item arrives")
   end
 end
 

@@ -931,6 +931,8 @@ function pfUI.uf:UpdateConfig()
   f.hover:SetBackdropBorderColor(hr, hg, hb, ha)
   f.hover.hp:SetColorTexture(hr, hg, hb, ha)
   f.hover.power:SetColorTexture(hr, hg, hb, ha)
+  f.hover.light.hp:SetColorTexture(hr, hg, hb, .15)
+  f.hover.light.power:SetColorTexture(hr, hg, hb, .15)
   pfUI.uf.SetHover(f, false)
 
   f.combat:SetSize(tonumber(f.config.squaresize), tonumber(f.config.squaresize))
@@ -1408,12 +1410,31 @@ end
 
 -- The mouseover highlight in the style the frame's `hoverhighlight` picks:
 -- "tint" washes its bars, "border" and "glow" frame it.
+-- "brighten" lights the bars and portrait up, fading in and out.
 function pfUI.uf.SetHover(f, shown)
   if not f.hover then return end
-  local mode = shown and f.config.hoverhighlight or "0"
+  local style = f.config.hoverhighlight
+  local mode = shown and style or "0"
   f.hover:SetShown(mode == "border" or mode == "glow")
   f.hover.hp:SetShown(mode == "tint")
   f.hover.power:SetShown(mode == "tint")
+  if style == "brighten" then
+    local light = f.hover.light
+    if shown then
+      light.out:Stop()
+      if not light:IsShown() or light.fadingOut then
+        light.fadingOut = nil
+        light:Show()
+        light["in"]:Play()
+      end
+    elseif light:IsShown() and not light.fadingOut then
+      light["in"]:Stop()
+      light.fadingOut = true
+      light.out:Play()
+    end
+    return
+  end
+  if f.hover.light then f.hover.light:Hide() end
 end
 
 function pfUI.uf.OnEnter()
@@ -2041,6 +2062,42 @@ function pfUI.uf:CreateUnitFrame(unit, id, config, tick, preview)
   f.hover.hp:SetAllPoints()
   f.hover.power = f.power.bar:CreateTexture(nil, "OVERLAY")
   f.hover.power:SetAllPoints()
+
+  -- "brighten": light added over the bars and the portrait (additive, so each keeps its colour),
+  -- under the texts; an alpha fade in and out
+  local light = CreateFrame("Frame", nil, f)
+  light:SetAllPoints(f)
+  light:Hide()
+  local function Light(parent)
+    local t = parent:CreateTexture(nil, "OVERLAY", nil, 7)
+    t:SetAllPoints()
+    t:SetColorTexture(1, 1, 1, .15)
+    t:SetBlendMode("ADD")
+    return t
+  end
+  light.hp, light.power = Light(f.hp.bar), Light(f.power.bar)
+  -- (the textures sit on the bars: their alpha is set from here, 0 while not lit)
+  local function Apply(a)
+    light.hp:SetAlpha(a) light.power:SetAlpha(a)
+    if light.portrait then light.portrait:SetAlpha(a) end
+  end
+  light.Apply = Apply
+  local function Fade(from, to, done)
+    local group = light:CreateAnimationGroup()
+    local anim = group:CreateAnimation()
+    anim:SetDuration(.15)
+    anim:SetSmoothing(to > from and "OUT" or "IN")
+    anim:SetScript("OnUpdate", pfScript("OnUpdate", function(self)
+      Apply(from + (to - from) * self:GetSmoothProgress())
+    end))
+    group:SetScript("OnFinished", pfScript("OnFinished", function() Apply(to) if done then done() end end))
+    return group
+  end
+  light["in"] = Fade(0, 1, nil)
+  light.out = Fade(1, 0, function() light.fadingOut = nil light:Hide() end)
+  light:SetScript("OnHide", pfScript("OnHide", function() Apply(0) end))
+  Apply(0)
+  f.hover.light = light
 
   f.combat =CreateFrame("Frame", nil, f.hp.bar)
   f.combat.tex = f.combat:CreateTexture(nil, "OVERLAY")

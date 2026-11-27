@@ -52,6 +52,7 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("global",     nil,           "language",         GetLocale())
   pfUI:UpdateConfig("global",     nil,           "profile",          "default")
   pfUI:UpdateConfig("global",     nil,           "pixelperfect",     "0")
+  pfUI:UpdateConfig("global",     nil,           "hoverbrighten",    "0") -- (1.0.9: the border highlight became Brighten once)
   pfUI:UpdateConfig("global",     nil,           "offscreen",        "0")
 
   pfUI:UpdateConfig("global",     nil,           "font_blizzard",    "0")
@@ -627,7 +628,7 @@ function pfUI:LoadConfig()
 
     pfUI:UpdateConfig("unitframes", unit,      "glowaggro",        "1")
     pfUI:UpdateConfig("unitframes", unit,      "glowcombat",       "1")
-    pfUI:UpdateConfig("unitframes", unit,      "hoverhighlight",   "border")
+    pfUI:UpdateConfig("unitframes", unit,      "hoverhighlight",   "brighten")
     pfUI:UpdateConfig("unitframes", unit,      "hovercolor",       "1,1,1,.6")
     pfUI:UpdateConfig("unitframes", unit,      "healthcolor",      "1")
     pfUI:UpdateConfig("unitframes", unit,      "powercolor",       "1")
@@ -1201,6 +1202,15 @@ function pfUI:LoadConfig()
 end
 
 function pfUI:MigrateConfig()
+  -- 1.0.9: the mouseover highlight's default changed from a border to Brighten; a frame still on the old
+  -- default gets the new one, once
+  if pfUI_config.global.hoverbrighten ~= "1" then
+    for _, unit in pairs(pfUI_config.unitframes) do
+      if type(unit) == "table" and unit.hoverhighlight == "border" then unit.hoverhighlight = "brighten" end
+    end
+    pfUI_config.global.hoverbrighten = "1"
+  end
+
   -- migrating to new fonts (1.5 -> 1.6)
   if checkversion(1, 6, 0) then
     -- migrate font_default

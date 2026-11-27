@@ -33,7 +33,7 @@ function aux.handle.LOAD()
 	if IsCached then
 		aux.event_listener('GET_ITEM_INFO_RECEIVED', function()
 			-- (before the scan has started it finds the item itself)
-			if scan_started and arg2 ~= false and tonumber(arg1) then M.add_item(tonumber(arg1)) end
+			if scan_started and arg2 ~= false and tonumber(arg1) then add_item(tonumber(arg1)) end
 		end)
 	end
 
@@ -193,7 +193,7 @@ end
 local function add_item(item_id)
 	local itemstring = 'item:' .. item_id
 	local name, _, quality, level, class, subclass, max_stack, slot, texture = GetItemInfo(itemstring)
-	if not name then return end
+	if not name then return nil, true end -- (not there: the game has asked the server for it)
 	local lower_name = strlower(name)
 	if aux.account_data.item_ids[lower_name] then return end
 	aux.account_data.item_ids[lower_name] = item_id
@@ -215,17 +215,31 @@ local function add_item(item_id)
 end
 M.add_item = add_item
 
+local wdb_requests = 0
 function scan_wdb(item_id)
 	item_id = item_id or MIN_ITEM_ID
 
 	-- (pfUI: an item aux already has is skipped without asking the game; a batch stops after 1 ms,
 	-- so the scan never costs frame rate: it reads a tooltip for each new item)
+	-- Without a way to tell which items the client has, every id would be a request to the server: no scan.
+	-- An item the client said it had but did not is a request too: after 20 of those the scan stops for
+	-- the session, so it can never keep the server from answering auction searches.
+	if not IsCached then return end
 	local items = aux.account_data.items
 	local started = debugprofilestop and debugprofilestop()
 	local processed, scanned = 0, 0
 	while processed <= 100 and scanned < WDB_SCAN_ID_BUDGET and item_id <= MAX_ITEM_ID do
-		if not items[item_id] and (not IsCached or IsCached(item_id)) and add_item(item_id) then
-			processed = processed + 1
+		if not items[item_id] and IsCached(item_id) then
+			local new, asked = add_item(item_id)
+			if new then processed = processed + 1 end
+			if asked then
+				wdb_requests = wdb_requests + 1
+				if aux.account_data.debug then aux.print('item list: item ' .. item_id .. ' had to be asked for (' .. wdb_requests .. ')') end
+				if wdb_requests >= 20 then
+					if aux.account_data.debug then aux.print('item list: stopped, to leave the server free for searches') end
+					return
+				end
+			end
 		end
 		scanned = scanned + 1
 		item_id = item_id + 1
