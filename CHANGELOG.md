@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.12
+
+### Fixed
+- **Loot window error** ("attempt to compare number with nil", every refresh): 1.14 gives a loot slot's quality one place later than 1.12 (a currency ID comes before it); pfUI read the wrong place. The loot window and the roll announcement read the right one now.
+
 ## 1.0.11
 
 ### Fixed
