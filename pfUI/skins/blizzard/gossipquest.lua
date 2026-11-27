@@ -1,3 +1,24 @@
+-- Turtle-based servers send the reward page (QUEST_COMPLETE) once more right after the reward was
+-- taken and the window closed: the quest window opened again on a page whose quest is gone, Complete
+-- Quest and Cancel then did nothing (the server has nothing to answer), only the X closed it. A reward
+-- page for the quest just turned in, within a few seconds, is closed again. Not a skin: it runs with
+-- the skins off too.
+do
+  local turnedIn, turnedInAt
+  hooksecurefunc("GetQuestReward", function()
+    turnedIn, turnedInAt = GetTitleText and GetTitleText(), GetTime()
+  end)
+  local watch = CreateFrame("Frame")
+  watch:RegisterEvent("QUEST_COMPLETE")
+  watch:SetScript("OnEvent", pfScript("OnEvent", function()
+    if not turnedIn or GetTime() - turnedInAt > 3 then return end
+    if GetTitleText and GetTitleText() == turnedIn and QuestFrame and QuestFrame:IsShown() then
+      turnedIn = nil
+      HideUIPanel(QuestFrame)
+    end
+  end))
+end
+
 pfUI:RegisterSkin("Gossip and Quest", function ()
   -- 1.14 layout: every piece is looked up by name and skipped when the client does not
   -- have it, so a renamed frame costs one detail instead of the whole skin.
