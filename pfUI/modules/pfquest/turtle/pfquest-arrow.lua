@@ -118,7 +118,7 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
         end
         -- corpse coords are 0-1; ignore if invalid (0,0)
         if cx and cy and (cx > 0 or cy > 0) then
-            local xplayer, yplayer = GetPlayerMapPosition("player")
+            local xplayer, yplayer = (pfQuest114PlayerPosition or function() return GetPlayerMapPosition("player") end)()
             local dx = (cx - xplayer) * 100 * 1.5
             local dy = (cy - yplayer) * 100
 

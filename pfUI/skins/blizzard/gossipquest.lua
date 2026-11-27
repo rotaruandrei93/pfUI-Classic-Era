@@ -1,3 +1,24 @@
+-- Turtle-based servers send the reward page (QUEST_COMPLETE) once more right after the reward was
+-- taken and the window closed: the quest window opened again on a page whose quest is gone, Complete
+-- Quest and Cancel then did nothing (the server has nothing to answer), only the X closed it. A reward
+-- page for the quest just turned in, within a few seconds, is closed again. Not a skin: it runs with
+-- the skins off too.
+do
+  local turnedIn, turnedInAt
+  hooksecurefunc("GetQuestReward", function()
+    turnedIn, turnedInAt = GetTitleText and GetTitleText(), GetTime()
+  end)
+  local watch = CreateFrame("Frame")
+  watch:RegisterEvent("QUEST_COMPLETE")
+  watch:SetScript("OnEvent", pfScript("OnEvent", function()
+    if not turnedIn or GetTime() - turnedInAt > 3 then return end
+    if GetTitleText and GetTitleText() == turnedIn and QuestFrame and QuestFrame:IsShown() then
+      turnedIn = nil
+      HideUIPanel(QuestFrame)
+    end
+  end))
+end
+
 pfUI:RegisterSkin("Gossip and Quest", function ()
   -- 1.14 layout: every piece is looked up by name and skipped when the client does not
   -- have it, so a renamed frame costs one detail instead of the whole skin.
@@ -138,6 +159,22 @@ pfUI:RegisterSkin("Gossip and Quest", function ()
   for _, name in pairs({ "QuestFrame", "GossipFrame", "QuestFrameGreetingPanel", "QuestFrameDetailPanel",
     "QuestFrameProgressPanel", "QuestFrameRewardPanel", "GossipFrameGreetingPanel" }) do
     if G(name) then G(name):HookScript("OnShow", pfScript("OnShow", Recolor)) end
+  end
+
+  -- the dot beside a quest or gossip line: the game puts it at the line's top left, sized for its own
+  -- font, so beside pfUI's font it hung below the text; centred on the text's first line instead
+  for _, prefix in pairs({ "QuestTitleButton", "GossipTitleButton" }) do
+    for i = 1, 32 do
+      local button = G(prefix .. i)
+      if not button then break end
+      local icon = G(prefix .. i .. "QuestIcon") or G(prefix .. i .. "GossipIcon")
+      local text = button.GetFontString and button:GetFontString()
+      if icon and text then
+        local _, size = text:GetFont()
+        icon:ClearAllPoints()
+        icon:SetPoint("CENTER", text, "TOPLEFT", -10, -(size or 12) / 2)
+      end
+    end
   end
 
   for _, f in pairs(frames) do

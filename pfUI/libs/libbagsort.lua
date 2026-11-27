@@ -272,6 +272,60 @@ local function BuildSortGrid()
   end
 end
 
+-- One move at a time. On 1.14 a move is a pick-up and a put-down, and both slots stay locked until
+-- the server confirms it: fired all at once, the server dropped some of them and the items stayed
+-- locked -- greyed out, unusable -- until a relog. Each move waits until its slots are free and the
+-- cursor is empty; a stack that did not fit whole goes back from the cursor; a move that stays
+-- blocked for 5 seconds ends the sort.
+local runner = CreateFrame("Frame")
+runner:Hide()
+local queue, qi, done, waitSince
+local Pickup = C_Container.PickupContainerItem or PickupContainerItem
+local Split = C_Container.SplitContainerItem or SplitContainerItem
+local function Locked(bag, slot)
+  local _, _, locked = GetContainerItemInfo(bag, slot)
+  return locked
+end
+runner:SetScript("OnUpdate", pfScript("OnUpdate", function()
+  if (this.tick or 0) > GetTime() then return end
+  this.tick = GetTime() + .05
+  if CursorHasItem() then
+    -- (a merge that did not fit whole: the rest goes back where it came from)
+    ClearCursor()
+    return
+  end
+  local op = queue and queue[qi]
+  if not op then
+    this:Hide()
+    local finish = done
+    queue, done = nil, nil
+    if finish then finish() end
+    return
+  end
+  if Locked(op[1], op[2]) or Locked(op[3], op[4]) then
+    waitSince = waitSince or GetTime()
+    if GetTime() - waitSince > 5 then queue, done = nil, nil; this:Hide(); ClearSortData() end
+    return
+  end
+  waitSince = nil
+  local _, have = GetContainerItemInfo(op[1], op[2])
+  if have then
+    if op[5] and op[5] < have then
+      Split(op[1], op[2], op[5])
+    else
+      Pickup(op[1], op[2])
+    end
+    Pickup(op[3], op[4])
+  end
+  qi = qi + 1
+end))
+local function RunQueue(ops, finish)
+  queue, qi, done, waitSince = ops, 1, finish, nil
+  runner.tick = 0
+  runner:Show()
+end
+libbagsort.Busy = function() return runner:IsShown() end
+
 -- Build the sort grid (planned from current bag state) and fire every swap
 -- needed to reach it. Items track their live position via curBag/curSlot so
 -- we never read it back from a grid we're mutating.
@@ -289,38 +343,25 @@ local function RunSortPhase()
     end
   end
 
-  -- a swap locks both slots until the server confirms it, so swaps that need a locked slot
-  -- wait for the next pass (the next BAG_UPDATE_DELAYED)
-  local skipped = 0
+  -- the swaps, planned in order on the grid (each item tracks where it is after the earlier
+  -- ones), then done one at a time
+  local swaps = {}
   for _, info in ipairs(toMove) do
     local curBag, curSlot = info.curBag, info.curSlot
     local dBag,   dSlot   = info.destBag, info.destSlot
     if dBag ~= curBag or dSlot ~= curSlot then
-      local _, _, lock1 = GetContainerItemInfo(curBag, curSlot)
-      local _, _, lock2 = GetContainerItemInfo(dBag, dSlot)
-      if not (lock1 or lock2) then
-        local displaced = libbagsort.itemGrid[dBag][dSlot]
-        C_Container.SwapItems(curBag, curSlot, dBag, dSlot)
-        libbagsort.itemGrid[dBag][dSlot]     = info
-        libbagsort.itemGrid[curBag][curSlot] = displaced
-        info.curBag, info.curSlot = dBag, dSlot
-        if displaced then
-          displaced.curBag, displaced.curSlot = curBag, curSlot
-        end
-      else
-        skipped = skipped + 1
+      local displaced = libbagsort.itemGrid[dBag][dSlot]
+      tinsert(swaps, { curBag, curSlot, dBag, dSlot })
+      libbagsort.itemGrid[dBag][dSlot]     = info
+      libbagsort.itemGrid[curBag][curSlot] = displaced
+      info.curBag, info.curSlot = dBag, dSlot
+      if displaced then
+        displaced.curBag, displaced.curSlot = curBag, curSlot
       end
     end
   end
 
-  libbagsort.passes = (libbagsort.passes or 0) + 1
-  if skipped > 0 and libbagsort.passes < 40 then
-    libbagsort:SetScript("OnEvent", pfScript("OnEvent", libbagsort.OnEvent))
-    libbagsort:RegisterEvent("BAG_UPDATE_DELAYED")
-    return
-  end
-
-  ClearSortData()
+  RunQueue(swaps, ClearSortData)
 end
 
 -- Unregister immediately so the swaps we're about to fire don't re-enter
@@ -344,30 +385,16 @@ libbagsort.OnEvent = OnEvent
 --                 bag (junk fills from the opposite end).
 --   reversePrio - flip the category ranking (e.g. hearthstone sorts last).
 function libbagsort:Sort(bagList, opts)
+  if libbagsort.Busy() then return end -- (a sort is still moving items)
   ClearSortData()
   self.passes = 0
   self.bagList = bagList
   self.opts    = opts
 
-  -- Phase 1: fire every consolidation op in a single batch.
-  local ops = BuildConsolidateOps(bagList)
-  local fired = false
-  for _, op in ipairs(ops) do
-    local _, _, lock1 = GetContainerItemInfo(op.srcBag, op.srcSlot)
-    local _, _, lock2 = GetContainerItemInfo(op.dstBag, op.dstSlot)
-    if not (lock1 or lock2) then
-      C_Container.MoveItem(op.srcBag, op.srcSlot, op.dstBag, op.dstSlot, op.count)
-      fired = true
-    end
+  -- Phase 1: the stack merges, one at a time; then the sort, planned from the merged bags.
+  local merges = {}
+  for _, op in ipairs(BuildConsolidateOps(bagList)) do
+    tinsert(merges, { op.srcBag, op.srcSlot, op.dstBag, op.dstSlot, op.count })
   end
-
-  if fired then
-    -- Wait for the server to confirm the merges so the sort grid reads
-    -- accurate slot contents.
-    self:SetScript("OnEvent", pfScript("OnEvent", OnEvent))
-    self:RegisterEvent("BAG_UPDATE_DELAYED")
-    return
-  end
-
-  RunSortPhase()
+  RunQueue(merges, RunSortPhase)
 end

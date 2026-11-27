@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.21
+
+### Fixed
+- **Bag sort locked items until a relog**: every move was sent at once and the server dropped some, leaving items greyed out and unusable. The sort now moves one item at a time, each once the previous one is confirmed.
+- **Quest window stayed open after turning in** (Complete Quest / Cancel did nothing, only X closed it): the server sends the reward page once more right after a turn-in; pfUI closes it again.
+- **pfQuest's arrow flickered and changed colours**: it measured the player on whichever map pfQuest last looked at; it uses the map the player stands on now.
+- **Disabled buttons looked clickable** (Continue without the quest items): their text is grey while the game has them off.
+- **Quest and gossip line dots** sat below the text: centred on its first line.
+- **pfQuest's item drop tooltip** in pfUI's look.
+
 ## 1.0.20
 
 ### Fixed

@@ -447,6 +447,22 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
 
   b:SetFont(pfUI.font_default, pfUI_config.global.font_size, "OUTLINE")
 
+  -- a disabled button looks disabled: its text grey while the game has it off (Continue on a quest
+  -- whose items are missing looked clickable), its own colour again when it is turned back on
+  local text = b.GetFontString and b:GetFontString()
+  if text and b.IsEnabled then
+    local tr, tg, tb, ta = text:GetTextColor()
+    -- (read off a button that is off already, that is the grey: the normal colour is then white)
+    if not b:IsEnabled() then tr, tg, tb, ta = 1, 1, 1, 1 end
+    local function ShowState()
+      if b:IsEnabled() then text:SetTextColor(tr, tg, tb, ta) else text:SetTextColor(.5, .5, .5, 1) end
+    end
+    Reapply(b, "Disable", ShowState)
+    Reapply(b, "Enable", ShowState)
+    Reapply(b, "SetEnabled", ShowState)
+    ShowState()
+  end
+
   -- the highlight follows Lock/UnlockHighlight (Blizzard's calls included) through hooks:
   -- replacing the methods would taint every Blizzard button skinned here
   Reapply(b, "LockHighlight", function()
@@ -460,6 +476,24 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
     end
     b.locked = false
   end)
+end
+
+-- [ SkinTooltip ]
+-- A tooltip in pfUI's look: 1.14's own border (a NineSlice or a backdrop) hidden, now and at each
+-- show, and pfUI's backdrop and shadow. Once per tooltip.
+-- 'tooltip'    [frame]         the tooltip (GameTooltipTemplate)
+local skinnedTooltips = setmetatable({}, { __mode = "k" })
+local function HideTooltipBorder(t)
+  if t.NineSlice and t.NineSlice.SetAlpha then t.NineSlice:SetAlpha(0) end
+  if t.SetBackdrop and t.GetBackdrop and t:GetBackdrop() then t:SetBackdrop(nil) end
+end
+function pfUI.api.SkinTooltip(tooltip)
+  if not tooltip or skinnedTooltips[tooltip] then return end
+  skinnedTooltips[tooltip] = true
+  HideTooltipBorder(tooltip)
+  pfUI.api.CreateBackdrop(tooltip, nil, nil, tonumber(pfUI_config.tooltip.alpha))
+  pfUI.api.CreateBackdropShadow(tooltip)
+  tooltip:HookScript("OnShow", pfScript("OnShow", function() HideTooltipBorder(tooltip) end))
 end
 
 -- [ HidePortrait ]
