@@ -128,6 +128,7 @@ pfUI:RegisterModule("map", function ()
 
     if not hooked then
       hooked = true
+      local groupPinsSized
 
       WorldMapFrame:HookScript("OnShow", pfScript("OnShow", function()
         -- customize
@@ -139,6 +140,19 @@ pfUI:RegisterModule("map", function ()
 
         -- always switch to current zone when opening the map (1.14's map does that itself)
         if not pfUI_Compat114 then SwitchToCurrentZone() end
+
+        -- (1.14: party and raid members' icons are 16 like the player's arrow, but fill their square
+        -- with a bright ring and looked huge; made smaller through the provider's own
+        -- SetUnitPinSize, as Blizzard's battlefield map does, once)
+        if pfUI_Compat114 and not groupPinsSized and this.dataProviders then
+          for provider in pairs(this.dataProviders) do
+            if type(provider) == "table" and provider.SetUnitPinSize and provider.GetUnitPinSizesTable then
+              provider:SetUnitPinSize("party", 11)
+              provider:SetUnitPinSize("raid", 11)
+              groupPinsSized = true
+            end
+          end
+        end
       end))
 
       local function MapWheel(delta)

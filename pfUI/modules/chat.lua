@@ -1166,8 +1166,35 @@ pfUI:RegisterModule("chat", function ()
   end
 
   -- create playerlinks on shift-click
-  -- (1.14: SetItemRef is Blizzard's; replacing it taints every chat link. Shift-clicking a name
-  -- there inserts the name into the edit box natively.)
+  -- (1.14: SetItemRef is Blizzard's; replacing it taints every chat link. The game inserts the plain
+  -- name into the edit box; a hook run after it turns that name into "[Name]" in the colour the
+  -- clicked line showed it in, a player link like 1.12's.)
+  if C.chat.text.playerlinks == "1" and pfUI_Compat114 then
+    local function ShiftClickName(_, link, text)
+      if type(link) ~= "string" or strsub(link, 1, 7) ~= "player:" or not IsModifiedClick("CHATLINK") then return end
+      local box = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+      if not box then return end
+      local name = strsplit(":", strsub(link, 8))
+      if not name or name == "" then return end
+      local typed, at = box:GetText() or "", box:GetCursorPosition()
+      -- (the game's insert: the name, or the name without its realm, right before the cursor)
+      local short = strsplit("-", name)
+      local plain
+      for _, n in ipairs({ name, short }) do
+        if strsub(typed, at - strlen(n) + 1, at) == n then plain = n break end
+      end
+      if not plain then return end
+      local color = type(text) == "string" and string.match(text, "|c(%x%x%x%x%x%x%x%x)") or "ffffffff"
+      local linked = "|c" .. color .. "|Hplayer:" .. name .. "|h[" .. plain .. "]|h|r"
+      box:SetText(strsub(typed, 1, at - strlen(plain)) .. linked .. strsub(typed, at + 1))
+      box:SetCursorPosition(at - strlen(plain) + strlen(linked))
+    end
+    -- (after each chat window's own link click: the game's SetItemRef has run and inserted the name)
+    for i = 1, NUM_CHAT_WINDOWS do
+      local frame = _G["ChatFrame" .. i]
+      if frame then frame:HookScript("OnHyperlinkClick", pfScript("OnHyperlinkClick", ShiftClickName)) end
+    end
+  end
   if C.chat.text.playerlinks == "1" and not pfUI_Compat114 then
     local pfHookSetItemRef = SetItemRef
     _G.SetItemRef = function(link, text, button)
