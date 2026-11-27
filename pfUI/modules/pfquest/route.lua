@@ -721,8 +721,11 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
 
   -- update transparencies
   this.texture:SetAlpha(texalpha)
-  this.model:SetAlpha(alpha)
-  this.blend:SetAlpha(alpha * (this.blendFrac or 0))
+  -- pfUI: the arrow fades out over the last stretch to the target (gone at 0.2): standing on it the
+  -- direction swings with every step, and the arrow spun and changed colour there
+  local near = math.min(1, math.max(0, (target[4] - 0.2) / 0.8))
+  this.model:SetAlpha(alpha * near)
+  this.blend:SetAlpha(alpha * near * (this.blendFrac or 0))
 end))
 
 pfQuest.route.arrow.texture = pfQuest.route.arrow:CreateTexture("pfQuestRouteNodeTexture", "OVERLAY")
