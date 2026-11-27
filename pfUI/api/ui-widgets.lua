@@ -478,6 +478,24 @@ function pfUI.api.SkinButton(button, cr, cg, cb, icon, disableHighlight)
   end)
 end
 
+-- [ SkinTooltip ]
+-- A tooltip in pfUI's look: 1.14's own border (a NineSlice or a backdrop) hidden, now and at each
+-- show, and pfUI's backdrop and shadow. Once per tooltip.
+-- 'tooltip'    [frame]         the tooltip (GameTooltipTemplate)
+local skinnedTooltips = setmetatable({}, { __mode = "k" })
+local function HideTooltipBorder(t)
+  if t.NineSlice and t.NineSlice.SetAlpha then t.NineSlice:SetAlpha(0) end
+  if t.SetBackdrop and t.GetBackdrop and t:GetBackdrop() then t:SetBackdrop(nil) end
+end
+function pfUI.api.SkinTooltip(tooltip)
+  if not tooltip or skinnedTooltips[tooltip] then return end
+  skinnedTooltips[tooltip] = true
+  HideTooltipBorder(tooltip)
+  pfUI.api.CreateBackdrop(tooltip, nil, nil, tonumber(pfUI_config.tooltip.alpha))
+  pfUI.api.CreateBackdropShadow(tooltip)
+  tooltip:HookScript("OnShow", pfScript("OnShow", function() HideTooltipBorder(tooltip) end))
+end
+
 -- [ HidePortrait ]
 -- Hides a window's round portrait, whatever 1.14 calls it: a <name>Portrait texture, .portrait,
 -- .PortraitContainer or .PortraitFrame. Blizzard sets a new picture on each show; it stays

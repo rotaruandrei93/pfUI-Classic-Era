@@ -182,6 +182,7 @@ end
 -- Keep loot tooltips in the same parent hierarchy as the panel so the
 -- fullscreen map cannot cover them. Do not alter the shared GameTooltip.
 local lootTooltip = CreateFrame("GameTooltip", "pfQuestLootItemTooltip", panel, "GameTooltipTemplate")
+pfUI.api.SkinTooltip(lootTooltip) -- (pfUI: its tooltip look)
 lootTooltip:SetFrameStrata("TOOLTIP")
 lootTooltip:Hide()
 panel:SetScript("OnHide", pfScript("OnHide", function() lootTooltip:Hide() end))
