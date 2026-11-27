@@ -231,6 +231,20 @@ local function UpdateCachedSettings()
     cachedY = (pfQuest_config and tonumber(pfQuest_config["nameplateY"])) or -5
 end
 
+-- where the icon goes: beside pfUI's level and health bar, centred on the bar (the settings' X / Y
+-- offsets move it from there; their defaults, -25 / -5, place it as before beside the level). Without
+-- pfUI's nameplate, beside the game's plate, as 1.12 placed it.
+local function PlaceIcon(frame, nameplateFrame)
+    frame:ClearAllPoints()
+    local plate = nameplateFrame.nameplate
+    local anchor = plate and (plate.level or plate.health)
+    if anchor then
+        frame:SetPoint("RIGHT", anchor, "LEFT", cachedX + 25 - 3, cachedY + 5)
+    else
+        frame:SetPoint("LEFT", cachedX, cachedY)
+    end
+end
+
 local function GetIconFrame(nameplateFrame)
     if iconFrames[nameplateFrame] then
         return iconFrames[nameplateFrame]
@@ -255,8 +269,7 @@ local function GetIconFrame(nameplateFrame)
     frame:SetFrameLevel(nameplateFrame:GetFrameLevel() + 5)
     frame:SetWidth(ICON_SIZE * cachedScale)
     frame:SetHeight(ICON_SIZE * cachedScale)
-    frame:ClearAllPoints()
-    frame:SetPoint("LEFT", cachedX, cachedY)
+    PlaceIcon(frame, nameplateFrame)
     frame:EnableMouse(false)
 
     iconFrames[nameplateFrame] = frame
@@ -388,11 +401,10 @@ end
 local function RedrawAllIcons()
     UpdateCachedSettings()
 
-    for _, iconFrame in pairs(iconFrames) do
+    for nameplateFrame, iconFrame in pairs(iconFrames) do
         iconFrame:SetWidth(ICON_SIZE * cachedScale)
         iconFrame:SetHeight(ICON_SIZE * cachedScale)
-        iconFrame:ClearAllPoints()
-        iconFrame:SetPoint("LEFT", cachedX, cachedY)
+        PlaceIcon(iconFrame, nameplateFrame)
     end
 end
 
