@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.39
+
+### Fixed
+- **Shop cards**: the gold / silver backgrounds are hidden again; they're told apart from the Skins page's previews by use (the same picture on several cards is the card's art), not by size.
+- **Shop categories**: the chosen category is the one the shop marks with its gold frame (Fashion no longer lights every button); Fashion's sub-buttons in pfUI's look (they sit in ShopFrameCategoriesScrollFrameChild).
+- **Item preview window (Ctrl-click)**: Undress and the slot buttons act on the model shown (DressUpModelFrame on 1.14).
+
 ## 1.0.38
 
 ### Added

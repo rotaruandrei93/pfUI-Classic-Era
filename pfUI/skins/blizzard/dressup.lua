@@ -1,6 +1,7 @@
 pfUI:RegisterSkin("Dress Up Frame", function ()
-  -- 1.14 names the model DressUpModelFrame
-  local DressUpModel = _G.DressUpModel or _G.DressUpModelFrame or (DressUpFrame and DressUpFrame.DressUpModel)
+  -- 1.14 shows the model DressUpModelFrame (a DressUpModel of the old name can exist too, used for
+  -- pets and mounts: the Undress button worked on that one, not the one shown, and did nothing)
+  local DressUpModel = _G.DressUpModelFrame or (DressUpFrame and DressUpFrame.DressUpModel) or _G.DressUpModel
   if not DressUpFrame or not DressUpModel then return end
 
   local rawborder, border = GetBorderSize()
