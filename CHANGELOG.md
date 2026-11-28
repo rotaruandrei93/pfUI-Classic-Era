@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.34
+
+### Fixed
+- **Shop error "Cannot anchor to a region dependent on it"** (ShopFrameSearchBox): the shop places its "Auto Preview" check box from the search box; the search box is placed from pfUI's window box now, the check box follows it.
+- **Shop search box**: the "Search" hint is hidden while there's text; the field sits above its box (no blinking cursor).
+- **Shop category buttons**: the red end pieces of the shop's art are hidden too.
+
 ## 1.0.33
 
 ### Fixed
