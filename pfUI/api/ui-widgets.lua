@@ -670,6 +670,9 @@ end
 -- frames are left alone; call it again when a panel may have grown.
 -- 'frame'      [frame]         the panel
 local skinnedControls = setmetatable({}, { __mode = "k" })
+-- a frame SkinControls leaves alone, its children too (skinned by its own skin: the shop's cards,
+-- whose piece names looked like a drop down's to the search)
+function pfUI.api.SkipControls(frame) if frame then skinnedControls[frame] = "skip" end end
 function pfUI.api.SkinControls(frame, depth)
   depth = depth or 0
   if not frame or depth > 8 or not frame.GetChildren then return end

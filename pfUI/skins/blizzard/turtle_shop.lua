@@ -65,6 +65,8 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     if not pictures then
       pictures = {}
       skinned[entry] = pictures
+      -- (not a control: the window's control skin leaves the card alone)
+      SkipControls(entry)
       -- (one box for every card: a frame of pfUI's, one level below the card)
       local box = CreateFrame("Frame", nil, entry)
       box:SetFrameLevel(math.max(0, entry:GetFrameLevel() - 1))
@@ -178,6 +180,8 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   end
   -- the rest of the window's controls (category buttons, check boxes, edit boxes, insets)
   if pfUI_Compat114 then
+    -- (the cards are the card skin's above, not controls)
+    for i = 1, 8 do SkipControls(_G["ShopFrameEntryFrame" .. i]) end
     SkinWindowArt(ShopFrame)
     ShopFrame:HookScript("OnShow", pfScript("OnShow", function() SkinWindowArt(ShopFrame) end))
   end

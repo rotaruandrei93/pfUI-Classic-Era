@@ -93,7 +93,10 @@ pfUI:RegisterSkin("Profession", function ()
 
           SkinDropDown(subclassdropdown)
           subclassdropdown:ClearAllPoints()
-          subclassdropdown:SetPoint("RIGHT", invslotdropdown, "LEFT", 27, 0)
+          -- (from just after "All" to just before the second drop down: in the game the drop
+          -- downs are wider than their art, and a drop down sized by its own width slid over "All")
+          subclassdropdown:SetPoint("BOTTOMLEFT", scrollframe.backdrop, "TOPLEFT", 46 - 15, 0)
+          subclassdropdown:SetPoint("TOPRIGHT", invslotdropdown, "TOPLEFT", 27, 0)
         end
       end
 
