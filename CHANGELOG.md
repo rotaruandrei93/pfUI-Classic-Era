@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.32
+
+### Fixed
+- **Guild window**: the three buttons under the list in one even row, 4 px in from the window's edges on both sides (the friends page's buttons too); "Show Offline Members" check box in pfUI's look; the member details, Guild Information and Guild Control windows in pfUI's look (box, close button, buttons, note boxes).
+
 ## 1.0.31
 
 ### Fixed

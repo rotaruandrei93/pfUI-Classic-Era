@@ -175,7 +175,7 @@ pfUI:RegisterSkin("Friends", function ()
     local function Row2(name, label, point, x, fn)
       local b = CreateFrame("Button", name, FriendsListFrame)
       b:SetSize(FriendsFrameAddFriendButton:GetWidth(), FriendsFrameAddFriendButton:GetHeight())
-      b:SetPoint(point, FriendsFrame, point, x, 4)
+      b:SetPoint(point, frame.backdrop or FriendsFrame, point, x, 4)
       SkinButton(b)
       b:SetText(label)
       b:SetScript("OnClick", pfScript("OnClick", fn))
@@ -185,15 +185,15 @@ pfUI:RegisterSkin("Friends", function ()
       local i = Selected()
       if i then C_FriendList.RemoveFriendByIndex(i) end
     end)
-    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", -6, function()
+    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", -4, function()
       local _, info = Selected()
       if info and info.connected then InviteUnit(info.name) end
     end)
     local row = FriendsFrameAddFriendButton:GetHeight() + 4
     FriendsFrameAddFriendButton:ClearAllPoints()
-    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", FriendsFrame, "BOTTOMLEFT", 4, 4 + row)
+    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", frame.backdrop or FriendsFrame, "BOTTOMLEFT", 4, 4 + row)
     FriendsFrameSendMessageButton:ClearAllPoints()
-    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", FriendsFrame, "BOTTOMRIGHT", -6, 4 + row)
+    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", frame.backdrop or FriendsFrame, "BOTTOMRIGHT", -4, 4 + row)
     if _G.FriendsFrameFriendsScrollFrame then FriendsFrameFriendsScrollFrame:SetHeight(FriendsFrameFriendsScrollFrame:GetHeight() - row) end
     local function UpdateButtons()
       local i, info = Selected()
@@ -228,6 +228,57 @@ pfUI:RegisterSkin("Friends", function ()
     try(StripTextures, tip, nil, "BORDER")
     try(CreateBackdrop, tip, nil, nil, .9)
   end
+
+  -- guild page: the three buttons under the list in one even row, from edge to edge as the friends
+  -- page's row (Blizzard chains them from the right, each its own width, gaps uneven)
+  local ginfo, gadd, gcontrol = _G.GuildFrameGuildInformationButton, _G.GuildFrameAddMemberButton, _G.GuildFrameControlButton
+  if ginfo and gadd and gcontrol then
+    local function GuildRow()
+      local gap = 2
+      -- (placed from the window's drawn box, the same 4 px in on both sides as the friends page)
+      local box = frame.backdrop or FriendsFrame
+      local width = ((box:GetWidth() or 0) - 8 - 2 * gap) / 3
+      if width <= 0 then return end
+      ginfo:ClearAllPoints()
+      ginfo:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 4, 4)
+      ginfo:SetWidth(width)
+      gcontrol:ClearAllPoints()
+      gcontrol:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -4, 4)
+      gcontrol:SetWidth(width)
+      gadd:ClearAllPoints()
+      gadd:SetPoint("LEFT", ginfo, "RIGHT", gap, 0)
+      gadd:SetPoint("RIGHT", gcontrol, "LEFT", -gap, 0)
+    end
+    try(GuildRow)
+    if _G.GuildFrame then GuildFrame:HookScript("OnShow", pfScript("OnShow", function() try(GuildRow) end)) end
+  end
+
+  -- guild page: "Show Offline Members"
+  -- (by name, or the check box inside its strip: the game's file marks it a template)
+  local offline = _G.GuildFrameLFGButton
+  if not offline and _G.GuildFrameLFGFrame then
+    for _, child in ipairs({ GuildFrameLFGFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "CheckButton" then offline = child end
+    end
+  end
+  if offline then try(SkinCheckbox, offline) end
+
+  -- the guild's side windows (a member's details, guild information, guild control): pfUI's box
+  -- in place of the dialog border and corner, its close button, buttons, boxes and check boxes
+  local function SkinSideWindow(f, corner, close)
+    if not f then return end
+    if f.SetBackdrop and f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
+    if type(rawget(f, "NineSlice")) == "table" then f.NineSlice:SetAlpha(0) end
+    try(StripTextures, f)
+    if corner then try(KillTexture, corner) end
+    try(CreateBackdrop, f, nil, nil, .75)
+    try(CreateBackdropShadow, f)
+    if close then try(SkinCloseButton, close, f.backdrop or f, -6, -6) end
+    try(SkinControls, f)
+  end
+  SkinSideWindow(_G.GuildMemberDetailFrame, _G.GuildMemberDetailCorner, _G.GuildMemberDetailCloseButton)
+  SkinSideWindow(_G.GuildInfoFrame, _G.GuildInfoCorner, _G.GuildInfoCloseButton)
+  SkinSideWindow(_G.GuildControlPopupFrame)
 
   -- raid page: the "all assist" check box
   if _G.RaidFrameAllAssistCheckButton then try(SkinCheckbox, _G.RaidFrameAllAssistCheckButton) end
