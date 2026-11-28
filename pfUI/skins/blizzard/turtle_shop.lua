@@ -136,7 +136,9 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   CreateBackdropShadow(ShopFrame)
 
   ShopFrame.backdrop:SetPoint("TOPLEFT",     ShopFrame, "TOPLEFT",     14, -10)
-  ShopFrame.backdrop:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -14, 10)
+  -- (8 px more room on the right than the shop's art: its cards, search box and page arrows went
+  -- up to the box's edge)
+  ShopFrame.backdrop:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -6, 10)
   EnableMovable(ShopFrame)
 
   if _G.ShopFrameCloseButton then SkinCloseButton(ShopFrameCloseButton, ShopFrame.backdrop, -6, -6) end
@@ -257,7 +259,8 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       for _, sub in ipairs({ b:GetChildren() }) do table.insert(found, sub) end
     end
     for _, b in ipairs(found) do
-      if not categories[b] and b.GetObjectType and b:GetObjectType() == "Button" and (b:GetHeight() or 0) >= 16 then
+      local kind = b.GetObjectType and b:GetObjectType()
+      if not categories[b] and (kind == "Button" or kind == "CheckButton") and (b:GetHeight() or 0) >= 16 then
         local w, h = b:GetWidth() or 0, b:GetHeight() or 0
         if w > 0 and h > 0 then
           local bars = {}
@@ -298,15 +301,20 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   local function ShowChosen()
     local shownBy = {}
     local count = 0
-    for _, entry in pairs(categories) do
-      count = count + 1
+    -- (only the buttons on screen: the hidden sub-buttons of closed categories made the plain
+    -- bar look rare, and every button was taken for the chosen one)
+    for b, entry in pairs(categories) do
+      if b:IsVisible() then count = count + 1 end
       local seen = {}
+      if not b:IsVisible() then seen = nil end
+      if seen then
       for _, t in ipairs(entry.bars) do
         local sig = Signature(t)
         if t:IsShown() and not seen[sig] then
           seen[sig] = true
           shownBy[sig] = (shownBy[sig] or 0) + 1
         end
+      end
       end
     end
     local hr, hg, hb = GetHighlightColor()
@@ -339,26 +347,40 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   ShopFrame:HookScript("OnShow", pfScript("OnShow", ShopTooltips))
 
   -- the item preview window next to the shop (made when first used)
+  -- (it opens inside the shop's window, which grows for it: no box of its own, the window's box
+  -- reaches around it while it shows; a box of its own drew a window in the window)
   local dressSkinned
   local function SkinDressUp()
     local f = _G.ShopDressUpFrame
-    if dressSkinned or not f then return end
-    dressSkinned = true
-    StripTextures(f, true)
-    CreateBackdrop(f, nil, nil, .75)
-    CreateBackdropShadow(f)
-    if _G.ShopDressUpFrameUndressButton then SkinButton(ShopDressUpFrameUndressButton) end
-    if _G.ShopDressUpFrameResetButton   then SkinButton(ShopDressUpFrameResetButton)   end
-    if _G.ShopDressUpFrameCloseButton   then SkinCloseButton(ShopDressUpFrameCloseButton, f.backdrop, -6, -6) end
-    SkinWindowArt(f)
+    if not f then return end
+    if not dressSkinned then
+      dressSkinned = true
+      StripTextures(f, true)
+      if f.SetBackdrop and f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
+      if type(rawget(f, "NineSlice")) == "table" then f.NineSlice:SetAlpha(0) end
+      if _G.ShopDressUpFrameUndressButton then SkinButton(ShopDressUpFrameUndressButton) end
+      if _G.ShopDressUpFrameResetButton   then SkinButton(ShopDressUpFrameResetButton)   end
+      if _G.ShopDressUpFrameCloseButton   then SkinCloseButton(ShopDressUpFrameCloseButton, f, -6, -6) end
+      SkinWindowArt(f)
+    end
+    -- the window's box: to the preview's right edge while it shows, else the shop's own
+    local box = ShopFrame.backdrop
+    local x = -6
+    if f:IsVisible() and f:GetRight() and ShopFrame:GetRight() then
+      x = math.max(-6, f:GetRight() - ShopFrame:GetRight() + 6)
+    end
+    if box and box.pfReach ~= x then
+      box.pfReach = x
+      box:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", x, 10)
+    end
   end
 
-  -- a whole-card picture in the card's background (the Skins page's previews) stays visible
+  -- each card's whole-card pictures told apart again while the shop is open: the shop swaps the
+  -- Skins page's previews in without a call pfUI's hooks see, and a preview that replaced the
+  -- card's art stayed hidden as card art (the page was empty)
   local function KeepPictures()
     for _, pictures in pairs(skinned) do
-      for _, tex in ipairs(pictures) do
-        if not hiddenArt[tex] and tex:GetDrawLayer() == "BACKGROUND" and tex:GetAlpha() < 1 then tex:SetAlpha(1) end
-      end
+      for _, tex in ipairs(pictures) do Classify(tex) end
     end
   end
 

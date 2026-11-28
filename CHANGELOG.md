@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.36
+
+### Fixed
+- **Shop Skins page empty**: the shop swaps the previews in without a call pfUI sees, so a preview that replaced the card's art stayed hidden as card art; each card's pictures are told apart again while the shop is open.
+- **Shop category buttons**: only the chosen category is lit (the hidden sub-buttons made every button look chosen); Fashion's sub-buttons (Head, Back, ...) in pfUI's look.
+- **Shop item preview** inside the shop window's box (no box of its own).
+- **Shop window**: 8 px room on the right for the cards, search box and page arrows.
+
 ## 1.0.35
 
 ### Fixed
