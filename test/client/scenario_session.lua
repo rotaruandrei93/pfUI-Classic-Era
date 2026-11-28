@@ -2029,7 +2029,9 @@ do
     pic:SetAllPoints(cards[1].e); pic:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
     step("shop: the window opens", function() shop:Show() end)
     local e1 = cards[1].e
-    check(rawget(e1, "pfSkinned") or rawget(e1, "_pfSkinned"), "shop: the cards are skinned")
+    local boxed
+    for _, k in ipairs({ e1:GetChildren() }) do if k.GetBackdrop and k:GetBackdrop() then boxed = true end end
+    check(boxed and not rawget(e1, "backdropInfo"), "shop: the cards are skinned, the box a frame of pfUI's (nothing mixed into the card)")
     local l, t, r, b = pic:GetTexCoord()
     local p1, rel1, _, x1, y1 = pic:GetPoint(1)
     check(cards[1].art:GetAlpha() == 0 and cards[2].art:GetAlpha() == 0 and l and l > 0 and rel1 == e1 and x1 == 3 and y1 == -3,

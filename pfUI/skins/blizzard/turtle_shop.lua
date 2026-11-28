@@ -12,17 +12,21 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- Every card the same pfUI box (reported: some cards were black boxes, others the item's picture
   -- with its own grey rounded frame drawn in). The card's own frame art goes; a picture as large as
   -- the card stays inside the box, its drawn-in frame cropped away (again each time the shop sets a
-  -- new picture); 3D models stay as they are, on the same box.
+  -- new picture); the round item icons, 3D models, names and prices stay as they are.
+  -- The box is a frame of pfUI's behind the card, and what pfUI keeps about a card or a picture is
+  -- kept here, not on the shop's frames: the box was built into the card itself before (the
+  -- backdrop functions mixed into it), and the shop's round item icons then never showed.
   local CROP = { .05, .95, .04, .96 }
-  local function IsPicture(region, entry)
-    if not (region.GetObjectType and region:GetObjectType() == "Texture") then return end
-    if region == rawget(entry, "pfCardBox") then return end
+  local skinned = setmetatable({}, { __mode = "k" })   -- card -> its pictures
+  local coords = setmetatable({}, { __mode = "k" })    -- picture -> the part of the file the shop shows
+  local cropping = setmetatable({}, { __mode = "k" })
+  local function Size(f)
     -- (sizes from the corners: a texture anchored on all sides can report no width of its own)
-    local function Size(f)
-      local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
-      if l and r and t and b then return r - l, t - b end
-      return f:GetWidth() or 0, f:GetHeight() or 0
-    end
+    local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
+    if l and r and t and b then return r - l, t - b end
+    return f:GetWidth() or 0, f:GetHeight() or 0
+  end
+  local function CardSized(region, entry)
     local w, h = Size(region)
     local ew, eh = Size(entry)
     return ew > 0 and eh > 0 and w >= ew * .8 and h >= eh * .6
@@ -30,68 +34,54 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- the shop shows only part of each picture file (its own texture coordinates): the crop is taken
   -- inside that part, not of the whole file (which squeezed the picture into the card's left side)
   local function FitPicture(tex, entry, fromShop)
-    if rawget(tex, "pfCropping") then return end
-    tex.pfCropping = true
-    if fromShop or not rawget(tex, "pfCoords") then
+    if cropping[tex] then return end
+    cropping[tex] = true
+    if fromShop or not coords[tex] then
       local ulx, uly, llx, lly, urx, ury = tex:GetTexCoord()
-      tex.pfCoords = { ulx or 0, urx or 1, uly or 0, lly or 1 }
+      coords[tex] = { ulx or 0, urx or 1, uly or 0, lly or 1 }
     end
-    local c = tex.pfCoords
+    local c = coords[tex]
     local w, h = c[2] - c[1], c[4] - c[3]
     tex:SetTexCoord(c[1] + w * CROP[1], c[1] + w * CROP[2], c[3] + h * CROP[3], c[3] + h * CROP[4])
     tex:ClearAllPoints()
     tex:SetPoint("TOPLEFT", entry, "TOPLEFT", 3, -3)
     tex:SetPoint("BOTTOMRIGHT", entry, "BOTTOMRIGHT", -3, 3)
-    tex.pfCropping = nil
+    cropping[tex] = nil
   end
   local function SkinEntry(entry)
-    if not entry._pfSkinned then
-      entry._pfSkinned = true
-      -- (one box for every card: pfUI's, behind everything on the card)
-      CreateBackdrop(entry, nil, true, .9)
-      local holders = { entry }
-      for _, child in ipairs({ entry:GetChildren() }) do
-        if not (child.GetObjectType and (child:GetObjectType() == "Model" or child:GetObjectType() == "PlayerModel"
-          or child:GetObjectType() == "DressUpModel")) then
-          table.insert(holders, child)
-        end
-      end
-      entry.pfPictures = {}
-      for _, holder in ipairs(holders) do
-        for _, region in ipairs({ holder:GetRegions() }) do
-          if region.GetObjectType and region:GetObjectType() == "Texture" then
-            local layer = region:GetDrawLayer()
-            if layer == "HIGHLIGHT" and holder == entry then
-              -- (RavenCraft: the card's hover art is a gold box over the whole card, picture and
-              -- model hidden under it; the box's border lights up instead, below)
-              region:SetAlpha(0)
-            elseif IsPicture(region, entry) and layer ~= "BORDER" then
-              table.insert(entry.pfPictures, region)
-              hooksecurefunc(region, "SetTexture", function(self) FitPicture(self, entry) end)
-              hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
-            elseif layer == "BORDER" or (layer == "BACKGROUND" and IsPicture(region, entry) == false) then
-              region:SetAlpha(0)
-            end
+    if not skinned[entry] then
+      local pictures = {}
+      skinned[entry] = pictures
+      -- (one box for every card: a frame of pfUI's, one level below the card)
+      local box = CreateFrame("Frame", nil, entry)
+      box:SetFrameLevel(math.max(0, entry:GetFrameLevel() - 1))
+      box:SetAllPoints(entry)
+      CreateBackdrop(box, nil, true, .9)
+      -- (only the card's own textures: its small buttons, like the "shared" badge, keep their look)
+      for _, region in ipairs({ entry:GetRegions() }) do
+        if region.GetObjectType and region:GetObjectType() == "Texture" then
+          local layer = region:GetDrawLayer()
+          if layer == "BACKGROUND" or layer == "BORDER" or layer == "HIGHLIGHT" then
+            -- the card's own art: its background, frame and gold hover box (RavenCraft: the hover
+            -- box covered the whole card, picture and model under it; pfUI's border lights up
+            -- instead, below)
+            region:SetAlpha(0)
+          elseif layer == "ARTWORK" and CardSized(region, entry) then
+            table.insert(pictures, region)
+            hooksecurefunc(region, "SetTexture", function(self) FitPicture(self, entry) end)
+            hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
           end
         end
       end
-      -- (the card's frame art: BORDER textures, and backdrops or nine-slices of its own)
-      for _, region in ipairs({ entry:GetRegions() }) do
-        if region.GetDrawLayer and region:GetDrawLayer() == "BORDER" then region:SetAlpha(0) end
-      end
-      if type(rawget(entry, "NineSlice")) == "table" then entry.NineSlice:SetAlpha(0) end
       -- hover: the box's border in the highlight colour, as on pfUI's buttons
-      local box = rawget(entry, "backdrop") or entry
-      if box.SetBackdropBorderColor then
-        entry:HookScript("OnEnter", pfScript("OnEnter", function()
-          box:SetBackdropBorderColor(GetHighlightColor())
-        end))
-        entry:HookScript("OnLeave", pfScript("OnLeave", function()
-          box:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
-        end))
-      end
+      entry:HookScript("OnEnter", pfScript("OnEnter", function()
+        box:SetBackdropBorderColor(GetHighlightColor())
+      end))
+      entry:HookScript("OnLeave", pfScript("OnLeave", function()
+        box:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+      end))
     end
-    for _, tex in ipairs(entry.pfPictures or {}) do FitPicture(tex, entry) end
+    for _, tex in ipairs(skinned[entry]) do FitPicture(tex, entry) end
   end
   local function SkinEntryFrames()
     for i = 1, 8 do
