@@ -56,5 +56,6 @@ pfUI:RegisterSkin("Talents", function ()
       end
       SkinTab(tab)
     end
+    AlignFirstTab(_G[TALENT_FRAME_NAME.."Tab1"], TALENT_FRAME.backdrop, border + (border == 1 and 1 or 2))
   end)
 end)

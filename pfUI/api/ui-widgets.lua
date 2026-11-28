@@ -1351,6 +1351,22 @@ function pfUI.api.SkinTab(frame, fixed)
   end
 end
 
+-- Places a window's first skinned tab under the window, the left edge of the tab's backdrop on the
+-- left edge of the window's backdrop. Measured from the drawn edges each time the tab shows, so it
+-- holds whatever border size, scale or later resize the tab gets.
+function pfUI.api.AlignFirstTab(tab, backdrop, gap)
+  if not tab or not backdrop then return end
+  local function align()
+    local x = 0
+    local tl, bl = tab:GetLeft(), tab.backdrop and tab.backdrop:GetLeft()
+    if tl and bl then x = tl - bl end
+    tab:ClearAllPoints()
+    tab:SetPoint("TOPLEFT", backdrop, "BOTTOMLEFT", x, -(gap or 0))
+  end
+  align()
+  tab:HookScript("OnShow", pfScript("OnShow", align))
+end
+
 function pfUI.api.SkinSlider(frame)
   local orientation = frame:GetOrientation()
   local thumb = frame:GetThumbTexture()

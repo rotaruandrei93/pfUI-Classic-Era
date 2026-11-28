@@ -37,6 +37,7 @@ pfUI:RegisterSkin("Turtle LFT", function ()
     SkinTab(LFTFrameTab1)
     LFTFrameTab1:ClearAllPoints()
     LFTFrameTab1:SetPoint("TOPLEFT", LFTFrame.backdrop, "BOTTOMLEFT", bpad, -(border + (border == 1 and 1 or 2)))
+    AlignFirstTab(LFTFrameTab1, LFTFrame.backdrop, border + (border == 1 and 1 or 2))
   end
 
   if LFTFrameTab2 then

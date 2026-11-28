@@ -30,6 +30,7 @@ pfUI:RegisterSkin("Battlefield Score", function ()
     end
     SkinTab(tab)
   end
+  AlignFirstTab(WorldStateScoreFrameTab1, WorldStateScoreFrame.backdrop, border + (border == 1 and 1 or 2))
 
   SkinButton(WorldStateScoreFrameLeaveButton)
 end)

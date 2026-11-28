@@ -85,6 +85,7 @@ pfUI:RegisterSkin("Character", function ()
     end
     SkinTab(tab)
   end
+  AlignFirstTab(CharacterFrameTab1, CharacterFrame.backdrop, border + (border == 1 and 1 or 2))
 
   do -- Character Tab
     local slots = {
