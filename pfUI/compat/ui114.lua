@@ -800,6 +800,49 @@ if not _G.IconDataProviderMixin then
   note("IconDataProviderMixin")
 end
 
+-- /pfcpu: which frames' scripts used the most time (for a slowdown: open what is slow, then
+-- /pfcpu). Needs the game's script timing on: /pfcpu on, then /reload (it costs a little speed
+-- while on: /pfcpu off afterwards). /pfcpu reset starts measuring again from now.
+SLASH_PFCPU1 = "/pfcpu"
+SlashCmdList["PFCPU"] = function(msg)
+  msg = strlower(strtrim(msg or ""))
+  local out = DEFAULT_CHAT_FRAME
+  if msg == "on" then
+    SetCVar("scriptProfile", "1")
+    out:AddMessage("|cff33ffccpfUI|r: script timing on - /reload, do what is slow, then /pfcpu")
+    return
+  elseif msg == "off" then
+    SetCVar("scriptProfile", "0")
+    out:AddMessage("|cff33ffccpfUI|r: script timing off - /reload")
+    return
+  end
+  if GetCVar("scriptProfile") ~= "1" or not GetFrameCPUUsage then
+    out:AddMessage("|cff33ffccpfUI|r: script timing is off - /pfcpu on, then /reload")
+    return
+  end
+  if msg == "reset" then
+    ResetCPUUsage()
+    out:AddMessage("|cff33ffccpfUI|r: measuring from now - do what is slow, then /pfcpu")
+    return
+  end
+  UpdateAddOnCPUUsage()
+  local list = {}
+  local f = EnumerateFrames()
+  while f do
+    local ms = GetFrameCPUUsage(f, false)
+    if ms and ms > 0 then
+      local name = f.GetDebugName and f:GetDebugName() or f:GetName() or tostring(f)
+      list[#list + 1] = { ms, name }
+    end
+    f = EnumerateFrames(f)
+  end
+  table.sort(list, function(a, b) return a[1] > b[1] end)
+  out:AddMessage(format("|cff33ffccpfUI|r: %.0f ms in pfUI's scripts; the frames that used most:", GetAddOnCPUUsage("pfUI") or 0))
+  for i = 1, math.min(12, #list) do
+    out:AddMessage(format("  %.0f ms  %s", list[i][1], list[i][2]))
+  end
+end
+
 -- /pfdump <FrameName>   (or just /pfdump while the mouse is over a frame)
 -- prints the textures (name, file or atlas, alpha, shown) and child frames of a frame, so skins can be fixed exactly
 SLASH_PFDUMP1 = "/pfdump"

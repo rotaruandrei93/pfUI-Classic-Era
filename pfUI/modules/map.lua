@@ -448,6 +448,10 @@ pfUI:RegisterModule("map", function ()
       WorldMapButton.coords.text:SetJustifyH(resizeMap and "LEFT" or "RIGHT")
 
       WorldMapButton.coords:SetScript("OnUpdate", pfScript("OnUpdate", function()
+        -- (20 times a second, the texts only set when they change: every frame this built new
+        -- texts and a new player position each time, while the map was open)
+        if (this.tick or 0) > GetTime() then return end
+        this.tick = GetTime() + .05
         local width, height = WorldMapButton:GetSize()
         local mx, my = WorldMapButton:GetCenter()
         local scale  = WorldMapButton:GetEffectiveScale()
@@ -465,17 +469,20 @@ pfUI:RegisterModule("map", function ()
         end
 
         local inside = mx and my and mx >= 0 and mx <= 100 and my >= 0 and my <= 100 and WorldMapButton:IsMouseOver()
+        local function Set(fs, text)
+          if fs.pfText ~= text then fs.pfText = text; fs:SetText(text) end
+        end
         if resizeMap then
-          WorldMapButton.coords.text:SetText(inside and format("%s: %.1f / %.1f", T["Cursor"], mx, my) or (T["Cursor"] .. ": N/A"))
+          Set(WorldMapButton.coords.text, inside and format("%s: %.1f / %.1f", T["Cursor"], mx, my) or (T["Cursor"] .. ": N/A"))
           local pos = C_Map and C_Map.GetPlayerMapPosition and WorldMapFrame.GetMapID and WorldMapFrame:GetMapID()
             and C_Map.GetPlayerMapPosition(WorldMapFrame:GetMapID(), "player")
           local px, py
           if pos and pos.GetXY then px, py = pos:GetXY() end
-          WorldMapButton.coords.player:SetText(px and px > 0 and format("%s: %.1f / %.1f", T["Player"], px * 100, py * 100) or (T["Player"] .. ": N/A"))
+          Set(WorldMapButton.coords.player, px and px > 0 and format("%s: %.1f / %.1f", T["Player"], px * 100, py * 100) or (T["Player"] .. ": N/A"))
         elseif inside then
-          WorldMapButton.coords.text:SetFormattedText('%.1f / %.1f', mx, my)
+          Set(WorldMapButton.coords.text, format('%.1f / %.1f', mx, my))
         else
-          WorldMapButton.coords.text:SetText("")
+          Set(WorldMapButton.coords.text, "")
         end
       end))
     end
