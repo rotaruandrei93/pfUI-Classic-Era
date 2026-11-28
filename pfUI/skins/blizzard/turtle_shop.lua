@@ -257,7 +257,8 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       for _, sub in ipairs({ b:GetChildren() }) do table.insert(found, sub) end
     end
     for _, b in ipairs(found) do
-      if not categories[b] and b.GetObjectType and b:GetObjectType() == "Button" and (b:GetHeight() or 0) >= 16 then
+      local kind = b.GetObjectType and b:GetObjectType()
+      if not categories[b] and (kind == "Button" or kind == "CheckButton") and (b:GetHeight() or 0) >= 16 then
         local w, h = b:GetWidth() or 0, b:GetHeight() or 0
         if w > 0 and h > 0 then
           local bars = {}
@@ -298,15 +299,20 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   local function ShowChosen()
     local shownBy = {}
     local count = 0
-    for _, entry in pairs(categories) do
-      count = count + 1
+    -- (only the buttons on screen: the hidden sub-buttons of closed categories made the plain
+    -- bar look rare, and every button was taken for the chosen one)
+    for b, entry in pairs(categories) do
+      if b:IsVisible() then count = count + 1 end
       local seen = {}
+      if not b:IsVisible() then seen = nil end
+      if seen then
       for _, t in ipairs(entry.bars) do
         local sig = Signature(t)
         if t:IsShown() and not seen[sig] then
           seen[sig] = true
           shownBy[sig] = (shownBy[sig] or 0) + 1
         end
+      end
       end
     end
     local hr, hg, hb = GetHighlightColor()
@@ -339,18 +345,32 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   ShopFrame:HookScript("OnShow", pfScript("OnShow", ShopTooltips))
 
   -- the item preview window next to the shop (made when first used)
+  -- (it opens inside the shop's window, which grows for it: no box of its own, the window's box
+  -- reaches around it while it shows; a box of its own drew a window in the window)
   local dressSkinned
   local function SkinDressUp()
     local f = _G.ShopDressUpFrame
-    if dressSkinned or not f then return end
-    dressSkinned = true
-    StripTextures(f, true)
-    CreateBackdrop(f, nil, nil, .75)
-    CreateBackdropShadow(f)
-    if _G.ShopDressUpFrameUndressButton then SkinButton(ShopDressUpFrameUndressButton) end
-    if _G.ShopDressUpFrameResetButton   then SkinButton(ShopDressUpFrameResetButton)   end
-    if _G.ShopDressUpFrameCloseButton   then SkinCloseButton(ShopDressUpFrameCloseButton, f.backdrop, -6, -6) end
-    SkinWindowArt(f)
+    if not f then return end
+    if not dressSkinned then
+      dressSkinned = true
+      StripTextures(f, true)
+      if f.SetBackdrop and f.GetBackdrop and f:GetBackdrop() then f:SetBackdrop(nil) end
+      if type(rawget(f, "NineSlice")) == "table" then f.NineSlice:SetAlpha(0) end
+      if _G.ShopDressUpFrameUndressButton then SkinButton(ShopDressUpFrameUndressButton) end
+      if _G.ShopDressUpFrameResetButton   then SkinButton(ShopDressUpFrameResetButton)   end
+      if _G.ShopDressUpFrameCloseButton   then SkinCloseButton(ShopDressUpFrameCloseButton, f, -6, -6) end
+      SkinWindowArt(f)
+    end
+    -- the window's box: to the preview's right edge while it shows, else the shop's own
+    local box = ShopFrame.backdrop
+    local reach = 0
+    if f:IsVisible() and f:GetRight() and ShopFrame:GetRight() then
+      reach = math.max(0, f:GetRight() - ShopFrame:GetRight() + 14 + 6)
+    end
+    if box and box.pfReach ~= reach then
+      box.pfReach = reach
+      box:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -14 + reach, 10)
+    end
   end
 
   -- a whole-card picture in the card's background (the Skins page's previews) stays visible
