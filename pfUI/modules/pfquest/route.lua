@@ -591,10 +591,12 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- pfUI (1.14): the arrow turns every frame (the player's facing changes every frame; at 20 Hz the
   -- arrow lagged and jumped while turning). The route, its target and the texts below keep their
   -- 20 Hz pace (the route's own OnUpdate; texts change only when their value does).
-  xplayer, yplayer = PlayerPosition()
-  wrongmap = xplayer == 0 and yplayer == 0 and true or nil
-  if (this.tick or 0) <= GetTime() or not this.target then
+  -- (the player's map position with them, 20 times a second: asking the game for it every frame
+  -- was most of the arrow's cost while the world map was open; the facing below is read every frame)
+  if (this.tick or 0) <= GetTime() or not this.target or not xplayer then
     this.tick = GetTime() + 0.05
+    xplayer, yplayer = PlayerPosition()
+    wrongmap = xplayer == 0 and yplayer == 0 and true or nil
     this.target = not this.parent.targetMissing and this.parent.coords and this.parent.coords[1]
       and this.parent.coords[1][4] and this.parent.coords[1] or nil
   end
