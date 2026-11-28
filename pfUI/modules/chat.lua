@@ -965,7 +965,9 @@ pfUI:RegisterModule("chat", function ()
     end
 
     if color == "" and suffix == "" then return link end
-    return left .. icon .. color .. "|Hplayer:" .. name .. "|h" .. color .. real .. "|h|r" .. suffix .. right
+    -- (the colour is opened twice, before the link and inside it; 1.14 keeps colours on a stack, so
+    -- it is closed twice too, or the closing bracket took the class colour and the opening one not)
+    return left .. icon .. color .. "|Hplayer:" .. name .. "|h" .. color .. real .. "|h|r" .. (color ~= "" and "|r" or "") .. suffix .. right
   end
 
   -- the timestamp of the current second

@@ -223,6 +223,21 @@ pfQuest:SetScript("OnEvent", pfScript("OnEvent", function()
   end
 end))
 
+-- pfUI: the quest giver search runs a part each frame (see pfDatabase:SearchQuests)
+local giverSearch
+local function StepGiverSearch()
+  if not giverSearch then return end
+  local ok, err = coroutine.resume(giverSearch)
+  if coroutine.status(giverSearch) == "dead" then
+    giverSearch = nil
+    pfDatabase.searchYield = nil
+  end
+  if not ok then geterrorhandler()(err) end
+end
+function pfQuest.FinishGiverSearch()
+  while giverSearch do StepGiverSearch() end
+end
+
 pfQuest:SetScript("OnUpdate", pfScript("OnUpdate", function()
   if this.lock and this.lock > GetTime() then
     return
@@ -230,6 +245,8 @@ pfQuest:SetScript("OnUpdate", pfScript("OnUpdate", function()
   if not pfDatabase.localized then
     return
   end
+
+  StepGiverSearch()
 
   if (this.tick or 0.05) > GetTime() then
     return
@@ -287,9 +304,12 @@ pfQuest:SetScript("OnUpdate", pfScript("OnUpdate", function()
     -- thousands of nodes while the client is still loading.
     if pfQuest_config["welcome"] == "1" and pfQuest_config["trackingmethod"] ~= 4 and pfQuest_config["allquestgivers"] == "1" then
       local meta = { ["addon"] = "PFQUEST" }
-      local t0 = GetTime()
-      pfDatabase:SearchQuests(meta)
-      pfQuest:Debug(format("|cffff3333TIMER SearchQuests: %.4fs", GetTime() - t0))
+      -- (a search still running is finished first; the new one starts on the next frame)
+      pfQuest.FinishGiverSearch()
+      giverSearch = coroutine.create(function()
+        pfDatabase.searchYield = true
+        pfDatabase:SearchQuests(meta)
+      end)
     end
     this.updateQuestGivers = false
   end

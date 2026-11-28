@@ -196,6 +196,8 @@ pfUI:RegisterSkin("Profession", function ()
         local preview = CreateFrame("GameTooltip", "pfUI" .. name .. "ItemPreview", detailscrollchild, "GameTooltipTemplate")
         preview:SetFrameStrata(detailscrollchild:GetFrameStrata())
         preview:SetBackdrop(nil)
+        -- (1.14 draws a tooltip's border as its NineSlice: no backdrop to clear)
+        if type(rawget(preview, "NineSlice")) == "table" then preview.NineSlice:SetAlpha(0) end
 
         hooksecurefunc(SetSelection, function(id)
           if id and id ~= 0 then
