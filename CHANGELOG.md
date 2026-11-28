@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.35
+
+### Fixed
+- **Shop search box**: typed text showed nothing (pfUI hid it with the hint); only the "Search" hint hides now. The box keeps its place and size while the shop is open.
+- **Shop category buttons**: only the chosen category is lit (all were), hover lights the border with a light fill; Fashion's sub-buttons (Head, Back, ...) in pfUI's look.
+- **Shop tooltip and item preview window** in pfUI's look.
+- **Shop Skins page**: the previews in the cards' background stay visible.
+
 ## 1.0.34
 
 ### Fixed
