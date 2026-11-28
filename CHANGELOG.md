@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.41
+
+### Added
+- **/pfcpu**: lists the frames whose scripts used the most time, to find what slows the game. `/pfcpu on` then `/reload` turns the game's script timing on; `/pfcpu reset` starts measuring; `/pfcpu` prints; `/pfcpu off` then `/reload` turns it off again.
+
+### Changed
+- **World map coordinates** update 20 times a second and are only redrawn when they change (they were rebuilt every frame while the map was open).
+
 ## 1.0.40
 
 ### Fixed
