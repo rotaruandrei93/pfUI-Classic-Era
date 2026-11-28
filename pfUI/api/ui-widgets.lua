@@ -735,6 +735,10 @@ end
 -- Applies pfUI skin to collapse/expand buttons:
 -- 'button'   [frame/string]  the button that should be skinned. It can be
 --                            unnamed, as the pooled rows of a ScrollBox are.
+-- (the +/- box is kept here, not on the button: a field on a Blizzard row replaced the game's
+-- own one of that name, and RavenCraft's recipe list stopped filling halfway)
+local collapseIcons = setmetatable({}, { __mode = "k" })
+function pfUI.api.GetCollapseIcon(button) return collapseIcons[button] end
 function pfUI.api.SkinCollapseButton(button, all)
   local b = _G[button]
   if not b then b = button end
@@ -742,31 +746,34 @@ function pfUI.api.SkinCollapseButton(button, all)
   local name = b:GetName() and b:GetName() .. "CollapseButton"
   local size = 10
 
-  b.icon = name and _G[name] or CreateFrame("Button", name, b)
+  local icon = collapseIcons[b] or (name and _G[name]) or CreateFrame("Button", name, b)
+  local fresh = not collapseIcons[b]
+  collapseIcons[b] = icon
   if all then size = 14 end
-  b.icon:SetSize(size, size)
+  icon:SetSize(size, size)
   if pfUI_Compat114 then
     -- inside its row whatever the border size: centred, a border's width in from the left (with
     -- thick borders, 2 px up reached into the row above)
     local _, border = GetBorderSize()
-    b.icon:SetPoint("LEFT", border + 1, 0)
+    icon:SetPoint("LEFT", border + 1, 0)
   else
-    b.icon:SetPoint("LEFT", 2, 2)
+    icon:SetPoint("LEFT", 2, 2)
   end
-  CreateBackdrop(b.icon)
-  b.icon:EnableMouse(false)
-  b.icon.text = b.icon:CreateFontString(nil, "OVERLAY")
-  b.icon.text:SetFontObject(GameFontWhite)
-  b.icon.text:SetPoint("CENTER", -1, 0)
+  if not fresh then return icon end
+  CreateBackdrop(icon)
+  icon:EnableMouse(false)
+  icon.text = icon:CreateFontString(nil, "OVERLAY")
+  icon.text:SetFontObject(GameFontWhite)
+  icon.text:SetPoint("CENTER", -1, 0)
   -- Blizzard sets a plus or minus texture on every update: show the matching text instead
   local function UpdateCollapse(self, tex)
     local normal = self:GetNormalTexture()
     if normal then normal:SetAlpha(0) end
     if type(tex) ~= "string" or tex == "" then
-      self.icon:Hide()
+      icon:Hide()
     else
-      self.icon.text:SetText(strfind(tex, "MinusButton") and "-" or "+")
-      self.icon:Show()
+      icon.text:SetText(strfind(tex, "MinusButton") and "-" or "+")
+      icon:Show()
     end
   end
   local current = b:GetNormalTexture() and b:GetNormalTexture():GetTexture()
@@ -775,6 +782,7 @@ function pfUI.api.SkinCollapseButton(button, all)
 
   local highlight = b:GetName() and _G[b:GetName().."Highlight"]
   if highlight then KillTexture(highlight) end
+  return icon
 end
 
 -- [ Skin Rotate Button]
