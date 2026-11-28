@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.37
+
+### Fixed
+- **Shop cards**: the gold / silver half backgrounds are gone and the Skins page's previews show as the shop draws them. The card's background holds either the card's art (card-sized: hidden) or a preview drawn larger than the card (left as it is); nothing is cropped any more.
+- **Shop category buttons**: with Fashion open, only the chosen category is lit (main buttons and sub-buttons are compared separately); the sub-buttons in pfUI's look.
+- **Shop window**: 16 px room on the right.
+
 ## 1.0.36
 
 ### Fixed

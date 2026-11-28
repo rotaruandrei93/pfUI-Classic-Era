@@ -9,66 +9,43 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- ============================================================
   --  Helper: skin the 8 entry frames
   -- ============================================================
-  -- Every card the same pfUI box (reported: some cards were black boxes, others the item's picture
-  -- with its own grey rounded frame drawn in). The card's own frame art goes; a picture as large as
-  -- the card stays inside the box, its drawn-in frame cropped away (again each time the shop sets a
-  -- new picture); the round item icons, 3D models, names and prices stay as they are.
+  -- Every card the same pfUI box. The card's own art goes; previews, the round item icons, 3D
+  -- models, names and prices stay as the shop draws them.
   -- The box is a frame of pfUI's behind the card, and what pfUI keeps about a card or a picture is
   -- kept here, not on the shop's frames: the box was built into the card itself before (the
   -- backdrop functions mixed into it), and the shop's round item icons then never showed.
-  local CROP = { .05, .95, .04, .96 }
   local skinned = setmetatable({}, { __mode = "k" })   -- card -> its pictures
   local Classify
-  local coords = setmetatable({}, { __mode = "k" })    -- picture -> the part of the file the shop shows
-  local cropping = setmetatable({}, { __mode = "k" })
   local function Size(f)
     -- (sizes from the corners: a texture anchored on all sides can report no width of its own)
     local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
     if l and r and t and b then return r - l, t - b end
     return f:GetWidth() or 0, f:GetHeight() or 0
   end
-  local function CardSized(region, entry)
-    local w, h = Size(region)
-    local ew, eh = Size(entry)
-    return ew > 0 and eh > 0 and w >= ew * .8 and h >= eh * .6
-  end
-  -- the shop shows only part of each picture file (its own texture coordinates): the crop is taken
-  -- inside that part, not of the whole file (which squeezed the picture into the card's left side)
-  local function FitPicture(tex, entry, fromShop)
-    if cropping[tex] then return end
-    cropping[tex] = true
-    if fromShop or not coords[tex] then
-      local ulx, uly, llx, lly, urx, ury = tex:GetTexCoord()
-      coords[tex] = { ulx or 0, urx or 1, uly or 0, lly or 1 }
-    end
-    local c = coords[tex]
-    local w, h = c[2] - c[1], c[4] - c[3]
-    tex:SetTexCoord(c[1] + w * CROP[1], c[1] + w * CROP[2], c[3] + h * CROP[3], c[3] + h * CROP[4])
-    tex:ClearAllPoints()
-    tex:SetPoint("TOPLEFT", entry, "TOPLEFT", 3, -3)
-    tex:SetPoint("BOTTOMRIGHT", entry, "BOTTOMRIGHT", -3, 3)
-    cropping[tex] = nil
-  end
-  -- The card's own art is told apart by size, not by draw layer: the shop moves its round item
-  -- icon and ring between layers, and a skin that hid the card's "background" layers hid the icons
-  -- with them (they never showed). Only pieces as tall as the card go (its brown art, in slices,
-  -- and the gold hover box); a picture as large as the card (ARTWORK) is kept and fitted; anything
-  -- smaller (icon, ring, badges, texts) is left alone. Sizes can be unknown before the first
-  -- layout: a piece is looked at again each time the shop opens until its size is known.
   local handled = setmetatable({}, { __mode = "k" })
   local function CardTall(region, entry)
     local _, h = Size(region)
     local _, eh = Size(entry)
     return eh > 0 and h >= eh * .9
   end
-  -- the card's own art is hidden; a picture shows (only what was hidden here is shown again: the
-  -- shop's own hidden pieces keep their state)
+  -- the card's own art is hidden, a picture shows. The card's background holds either: the card
+  -- art (card-sized: the gold / silver half boxes) or, on the Skins page, a preview the shop draws
+  -- larger than the card (199 x 199), with its own frame drawn in. Neither is moved or cropped
+  -- here (cropping the preview into the card squeezed it); they're told apart by that size, and by
+  -- the card art's file name (Interface\ShopFrame\item_*). Only what was hidden here is shown
+  -- again: the shop's own hidden pieces keep their state.
   local hiddenArt = setmetatable({}, { __mode = "k" })
+  local owner = setmetatable({}, { __mode = "k" })     -- picture -> its card
   function Classify(tex)
     local file = tex:GetTexture()
-    if type(file) == "string" and strfind(strlower(file), "shopframe\\item_", 1, true) then
-      hiddenArt[tex] = true
-      tex:SetAlpha(0)
+    local art = type(file) == "string" and strfind(strlower(file), "shopframe\\item_", 1, true)
+    if not art and tex:GetDrawLayer() == "BACKGROUND" and owner[tex] then
+      local w = Size(tex)
+      local ew = Size(owner[tex])
+      art = ew > 0 and w > 0 and w <= ew * 1.2
+    end
+    if art then
+      if not hiddenArt[tex] or tex:GetAlpha() > 0 then hiddenArt[tex] = true; tex:SetAlpha(0) end
     elseif hiddenArt[tex] then
       hiddenArt[tex] = nil
       tex:SetAlpha(1)
@@ -110,8 +87,8 @@ pfUI:RegisterSkin("Turtle Shop", function ()
                 -- background) or the card's own brown art (Interface\ShopFrame\item_*); the same
                 -- texture can show either as pages change, so it's told apart on each new picture
                 table.insert(pictures, region)
-                hooksecurefunc(region, "SetTexture", function(self) Classify(self); FitPicture(self, entry) end)
-                hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
+                owner[region] = entry
+                hooksecurefunc(region, "SetTexture", function(self) Classify(self) end)
                 Classify(region)
               end
             end
@@ -119,7 +96,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
         end
       end
     end
-    for _, tex in ipairs(pictures) do FitPicture(tex, entry) end
+    for _, tex in ipairs(pictures) do Classify(tex) end
   end
   local function SkinEntryFrames()
     for i = 1, 8 do
@@ -136,9 +113,9 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   CreateBackdropShadow(ShopFrame)
 
   ShopFrame.backdrop:SetPoint("TOPLEFT",     ShopFrame, "TOPLEFT",     14, -10)
-  -- (8 px more room on the right than the shop's art: its cards, search box and page arrows went
+  -- (more room on the right than the shop's art: its cards, search box and page arrows went
   -- up to the box's edge)
-  ShopFrame.backdrop:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -6, 10)
+  ShopFrame.backdrop:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", 2, 10)
   EnableMovable(ShopFrame)
 
   if _G.ShopFrameCloseButton then SkinCloseButton(ShopFrameCloseButton, ShopFrame.backdrop, -6, -6) end
@@ -247,6 +224,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   --  frame on it: whichever bar-sized picture only that button shows), hover the same.
   -- ============================================================
   local categories = {}
+  local boxes = {}       -- pfUI's own boxes, not buttons
   local function CategoryButtons()
     local scroll = _G.ShopFrameCategoriesScrollFrame
     local child = scroll and scroll.GetScrollChild and scroll:GetScrollChild()
@@ -254,13 +232,17 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     -- (the main buttons and the sub-buttons a category opens, Fashion's Head, Back, ...: those
     -- can sit one level deeper)
     local found = {}
-    for _, b in ipairs({ child:GetChildren() }) do
-      table.insert(found, b)
-      for _, sub in ipairs({ b:GetChildren() }) do table.insert(found, sub) end
+    local function Collect(f, depth)
+      for _, c in ipairs({ f:GetChildren() }) do
+        table.insert(found, c)
+        if depth < 3 then Collect(c, depth + 1) end
+      end
     end
+    Collect(child, 1)
     for _, b in ipairs(found) do
       local kind = b.GetObjectType and b:GetObjectType()
-      if not categories[b] and (kind == "Button" or kind == "CheckButton") and (b:GetHeight() or 0) >= 16 then
+      local clickable = kind == "Button" or kind == "CheckButton" or (kind == "Frame" and b:IsMouseEnabled())
+      if not categories[b] and not boxes[b] and clickable and (b:GetHeight() or 0) >= 16 and (b:GetHeight() or 0) <= 80 then
         local w, h = b:GetWidth() or 0, b:GetHeight() or 0
         if w > 0 and h > 0 then
           local bars = {}
@@ -275,6 +257,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
             end
           end
           local box = CreateFrame("Frame", nil, b)
+          boxes[box] = true
           box:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
           box:SetAllPoints(b)
           CreateBackdrop(box, nil, true, .9)
@@ -299,31 +282,35 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     return (t:GetDrawLayer() or "") .. ":" .. math.floor((t:GetWidth() or 0) + .5) .. "x" .. math.floor((t:GetHeight() or 0) + .5)
   end
   local function ShowChosen()
-    local shownBy = {}
-    local count = 0
-    -- (only the buttons on screen: the hidden sub-buttons of closed categories made the plain
-    -- bar look rare, and every button was taken for the chosen one)
+    -- (counted per kind of button, told apart by width: the main buttons and a category's
+    -- sub-buttons have their own pictures; mixed, every main button looked chosen once
+    -- Fashion's sub-buttons showed)
+    local shownBy, count = {}, {}
+    local function Group(b) return math.floor((b:GetWidth() or 0) / 8 + .5) end
     for b, entry in pairs(categories) do
-      if b:IsVisible() then count = count + 1 end
-      local seen = {}
-      if not b:IsVisible() then seen = nil end
-      if seen then
-      for _, t in ipairs(entry.bars) do
-        local sig = Signature(t)
-        if t:IsShown() and not seen[sig] then
-          seen[sig] = true
-          shownBy[sig] = (shownBy[sig] or 0) + 1
+      if b:IsVisible() then
+        local g = Group(b)
+        count[g] = (count[g] or 0) + 1
+        shownBy[g] = shownBy[g] or {}
+        local seen = {}
+        for _, t in ipairs(entry.bars) do
+          local sig = Signature(t)
+          if t:IsShown() and not seen[sig] then
+            seen[sig] = true
+            shownBy[g][sig] = (shownBy[g][sig] or 0) + 1
+          end
         end
-      end
       end
     end
     local hr, hg, hb = GetHighlightColor()
     local nr, ng, nb, na = GetStringColor(pfUI_config.appearance.border.color)
-    for _, entry in pairs(categories) do
+    for b, entry in pairs(categories) do
       local chosen
+      local g = Group(b)
+      local n, seenIn = count[g] or 0, shownBy[g] or {}
       for _, t in ipairs(entry.bars) do
         local sig = Signature(t)
-        if t:IsShown() and t:GetDrawLayer() ~= "HIGHLIGHT" and count > 2 and (shownBy[sig] or 0) <= count / 2 then chosen = true end
+        if b:IsVisible() and t:IsShown() and t:GetDrawLayer() ~= "HIGHLIGHT" and n > 2 and (seenIn[sig] or 0) <= n / 2 then chosen = true end
       end
       if chosen or entry.hover then
         entry.box:SetBackdropBorderColor(hr, hg, hb, 1)
@@ -365,9 +352,9 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     end
     -- the window's box: to the preview's right edge while it shows, else the shop's own
     local box = ShopFrame.backdrop
-    local x = -6
+    local x = 2
     if f:IsVisible() and f:GetRight() and ShopFrame:GetRight() then
-      x = math.max(-6, f:GetRight() - ShopFrame:GetRight() + 6)
+      x = math.max(2, f:GetRight() - ShopFrame:GetRight() + 14)
     end
     if box and box.pfReach ~= x then
       box.pfReach = x
