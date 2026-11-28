@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.40
+
+### Fixed
+- **Shop**: no gold card flash when switching pages (the cards' pictures are checked every frame); Fashion's sub-buttons in pfUI's look (pictures the shop gives them after they're made are hidden too).
+
 ## 1.0.39
 
 ### Fixed
