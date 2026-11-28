@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.38
+
+### Added
+- **Icon pickers (macros, equipment sets)**: every spell's icon is offered, the server's own spells included (Crusader Strike), and the player's spellbook icons; they fill in about a second after the picker opens.
+
+### Fixed
+- **Icon picker search found nothing**: 1.14 lists most icons as file numbers; icons are now found by the names of the spells that use them.
+- **Shop search box**: the blinking cursor and the magnifier are back (only the box's frame art is hidden now).
+
 ## 1.0.37
 
 ### Fixed
