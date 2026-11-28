@@ -2011,8 +2011,9 @@ do
   end
 end
 
--- the server's shop (RavenCraft): every card the same pfUI box; a picture as large as the card
--- sits inside it with its drawn-in frame cropped, again after the shop sets a new picture
+-- the server's shop (RavenCraft): every card the same pfUI box; the card's own art (its frame, a
+-- card-sized background) hidden; a preview the shop draws larger than the card (the Skins page)
+-- kept as the shop draws it, also when the shop swaps it in silently
 do
   -- (the mock has a ShopFrame of the game's own: the cards go into it, skinned on its OnShow)
   if G.ShopFrame and not G.ShopFrameEntryFrame1 then
@@ -2023,22 +2024,26 @@ do
       local e = G.CreateFrame("Frame", "ShopFrameEntryFrame" .. i, shop)
       e:SetSize(140, 200); e:SetPoint("TOPLEFT", shop, "TOPLEFT", 10 + (i - 1) % 4 * 145, -10 - math.floor((i - 1) / 4) * 205)
       local frameArt = e:CreateTexture(nil, "BORDER"); frameArt:SetAllPoints(); frameArt:SetTexture("Interface\\Buttons\\WHITE8X8")
-      cards[i] = { e = e, art = frameArt }
+      local bg = e:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetTexture(91103963)
+      cards[i] = { e = e, art = frameArt, bg = bg }
     end
-    local pic = cards[1].e:CreateTexture(nil, "ARTWORK")
-    pic:SetAllPoints(cards[1].e); pic:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+    local preview = cards[2].bg
     step("shop: the window opens", function() shop:Show() end)
+    mock.Tick(3)
     local e1 = cards[1].e
     local boxed
     for _, k in ipairs({ e1:GetChildren() }) do if k.GetBackdrop and k:GetBackdrop() then boxed = true end end
     check(boxed and not rawget(e1, "backdropInfo"), "shop: the cards are skinned, the box a frame of pfUI's (nothing mixed into the card)")
-    local l, t, r, b = pic:GetTexCoord()
-    local p1, rel1, _, x1, y1 = pic:GetPoint(1)
-    check(cards[1].art:GetAlpha() == 0 and cards[2].art:GetAlpha() == 0 and l and l > 0 and rel1 == e1 and x1 == 3 and y1 == -3,
-      "shop: every card loses its own frame art; a picture sits inside the box, cropped")
-    step("shop: a new picture", function() pic:SetTexCoord(0, 1, 0, 1); pic:SetTexture("Interface\\Icons\\INV_Misc_Bag_08") end)
-    local l2 = pic:GetTexCoord()
-    check(l2 and l2 > 0, "shop: the crop holds when the shop sets a new picture")
+    check(cards[1].art:GetAlpha() == 0 and cards[1].bg:GetAlpha() == 0 and preview:GetAlpha() == 0,
+      "shop: every card loses its own art (frame, card-sized background)")
+    step("shop: the Skins page (a preview larger than the card, swapped in)", function()
+      preview:ClearAllPoints(); preview:SetSize(199, 199); preview:SetPoint("CENTER")
+      getmetatable(preview).__index.SetTexture(preview, 91103933)
+    end)
+    mock.Tick(3)
+    local p1, rel1 = preview:GetPoint(1)
+    check(preview:GetAlpha() == 1 and p1 == "CENTER" and math.abs(preview:GetWidth() - 199) < .5,
+      "shop: the preview shows as the shop draws it (not moved or cropped)")
     shop:Hide()
   end
 end
