@@ -251,6 +251,9 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       end
     end
     Collect(child, 1)
+    -- (the sub-buttons, ShopFrameSubcategoryFrameN, sit in ShopFrameCategoriesScrollFrameChild)
+    local named = _G.ShopFrameCategoriesScrollFrameChild
+    if named and named ~= child then Collect(named, 1) end
     for _, b in ipairs(found) do
       local kind = b.GetObjectType and b:GetObjectType()
       local clickable = kind == "Button" or kind == "CheckButton" or (kind == "Frame" and b:IsMouseEnabled())
@@ -288,42 +291,19 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       end
     end
   end
-  -- the gold frame is the one bar-sized picture that not every button shows; pictures are told
-  -- apart by layer and size (each button can have its own picture file for the same piece)
-  local function Signature(t)
-    return (t:GetDrawLayer() or "") .. ":" .. math.floor((t:GetWidth() or 0) + .5) .. "x" .. math.floor((t:GetHeight() or 0) + .5)
+  -- the chosen category: the shop shows its gold frame picture (Interface\ShopFrame\cat_highlight)
+  -- on that button only
+  local function Chosen(entry)
+    for _, t in ipairs(entry.bars) do
+      local file = t:GetTexture()
+      if t:IsShown() and type(file) == "string" and strfind(strlower(file), "cat_highlight", 1, true) then return true end
+    end
   end
   local function ShowChosen()
-    -- (counted per kind of button, told apart by width: the main buttons and a category's
-    -- sub-buttons have their own pictures; mixed, every main button looked chosen once
-    -- Fashion's sub-buttons showed)
-    local shownBy, count = {}, {}
-    local function Group(b) return math.floor((b:GetWidth() or 0) / 8 + .5) end
-    for b, entry in pairs(categories) do
-      if b:IsVisible() then
-        local g = Group(b)
-        count[g] = (count[g] or 0) + 1
-        shownBy[g] = shownBy[g] or {}
-        local seen = {}
-        for _, t in ipairs(entry.bars) do
-          local sig = Signature(t)
-          if t:IsShown() and not seen[sig] then
-            seen[sig] = true
-            shownBy[g][sig] = (shownBy[g][sig] or 0) + 1
-          end
-        end
-      end
-    end
     local hr, hg, hb = GetHighlightColor()
     local nr, ng, nb, na = GetStringColor(pfUI_config.appearance.border.color)
     for b, entry in pairs(categories) do
-      local chosen
-      local g = Group(b)
-      local n, seenIn = count[g] or 0, shownBy[g] or {}
-      for _, t in ipairs(entry.bars) do
-        local sig = Signature(t)
-        if b:IsVisible() and t:IsShown() and t:GetDrawLayer() ~= "HIGHLIGHT" and n > 2 and (seenIn[sig] or 0) <= n / 2 then chosen = true end
-      end
+      local chosen = b:IsVisible() and Chosen(entry)
       if chosen or entry.hover then
         entry.box:SetBackdropBorderColor(hr, hg, hb, 1)
       else
