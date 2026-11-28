@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.33
+
+### Fixed
+- **Shop (RavenCraft)**: the Skins page's pictures show again (only the card's own art is hidden, told apart by its file, also when a card is pressed); the search box is one line high on the "Auto Preview" row; the page arrows are in pfUI's look and in line with the cards; the category buttons are pfUI boxes with their icons, the chosen one lit.
+- **Friends / guild window**: the buttons and the first tab start on the window's edge.
+- **Trade skill bar**: the skill's name and rank in the bar's middle.
+
 ## 1.0.32
 
 ### Fixed

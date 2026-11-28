@@ -116,7 +116,15 @@ pfUI:RegisterSkin("Friends", function ()
         if last then
           tab:SetPoint("LEFT", last, "RIGHT", gap, 0)
         else
+          -- (the tab's box, which reaches a border past the tab, on the window box's left edge:
+          -- in line with the window and the buttons inside it)
           tab:SetPoint("TOPLEFT", frame.backdrop or frame, "BOTTOMLEFT", 0, -gap)
+          local tbox = rawget(tab, "backdrop")
+          local tl, bl = tab:GetLeft(), tbox and tbox:GetLeft()
+          if tl and bl and tl ~= bl then
+            tab:ClearAllPoints()
+            tab:SetPoint("TOPLEFT", frame.backdrop or frame, "BOTTOMLEFT", tl - bl, -gap)
+          end
         end
         last = tab
       end
@@ -181,19 +189,19 @@ pfUI:RegisterSkin("Friends", function ()
       b:SetScript("OnClick", pfScript("OnClick", fn))
       return b
     end
-    local remove = Row2("pfFriendsRemoveButton", REMOVE_FRIEND or "Remove Friend", "BOTTOMLEFT", 4, function()
+    local remove = Row2("pfFriendsRemoveButton", REMOVE_FRIEND or "Remove Friend", "BOTTOMLEFT", 0, function()
       local i = Selected()
       if i then C_FriendList.RemoveFriendByIndex(i) end
     end)
-    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", -4, function()
+    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", 0, function()
       local _, info = Selected()
       if info and info.connected then InviteUnit(info.name) end
     end)
     local row = FriendsFrameAddFriendButton:GetHeight() + 4
     FriendsFrameAddFriendButton:ClearAllPoints()
-    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", frame.backdrop or FriendsFrame, "BOTTOMLEFT", 4, 4 + row)
+    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", frame.backdrop or FriendsFrame, "BOTTOMLEFT", 0, 4 + row)
     FriendsFrameSendMessageButton:ClearAllPoints()
-    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", frame.backdrop or FriendsFrame, "BOTTOMRIGHT", -4, 4 + row)
+    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", frame.backdrop or FriendsFrame, "BOTTOMRIGHT", 0, 4 + row)
     if _G.FriendsFrameFriendsScrollFrame then FriendsFrameFriendsScrollFrame:SetHeight(FriendsFrameFriendsScrollFrame:GetHeight() - row) end
     local function UpdateButtons()
       local i, info = Selected()
@@ -235,15 +243,16 @@ pfUI:RegisterSkin("Friends", function ()
   if ginfo and gadd and gcontrol then
     local function GuildRow()
       local gap = 2
-      -- (placed from the window's drawn box, the same 4 px in on both sides as the friends page)
+      -- (placed from the window's drawn box, its outer edges on the box's edges: in line with
+      -- the tabs under the window, as the friends page's buttons)
       local box = frame.backdrop or FriendsFrame
-      local width = ((box:GetWidth() or 0) - 8 - 2 * gap) / 3
+      local width = ((box:GetWidth() or 0) - 2 * gap) / 3
       if width <= 0 then return end
       ginfo:ClearAllPoints()
-      ginfo:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 4, 4)
+      ginfo:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 0, 4)
       ginfo:SetWidth(width)
       gcontrol:ClearAllPoints()
-      gcontrol:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -4, 4)
+      gcontrol:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", 0, 4)
       gcontrol:SetWidth(width)
       gadd:ClearAllPoints()
       gadd:SetPoint("LEFT", ginfo, "RIGHT", gap, 0)

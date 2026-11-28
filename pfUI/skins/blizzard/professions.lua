@@ -121,6 +121,15 @@ pfUI:RegisterSkin("Profession", function ()
         rankbar:ClearAllPoints()
         rankbar:SetPoint("TOPLEFT", detailscroll.backdrop, "TOPLEFT", border, 31 - border)
         rankbar:SetPoint("BOTTOMRIGHT", detailscroll.backdrop, "TOPRIGHT", -border, 6 + border)
+        -- the bar's text in its middle: the skill's name ending, its rank starting at the centre
+        -- (the game puts both at the bar's left end, the name a pixel high)
+        local skillname, skillrank = _G[name.."RankFrameSkillName"], _G[name.."RankFrameSkillRank"]
+        if skillname and skillrank then
+          skillname:ClearAllPoints()
+          skillname:SetPoint("RIGHT", rankbar, "CENTER", -3, 0)
+          skillrank:ClearAllPoints()
+          skillrank:SetPoint("LEFT", rankbar, "CENTER", 3, 0)
+        end
 
         if decrease and increase then
           SkinArrowButton(decrease, "left", 18)
