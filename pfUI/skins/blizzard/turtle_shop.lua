@@ -136,7 +136,9 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   CreateBackdropShadow(ShopFrame)
 
   ShopFrame.backdrop:SetPoint("TOPLEFT",     ShopFrame, "TOPLEFT",     14, -10)
-  ShopFrame.backdrop:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -14, 10)
+  -- (8 px more room on the right than the shop's art: its cards, search box and page arrows went
+  -- up to the box's edge)
+  ShopFrame.backdrop:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -6, 10)
   EnableMovable(ShopFrame)
 
   if _G.ShopFrameCloseButton then SkinCloseButton(ShopFrameCloseButton, ShopFrame.backdrop, -6, -6) end
@@ -363,22 +365,22 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     end
     -- the window's box: to the preview's right edge while it shows, else the shop's own
     local box = ShopFrame.backdrop
-    local reach = 0
+    local x = -6
     if f:IsVisible() and f:GetRight() and ShopFrame:GetRight() then
-      reach = math.max(0, f:GetRight() - ShopFrame:GetRight() + 14 + 6)
+      x = math.max(-6, f:GetRight() - ShopFrame:GetRight() + 6)
     end
-    if box and box.pfReach ~= reach then
-      box.pfReach = reach
-      box:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", -14 + reach, 10)
+    if box and box.pfReach ~= x then
+      box.pfReach = x
+      box:SetPoint("BOTTOMRIGHT", ShopFrame, "BOTTOMRIGHT", x, 10)
     end
   end
 
-  -- a whole-card picture in the card's background (the Skins page's previews) stays visible
+  -- each card's whole-card pictures told apart again while the shop is open: the shop swaps the
+  -- Skins page's previews in without a call pfUI's hooks see, and a preview that replaced the
+  -- card's art stayed hidden as card art (the page was empty)
   local function KeepPictures()
     for _, pictures in pairs(skinned) do
-      for _, tex in ipairs(pictures) do
-        if not hiddenArt[tex] and tex:GetDrawLayer() == "BACKGROUND" and tex:GetAlpha() < 1 then tex:SetAlpha(1) end
-      end
+      for _, tex in ipairs(pictures) do Classify(tex) end
     end
   end
 
