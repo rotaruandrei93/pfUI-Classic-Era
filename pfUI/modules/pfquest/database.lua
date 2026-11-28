@@ -1985,6 +1985,8 @@ end
 -- On the first call processes all quests; on subsequent calls only the
 -- delta between the previous passing set and the current one is touched.
 function pfDatabase:SearchQuests(meta, maps)
+  -- (a search spread over frames still running finishes first: both would change the same nodes)
+  if not (coroutine.running and coroutine.running()) and pfQuest.FinishGiverSearch then pfQuest.FinishGiverSearch() end
   local maps = maps or {}
   local meta = meta or {}
 
@@ -2013,6 +2015,11 @@ function pfDatabase:SearchQuests(meta, maps)
   -- This loop is unavoidable but is the only O(all_quests) work we do.
   -- Static rejects (wrong race/class, missing name) are skipped before
   -- calling QuestFilter to avoid the function call overhead entirely.
+  -- pfUI: run from pfQuest's update (a quest turned in, a level up, ...) this loop is spread over
+  -- several frames, a few hundred quests a frame: in one go it took tens of milliseconds, a stutter
+  -- each time a quest was completed. Other callers still get the whole search at once.
+  local yieldable = self.searchYield and coroutine.running and coroutine.running()
+  local stepped = 0
   local currentSet = {}
   local staticReject = self.staticRejectSet
   for id in pairs(quests) do
@@ -2022,6 +2029,13 @@ function pfDatabase:SearchQuests(meta, maps)
       t_filter = t_filter + (GetTime() - tf0)
       if pass then
         currentSet[id] = true
+      end
+    end
+    if yieldable then
+      stepped = stepped + 1
+      if stepped >= 400 then
+        stepped = 0
+        coroutine.yield()
       end
     end
   end
