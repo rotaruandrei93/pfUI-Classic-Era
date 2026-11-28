@@ -164,6 +164,21 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     CreateBackdrop(ShopFrameSearchBox)
     ShopFrameSearchBox:SetHeight(20)
     ShopFrameSearchBox:SetTextInsets(6, 6, 0, 0)
+    -- the field above its box (a box on the field's own level could cover the blinking cursor)
+    if ShopFrameSearchBox.backdrop then
+      ShopFrameSearchBox:SetFrameLevel(ShopFrameSearchBox.backdrop:GetFrameLevel() + 2)
+    end
+    -- the grey "Search" hint only while the box is empty (it stayed behind typed text)
+    local function Hint()
+      local empty = (ShopFrameSearchBox:GetText() or "") == ""
+      for _, region in ipairs({ ShopFrameSearchBox:GetRegions() }) do
+        if region.GetObjectType and region:GetObjectType() == "FontString" then
+          region:SetAlpha(empty and 1 or 0)
+        end
+      end
+    end
+    ShopFrameSearchBox:HookScript("OnTextChanged", pfScript("OnTextChanged", Hint))
+    ShopFrameSearchBox:HookScript("OnShow", pfScript("OnShow", Hint))
   end
 
   -- ============================================================
@@ -183,18 +198,22 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   --  cards' right edge, one line high; the page arrows' right edge on the cards' right edge
   --  (they sat on the window's edge). Done when the window shows, once its parts have a size.
   -- ============================================================
+  local searchPlaced
   local function Layout()
+    -- (placed from pfUI's window box, which depends on nothing of the shop's: the shop places
+    -- its "Auto Preview" check box from the search box, so the search box can't be placed from
+    -- the check box; the check box follows it)
     local last = _G.ShopFrameEntryFrame4
     local right = last and last:GetRight()
-    local check = _G.ShopFrameAutoDress
     local search = _G.ShopFrameSearchBox
-    if search and check and right and check:GetRight() then
-      local left = check:GetRight() + 24
-      if right - left > 60 then
-        search:ClearAllPoints()
-        search:SetPoint("LEFT", check, "RIGHT", 24, 0)
-        search:SetWidth(right - left)
-      end
+    local box = ShopFrame.backdrop
+    local boxright, boxtop = box and box:GetRight(), box and box:GetTop()
+    local cy = search and select(2, search:GetCenter())
+    if search and right and boxright and boxtop and cy and not searchPlaced then
+      searchPlaced = true
+      search:ClearAllPoints()
+      search:SetPoint("RIGHT", box, "TOPRIGHT", right - boxright, cy - boxtop)
+      search:SetWidth(180)
     end
     local nextb, prevb = _G.ShopFrameNextButton, _G.ShopFramePreviousButton
     local bottomcard = _G.ShopFrameEntryFrame8
@@ -226,11 +245,15 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     if not child then return end
     for _, b in ipairs({ child:GetChildren() }) do
       if not categories[b] and b.GetObjectType and b:GetObjectType() == "Button" then
-        local w = b:GetWidth() or 0
-        if w > 0 then
+        local w, h = b:GetWidth() or 0, b:GetHeight() or 0
+        if w > 0 and h > 0 then
           local bars = {}
           for _, region in ipairs({ b:GetRegions() }) do
-            if region.GetObjectType and region:GetObjectType() == "Texture" and (region:GetWidth() or 0) >= w * .7 then
+            local rw, rh = region:GetWidth() or 0, region:GetHeight() or 0
+            -- the bar (as wide as the button) and its narrow end pieces (as tall as the button,
+            -- much narrower than tall: the red marks on the right); the round icon is neither
+            if region.GetObjectType and region:GetObjectType() == "Texture"
+              and (rw >= w * .7 or (rh >= h * .7 and rw > 0 and rw < rh * .6)) then
               table.insert(bars, region)
               region:SetAlpha(0)
             end
