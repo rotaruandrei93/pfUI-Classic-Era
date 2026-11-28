@@ -169,11 +169,16 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       ShopFrameSearchBox:SetFrameLevel(ShopFrameSearchBox.backdrop:GetFrameLevel() + 2)
     end
     -- the grey "Search" hint only while the box is empty (it stayed behind typed text)
+    -- (only the hint: on 1.14 the typed text is drawn by a text piece of the box as well, and
+    -- hiding every text piece hid what was typed. The hint is a piece that shows text while the
+    -- box is empty; only those are hidden while there's text.)
+    local hints = {}
     local function Hint()
-      local empty = (ShopFrameSearchBox:GetText() or "") == ""
+      local typed = ShopFrameSearchBox:GetText() or ""
       for _, region in ipairs({ ShopFrameSearchBox:GetRegions() }) do
         if region.GetObjectType and region:GetObjectType() == "FontString" then
-          region:SetAlpha(empty and 1 or 0)
+          if typed == "" and (region:GetText() or "") ~= "" then hints[region] = true end
+          if hints[region] then region:SetAlpha(typed == "" and 1 or 0) end
         end
       end
     end
@@ -198,7 +203,6 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   --  cards' right edge, one line high; the page arrows' right edge on the cards' right edge
   --  (they sat on the window's edge). Done when the window shows, once its parts have a size.
   -- ============================================================
-  local searchPlaced
   local function Layout()
     -- (placed from pfUI's window box, which depends on nothing of the shop's: the shop places
     -- its "Auto Preview" check box from the search box, so the search box can't be placed from
@@ -209,8 +213,10 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     local box = ShopFrame.backdrop
     local boxright, boxtop = box and box:GetRight(), box and box:GetTop()
     local cy = search and select(2, search:GetCenter())
-    if search and right and boxright and boxtop and cy and not searchPlaced then
-      searchPlaced = true
+    -- (checked each tick while the shop is open: the shop sizes its box again when it opens)
+    local placed = search and right and search:GetRight() and math.abs(search:GetRight() - right) < .5
+      and math.abs((search:GetWidth() or 0) - 180) < .5
+    if search and right and boxright and boxtop and cy and not placed then
       search:ClearAllPoints()
       search:SetPoint("RIGHT", box, "TOPRIGHT", right - boxright, cy - boxtop)
       search:SetWidth(180)
@@ -243,8 +249,15 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     local scroll = _G.ShopFrameCategoriesScrollFrame
     local child = scroll and scroll.GetScrollChild and scroll:GetScrollChild()
     if not child then return end
+    -- (the main buttons and the sub-buttons a category opens, Fashion's Head, Back, ...: those
+    -- can sit one level deeper)
+    local found = {}
     for _, b in ipairs({ child:GetChildren() }) do
-      if not categories[b] and b.GetObjectType and b:GetObjectType() == "Button" then
+      table.insert(found, b)
+      for _, sub in ipairs({ b:GetChildren() }) do table.insert(found, sub) end
+    end
+    for _, b in ipairs(found) do
+      if not categories[b] and b.GetObjectType and b:GetObjectType() == "Button" and (b:GetHeight() or 0) >= 16 then
         local w, h = b:GetWidth() or 0, b:GetHeight() or 0
         if w > 0 and h > 0 then
           local bars = {}
@@ -262,7 +275,13 @@ pfUI:RegisterSkin("Turtle Shop", function ()
           box:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
           box:SetAllPoints(b)
           CreateBackdrop(box, nil, true, .9)
-          local entry = { box = box, bars = bars }
+          -- (a light fill while hovered or chosen, as on pfUI's buttons)
+          local fill = box:CreateTexture(nil, "ARTWORK")
+          fill:SetAllPoints(box)
+          local fr, fg, fb = GetHighlightColor()
+          fill:SetColorTexture(fr, fg, fb, .15)
+          fill:Hide()
+          local entry = { box = box, bars = bars, fill = fill }
           categories[b] = entry
           SkipControls(b)
           b:HookScript("OnEnter", pfScript("OnEnter", function() entry.hover = true end))
@@ -271,16 +290,22 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       end
     end
   end
-  -- the gold frame's picture is the one bar-sized picture that not every button shows
+  -- the gold frame is the one bar-sized picture that not every button shows; pictures are told
+  -- apart by layer and size (each button can have its own picture file for the same piece)
+  local function Signature(t)
+    return (t:GetDrawLayer() or "") .. ":" .. math.floor((t:GetWidth() or 0) + .5) .. "x" .. math.floor((t:GetHeight() or 0) + .5)
+  end
   local function ShowChosen()
     local shownBy = {}
     local count = 0
     for _, entry in pairs(categories) do
       count = count + 1
+      local seen = {}
       for _, t in ipairs(entry.bars) do
-        if t:IsShown() then
-          local file = tostring(t:GetTexture())
-          shownBy[file] = (shownBy[file] or 0) + 1
+        local sig = Signature(t)
+        if t:IsShown() and not seen[sig] then
+          seen[sig] = true
+          shownBy[sig] = (shownBy[sig] or 0) + 1
         end
       end
     end
@@ -289,21 +314,63 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     for _, entry in pairs(categories) do
       local chosen
       for _, t in ipairs(entry.bars) do
-        if t:IsShown() and t:GetDrawLayer() ~= "HIGHLIGHT" and count > 1 and shownBy[tostring(t:GetTexture())] < count then chosen = true end
+        local sig = Signature(t)
+        if t:IsShown() and t:GetDrawLayer() ~= "HIGHLIGHT" and count > 2 and (shownBy[sig] or 0) <= count / 2 then chosen = true end
       end
       if chosen or entry.hover then
         entry.box:SetBackdropBorderColor(hr, hg, hb, 1)
       else
         entry.box:SetBackdropBorderColor(nr, ng, nb, na)
       end
+      if chosen or entry.hover then entry.fill:Show() else entry.fill:Hide() end
     end
   end
+  -- the shop's own tooltip (the cards' item text floated without a box): any tooltip named for the
+  -- shop gets pfUI's tooltip look; looked for when the shop opens (it can be made late)
+  local function ShopTooltips()
+    for name, f in pairs(_G) do
+      if type(name) == "string" and type(f) == "table" and type(rawget(f, 0)) == "userdata"
+        and (strfind(name, "^Shop") or strfind(name, "^Raven")) and f.GetObjectType and f:GetObjectType() == "GameTooltip" then
+        SkinTooltip(f)
+      end
+    end
+  end
+  ShopTooltips()
+  ShopFrame:HookScript("OnShow", pfScript("OnShow", ShopTooltips))
+
+  -- the item preview window next to the shop (made when first used)
+  local dressSkinned
+  local function SkinDressUp()
+    local f = _G.ShopDressUpFrame
+    if dressSkinned or not f then return end
+    dressSkinned = true
+    StripTextures(f, true)
+    CreateBackdrop(f, nil, nil, .75)
+    CreateBackdropShadow(f)
+    if _G.ShopDressUpFrameUndressButton then SkinButton(ShopDressUpFrameUndressButton) end
+    if _G.ShopDressUpFrameResetButton   then SkinButton(ShopDressUpFrameResetButton)   end
+    if _G.ShopDressUpFrameCloseButton   then SkinCloseButton(ShopDressUpFrameCloseButton, f.backdrop, -6, -6) end
+    SkinWindowArt(f)
+  end
+
+  -- a whole-card picture in the card's background (the Skins page's previews) stays visible
+  local function KeepPictures()
+    for _, pictures in pairs(skinned) do
+      for _, tex in ipairs(pictures) do
+        if not hiddenArt[tex] and tex:GetDrawLayer() == "BACKGROUND" and tex:GetAlpha() < 1 then tex:SetAlpha(1) end
+      end
+    end
+  end
+
   local watch = CreateFrame("Frame", nil, ShopFrame)
   watch:SetScript("OnUpdate", pfScript("OnUpdate", function()
     if (this.tick or 0) > GetTime() then return end
     this.tick = GetTime() + .1
     CategoryButtons()
     ShowChosen()
+    Layout()
+    SkinDressUp()
+    KeepPictures()
   end))
 
   -- ============================================================
@@ -316,17 +383,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- ============================================================
   --  ShopDressUpFrame
   -- ============================================================
-  if ShopDressUpFrame then
-    StripTextures(ShopDressUpFrame, true)
-    CreateBackdrop(ShopDressUpFrame, nil, nil, .75)
-    CreateBackdropShadow(ShopDressUpFrame)
-
-    if ShopDressUpFrameUndressButton then SkinButton(ShopDressUpFrameUndressButton) end
-    if ShopDressUpFrameResetButton   then SkinButton(ShopDressUpFrameResetButton)   end
-    if ShopDressUpFrameCloseButton   then
-      SkinCloseButton(ShopDressUpFrameCloseButton, ShopDressUpFrame.backdrop, -6, -6)
-    end
-  end
+  SkinDressUp()
   -- the rest of the window's controls (category buttons, check boxes, edit boxes, insets)
   if pfUI_Compat114 then
     -- (the cards are the card skin's above, not controls)
