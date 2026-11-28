@@ -831,7 +831,13 @@ SlashCmdList["PFCPU"] = function(msg)
   while f do
     local ms = GetFrameCPUUsage(f, false)
     if ms and ms > 0 then
-      local name = f.GetDebugName and f:GetDebugName() or f:GetName() or tostring(f)
+      -- (a frame without a name: its parent's name, its kind and size, to tell what it is)
+      local name = f:GetName()
+      if not name or name == "" then
+        local p = f:GetParent()
+        name = format("%s > %s %dx%d", p and (p:GetName() or (p.GetDebugName and p:GetDebugName())) or "?",
+          f:GetObjectType(), f:GetWidth() or 0, f:GetHeight() or 0)
+      end
       list[#list + 1] = { ms, name }
     end
     f = EnumerateFrames(f)

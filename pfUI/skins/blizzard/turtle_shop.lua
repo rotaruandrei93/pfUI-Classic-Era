@@ -74,12 +74,21 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       box:SetFrameLevel(math.max(0, entry:GetFrameLevel() - 1))
       box:SetAllPoints(entry)
       CreateBackdrop(box, nil, true, .9)
-      -- hover: the box's border in the highlight colour, as on pfUI's buttons
+      -- the border on a frame of its own above the card: below it, the shop's frames over the top
+      -- row's top edge cut that border off; its fill stays transparent
+      local edge = CreateFrame("Frame", nil, entry)
+      edge:SetFrameLevel(entry:GetFrameLevel() + 2)
+      edge:SetAllPoints(entry)
+      CreateBackdrop(edge, nil, true, 0)
+      edge:SetBackdropColor(0, 0, 0, 0)
+      box:SetBackdropBorderColor(0, 0, 0, 0)
+      edge:EnableMouse(false)
+      -- hover: the border in the highlight colour, as on pfUI's buttons
       entry:HookScript("OnEnter", pfScript("OnEnter", function()
-        box:SetBackdropBorderColor(GetHighlightColor())
+        edge:SetBackdropBorderColor(GetHighlightColor())
       end))
       entry:HookScript("OnLeave", pfScript("OnLeave", function()
-        box:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+        edge:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
       end))
     end
     local _, eh = Size(entry)
