@@ -59,14 +59,14 @@ pfUI:RegisterSkin("Options - Interface", function ()
     row.Texture.SetAtlas = Highlight
     row.Texture.SetTexture = Highlight
 
-    SkinCollapseButton(row.Toggle)
+    local icon = SkinCollapseButton(row.Toggle)
     row.Toggle.SetNormalTexture = function(self, tex)
       local open = tex and (strfind(tex, "open") or strfind(tex, "MinusButton"))
-      self.icon.text:SetText(open and "-" or "+")
-      self.icon:Show()
+      icon.text:SetText(open and "-" or "+")
+      icon:Show()
     end
-    row.Toggle.icon:ClearAllPoints()
-    row.Toggle.icon:SetPoint("CENTER", 0, 0)
+    icon:ClearAllPoints()
+    icon:SetPoint("CENTER", 0, 0)
     row.Toggle:SetPushedTexture("")
     row.Toggle:SetHighlightTexture("")
     row.Toggle.SetPushedTexture = nop

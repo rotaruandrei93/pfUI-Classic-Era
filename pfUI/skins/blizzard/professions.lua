@@ -65,8 +65,9 @@ pfUI:RegisterSkin("Profession", function ()
         SkinScrollbar(scrollbar)
 
         scrollframe:ClearAllPoints()
-        scrollframe:SetPoint("TOPLEFT", 10, -65)
-        scrollframe:SetWidth(300)
+        -- (the list's box a gap in from the window's edge, as the right pane is)
+        scrollframe:SetPoint("TOPLEFT", 16, -65)
+        scrollframe:SetWidth(294)
         scrollframe:SetHeight(365)
 
         local backdrop = CreateFrame("Frame", scrollframe:GetName().."Backdrop", frame)
@@ -81,7 +82,9 @@ pfUI:RegisterSkin("Profession", function ()
         StripTextures(collapseall)
         SkinCollapseButton(collapseall, true)
         collapseall:ClearAllPoints()
-        collapseall:SetPoint("BOTTOMLEFT", scrollframe, "TOPLEFT", -5, 5)
+        -- (the top row: "All", the two drop downs and the skill bar share one line, the boxes
+        -- 6 to 31 px above the panes)
+        collapseall:SetPoint("LEFT", scrollframe.backdrop, "TOPLEFT", 0, 18)
 
         if invslotdropdown then
           SkinDropDown(invslotdropdown)
@@ -110,7 +113,7 @@ pfUI:RegisterSkin("Profession", function ()
         CreateBackdrop(rankbar, nil, true)
         rankbar:SetStatusBarTexture(pfUI.media["img:bar"])
         rankbar:ClearAllPoints()
-        rankbar:SetPoint("TOPLEFT", detailscroll.backdrop, "TOPLEFT", 0, 25)
+        rankbar:SetPoint("TOPLEFT", detailscroll.backdrop, "TOPLEFT", 0, 31)
         rankbar:SetPoint("BOTTOMRIGHT", detailscroll.backdrop, "TOPRIGHT", 0, 6)
 
         if decrease and increase then
