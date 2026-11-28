@@ -27,6 +27,7 @@ pfUI:RegisterSkin("Merchant", function ()
   SkinTab(MerchantFrameTab1)
   MerchantFrameTab1:ClearAllPoints()
   MerchantFrameTab1:SetPoint("TOPLEFT", MerchantFrame.backdrop, "BOTTOMLEFT", bpad, -(border + (border == 1 and 1 or 2)))
+  AlignFirstTab(MerchantFrameTab1, MerchantFrame.backdrop, border + (border == 1 and 1 or 2))
 
   SkinTab(MerchantFrameTab2)
   MerchantFrameTab2:ClearAllPoints()

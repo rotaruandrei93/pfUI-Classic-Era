@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.27
+
+### Fixed
+- **Quest window stayed open after taking the reward** (Complete Quest and Cancel did nothing, only the X closed it): the server doesn't close it; pfUI closes it when the game reports "<quest> completed." for the quest just turned in (after the fight, if in one).
+- **First tab under a window wasn't aligned with the window** (talents, character, mail, merchant, auction house, battleground score, LFT): its edge is measured and lined up with the window's.
+
 ## 1.0.26
 
 ### Fixed
