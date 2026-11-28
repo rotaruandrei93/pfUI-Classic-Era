@@ -28,22 +28,33 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     local _, eh = Size(entry)
     return eh > 0 and h >= eh * .9
   end
-  -- the card's own art is hidden, a picture shows. The card's background holds either: the card
-  -- art (card-sized: the gold / silver half boxes) or, on the Skins page, a preview the shop draws
-  -- larger than the card (199 x 199), with its own frame drawn in. Neither is moved or cropped
-  -- here (cropping the preview into the card squeezed it); they're told apart by that size, and by
-  -- the card art's file name (Interface\ShopFrame\item_*). Only what was hidden here is shown
+  -- the card's own art is hidden, a picture shows. The card's background holds either the card
+  -- art (the gold / silver card) or, on the Skins page, a preview with its own frame drawn in; both
+  -- are drawn the same size, so they're told apart by use: the card art is the same picture on
+  -- every card of a page, each preview is its own. A background picture shown on two cards at once
+  -- is card art (and stays known as such, for pages with one card), as is the art by its file name
+  -- (Interface\ShopFrame\item_*). Nothing is moved or cropped. Only what was hidden here is shown
   -- again: the shop's own hidden pieces keep their state.
   local hiddenArt = setmetatable({}, { __mode = "k" })
-  local owner = setmetatable({}, { __mode = "k" })     -- picture -> its card
+  local artFiles = {}
+  local function LearnArt()
+    local uses = {}
+    for i = 1, 8 do
+      local card = _G["ShopFrameEntryFrame" .. i]
+      local pictures = card and card:IsVisible() and skinned[card]
+      for _, tex in ipairs(pictures or {}) do
+        local file = tex:GetDrawLayer() == "BACKGROUND" and tex:IsShown() and tex:GetTexture()
+        if file then uses[file] = (uses[file] or 0) + 1 end
+      end
+    end
+    for file, n in pairs(uses) do
+      if n >= 2 then artFiles[file] = true end
+    end
+  end
   function Classify(tex)
     local file = tex:GetTexture()
     local art = type(file) == "string" and strfind(strlower(file), "shopframe\\item_", 1, true)
-    if not art and tex:GetDrawLayer() == "BACKGROUND" and owner[tex] then
-      local w = Size(tex)
-      local ew = Size(owner[tex])
-      art = ew > 0 and w > 0 and w <= ew * 1.2
-    end
+    if not art and file and tex:GetDrawLayer() == "BACKGROUND" then art = artFiles[file] end
     if art then
       if not hiddenArt[tex] or tex:GetAlpha() > 0 then hiddenArt[tex] = true; tex:SetAlpha(0) end
     elseif hiddenArt[tex] then
@@ -87,7 +98,6 @@ pfUI:RegisterSkin("Turtle Shop", function ()
                 -- background) or the card's own brown art (Interface\ShopFrame\item_*); the same
                 -- texture can show either as pages change, so it's told apart on each new picture
                 table.insert(pictures, region)
-                owner[region] = entry
                 hooksecurefunc(region, "SetTexture", function(self) Classify(self) end)
                 Classify(region)
               end
@@ -368,6 +378,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- Skins page's previews in without a call pfUI's hooks see, and a preview that replaced the
   -- card's art stayed hidden as card art (the page was empty)
   local function KeepPictures()
+    LearnArt()
     for _, pictures in pairs(skinned) do
       for _, tex in ipairs(pictures) do Classify(tex) end
     end
