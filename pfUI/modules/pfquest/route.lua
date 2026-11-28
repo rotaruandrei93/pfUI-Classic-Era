@@ -629,9 +629,11 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   angle = angle - player
 
   -- pfUI (1.14): smooth turning. The arrow's angle eases toward the target's, as pfUI's smooth
-  -- scrolling eases toward its offset (frame rate independent), the short way round; and the arrow
-  -- file's 108 pictures (3.3 degrees apart) are blended: the nearest one below, the next above it
-  -- by how far the angle is between them (this.blend), so the turn has no steps.
+  -- scrolling eases toward its offset (frame rate independent), the short way round. The arrow
+  -- file has 108 pictures, 3.3 degrees apart; the nearest one is shown, and it only changes once
+  -- the angle is well past the middle between two, so a direction that wobbles on the line between
+  -- two pictures doesn't swap them every frame. (Two pictures blended over each other pulsed:
+  -- where they overlap the arrow is brighter, and the blend reset at each new picture.)
   local full = math.pi * 2
   if not this.smoothAngle then this.smoothAngle = angle end
   local diff = math.fmod(angle - this.smoothAngle + math.pi, full)
@@ -644,19 +646,17 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   perc = math.abs(((math.pi - math.abs(angle > math.pi and angle - full or (angle < -math.pi and angle + full or angle))) / math.pi))
   r, g, b = pfUI.api.GetColorGradient(floor(perc * 100) / 100)
   local exact = angle / full * 108
-  local below = floor(exact)
-  local frac = exact - below
-  cell = modulo(below, 108)
+  local shown = this.arrowCell
+  local away = shown and math.abs(math.fmod(exact - shown + 270, 108) - 54) or 1
+  if away > 0.65 then shown = modulo(floor(exact + 0.5), 108) end
+  this.arrowCell = shown
+  cell = shown
   column = modulo(cell, 9)
   row = floor(cell / 9)
   xstart = (column * 56) / 512
   ystart = (row * 42) / 512
   xend = ((column + 1) * 56) / 512
   yend = ((row + 1) * 42) / 512
-  local nextcell = modulo(below + 1, 108)
-  local ncol, nrow = modulo(nextcell, 9), floor(nextcell / 9)
-  this.blend:SetTexCoord((ncol * 56) / 512, ((ncol + 1) * 56) / 512, (nrow * 42) / 512, ((nrow + 1) * 42) / 512)
-  this.blendFrac = frac
 
   -- guess area based on node count
   area = target[3].priority and target[3].priority or 1
@@ -677,9 +677,6 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- update arrow
   this.model:SetTexCoord(xstart, xend, ystart, yend)
   this.model:SetVertexColor(r, g, b)
-  -- (the in-between picture in the same colour: it had the plain gradient colour while the arrow was
-  -- brightened near a target, and the arrow flickered green / grey as the two traded places)
-  this.blend:SetVertexColor(r, g, b)
 
   -- recalculate values on target change
   if target ~= lasttarget then
@@ -727,7 +724,6 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
   -- direction swings with every step, and the arrow spun and changed colour there
   local near = math.min(1, math.max(0, (target[4] - 0.2) / 0.8))
   this.model:SetAlpha(alpha * near)
-  this.blend:SetAlpha(alpha * near * (this.blendFrac or 0))
 end))
 
 pfQuest.route.arrow.texture = pfQuest.route.arrow:CreateTexture("pfQuestRouteNodeTexture", "OVERLAY")
@@ -739,11 +735,6 @@ pfQuest.route.arrow.model = pfQuest.route.arrow:CreateTexture("pfQuestRouteArrow
 pfQuest.route.arrow.model:SetTexture(pfQuestConfig.path .. "\\img\\arrow")
 pfQuest.route.arrow.model:SetTexCoord(0, 0, 0.109375, 0.08203125)
 pfQuest.route.arrow.model:SetAllPoints()
--- pfUI: the next picture of the arrow, blended over it (smooth turning, see OnUpdate)
-pfQuest.route.arrow.blend = pfQuest.route.arrow:CreateTexture(nil, "MEDIUM", nil, 1)
-pfQuest.route.arrow.blend:SetTexture(pfQuestConfig.path .. "\\img\\arrow")
-pfQuest.route.arrow.blend:SetAllPoints(pfQuest.route.arrow.model)
-
 pfQuest.route.arrow.title = pfQuest.route.arrow:CreateFontString("pfQuestRouteText", "HIGH", "GameFontWhite")
 pfQuest.route.arrow.title:SetPoint("TOP", pfQuest.route.arrow.model, "BOTTOM", 0, -10)
 pfQuest.route.arrow.title:SetFont(pfUI.font_default, pfUI_config.global.font_size + 1, "OUTLINE")
