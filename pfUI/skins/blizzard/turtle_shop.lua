@@ -61,7 +61,11 @@ pfUI:RegisterSkin("Turtle Shop", function ()
         for _, region in ipairs({ holder:GetRegions() }) do
           if region.GetObjectType and region:GetObjectType() == "Texture" then
             local layer = region:GetDrawLayer()
-            if IsPicture(region, entry) and layer ~= "BORDER" then
+            if layer == "HIGHLIGHT" and holder == entry then
+              -- (RavenCraft: the card's hover art is a gold box over the whole card, picture and
+              -- model hidden under it; the box's border lights up instead, below)
+              region:SetAlpha(0)
+            elseif IsPicture(region, entry) and layer ~= "BORDER" then
               table.insert(entry.pfPictures, region)
               hooksecurefunc(region, "SetTexture", function(self) FitPicture(self, entry) end)
               hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
@@ -76,6 +80,16 @@ pfUI:RegisterSkin("Turtle Shop", function ()
         if region.GetDrawLayer and region:GetDrawLayer() == "BORDER" then region:SetAlpha(0) end
       end
       if type(rawget(entry, "NineSlice")) == "table" then entry.NineSlice:SetAlpha(0) end
+      -- hover: the box's border in the highlight colour, as on pfUI's buttons
+      local box = rawget(entry, "backdrop") or entry
+      if box.SetBackdropBorderColor then
+        entry:HookScript("OnEnter", pfScript("OnEnter", function()
+          box:SetBackdropBorderColor(GetHighlightColor())
+        end))
+        entry:HookScript("OnLeave", pfScript("OnLeave", function()
+          box:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
+        end))
+      end
     end
     for _, tex in ipairs(entry.pfPictures or {}) do FitPicture(tex, entry) end
   end
