@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.28
+
+### Fixed
+- **Error at logout / reload (chat.lua:1120)**: saving the chat history stopped at a line added without a colour; such lines are saved as white.
+
 ## 1.0.27
 
 ### Fixed
