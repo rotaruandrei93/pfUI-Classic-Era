@@ -18,6 +18,7 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   -- backdrop functions mixed into it), and the shop's round item icons then never showed.
   local CROP = { .05, .95, .04, .96 }
   local skinned = setmetatable({}, { __mode = "k" })   -- card -> its pictures
+  local Classify
   local coords = setmetatable({}, { __mode = "k" })    -- picture -> the part of the file the shop shows
   local cropping = setmetatable({}, { __mode = "k" })
   local function Size(f)
@@ -60,6 +61,19 @@ pfUI:RegisterSkin("Turtle Shop", function ()
     local _, eh = Size(entry)
     return eh > 0 and h >= eh * .9
   end
+  -- the card's own art is hidden; a picture shows (only what was hidden here is shown again: the
+  -- shop's own hidden pieces keep their state)
+  local hiddenArt = setmetatable({}, { __mode = "k" })
+  function Classify(tex)
+    local file = tex:GetTexture()
+    if type(file) == "string" and strfind(strlower(file), "shopframe\\item_", 1, true) then
+      hiddenArt[tex] = true
+      tex:SetAlpha(0)
+    elseif hiddenArt[tex] then
+      hiddenArt[tex] = nil
+      tex:SetAlpha(1)
+    end
+  end
   local function SkinEntry(entry)
     local pictures = skinned[entry]
     if not pictures then
@@ -88,12 +102,17 @@ pfUI:RegisterSkin("Turtle Shop", function ()
           if h > 0 then
             handled[region] = true
             if CardTall(region, entry) then
-              if region:GetDrawLayer() == "ARTWORK" and CardSized(region, entry) then
-                table.insert(pictures, region)
-                hooksecurefunc(region, "SetTexture", function(self) FitPicture(self, entry) end)
-                hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
-              else
+              local layer = region:GetDrawLayer()
+              if layer == "HIGHLIGHT" or layer == "BORDER" then
                 region:SetAlpha(0)
+              else
+                -- a picture (the Skins page's previews: a whole-card picture, also in the card's
+                -- background) or the card's own brown art (Interface\ShopFrame\item_*); the same
+                -- texture can show either as pages change, so it's told apart on each new picture
+                table.insert(pictures, region)
+                hooksecurefunc(region, "SetTexture", function(self) Classify(self); FitPicture(self, entry) end)
+                hooksecurefunc(region, "SetTexCoord", function(self) FitPicture(self, entry, true) end)
+                Classify(region)
               end
             end
           end
@@ -143,6 +162,8 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   if _G.ShopFrameSearchBox then
     StripTextures(ShopFrameSearchBox)
     CreateBackdrop(ShopFrameSearchBox)
+    ShopFrameSearchBox:SetHeight(20)
+    ShopFrameSearchBox:SetTextInsets(6, 6, 0, 0)
   end
 
   -- ============================================================
@@ -154,8 +175,113 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   --  Buttons
   -- ============================================================
   if _G.ShopFrameClaimButton then SkinButton(ShopFrameClaimButton) end
-  if _G.ShopFramePreviousButton then CreateBackdrop(ShopFramePreviousButton, nil, true) end
-  if _G.ShopFrameNextButton then CreateBackdrop(ShopFrameNextButton, nil, true) end
+  if _G.ShopFramePreviousButton then SkinArrowButton(ShopFramePreviousButton, "left", 18) end
+  if _G.ShopFrameNextButton then SkinArrowButton(ShopFrameNextButton, "right", 18) end
+
+  -- ============================================================
+  --  Layout: the search box on the "Auto Preview" line, from after the check box to the
+  --  cards' right edge, one line high; the page arrows' right edge on the cards' right edge
+  --  (they sat on the window's edge). Done when the window shows, once its parts have a size.
+  -- ============================================================
+  local function Layout()
+    local last = _G.ShopFrameEntryFrame4
+    local right = last and last:GetRight()
+    local check = _G.ShopFrameAutoDress
+    local search = _G.ShopFrameSearchBox
+    if search and check and right and check:GetRight() then
+      local left = check:GetRight() + 24
+      if right - left > 60 then
+        search:ClearAllPoints()
+        search:SetPoint("LEFT", check, "RIGHT", 24, 0)
+        search:SetWidth(right - left)
+      end
+    end
+    local nextb, prevb = _G.ShopFrameNextButton, _G.ShopFramePreviousButton
+    local bottomcard = _G.ShopFrameEntryFrame8
+    local cardright = bottomcard and bottomcard:GetRight()
+    if nextb and cardright and nextb:GetRight() then
+      local delta = cardright - nextb:GetRight()
+      if math.abs(delta) > .5 then
+        for _, b in ipairs({ nextb, prevb }) do
+          local point, rel, relpoint, x, y = b:GetPoint(1)
+          -- (a button placed from the other one moves with it)
+          if point and rel ~= nextb and rel ~= prevb then
+            b:SetPoint(point, rel, relpoint, (x or 0) + delta, y or 0)
+          end
+        end
+      end
+    end
+  end
+  ShopFrame:HookScript("OnShow", pfScript("OnShow", Layout))
+
+  -- ============================================================
+  --  Category buttons: pfUI's box in place of the brown bar and its gold frame, the round icons
+  --  kept; the chosen category's box border in the highlight colour (the shop shows a gold
+  --  frame on it: whichever bar-sized picture only that button shows), hover the same.
+  -- ============================================================
+  local categories = {}
+  local function CategoryButtons()
+    local scroll = _G.ShopFrameCategoriesScrollFrame
+    local child = scroll and scroll.GetScrollChild and scroll:GetScrollChild()
+    if not child then return end
+    for _, b in ipairs({ child:GetChildren() }) do
+      if not categories[b] and b.GetObjectType and b:GetObjectType() == "Button" then
+        local w = b:GetWidth() or 0
+        if w > 0 then
+          local bars = {}
+          for _, region in ipairs({ b:GetRegions() }) do
+            if region.GetObjectType and region:GetObjectType() == "Texture" and (region:GetWidth() or 0) >= w * .7 then
+              table.insert(bars, region)
+              region:SetAlpha(0)
+            end
+          end
+          local box = CreateFrame("Frame", nil, b)
+          box:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
+          box:SetAllPoints(b)
+          CreateBackdrop(box, nil, true, .9)
+          local entry = { box = box, bars = bars }
+          categories[b] = entry
+          SkipControls(b)
+          b:HookScript("OnEnter", pfScript("OnEnter", function() entry.hover = true end))
+          b:HookScript("OnLeave", pfScript("OnLeave", function() entry.hover = nil end))
+        end
+      end
+    end
+  end
+  -- the gold frame's picture is the one bar-sized picture that not every button shows
+  local function ShowChosen()
+    local shownBy = {}
+    local count = 0
+    for _, entry in pairs(categories) do
+      count = count + 1
+      for _, t in ipairs(entry.bars) do
+        if t:IsShown() then
+          local file = tostring(t:GetTexture())
+          shownBy[file] = (shownBy[file] or 0) + 1
+        end
+      end
+    end
+    local hr, hg, hb = GetHighlightColor()
+    local nr, ng, nb, na = GetStringColor(pfUI_config.appearance.border.color)
+    for _, entry in pairs(categories) do
+      local chosen
+      for _, t in ipairs(entry.bars) do
+        if t:IsShown() and t:GetDrawLayer() ~= "HIGHLIGHT" and count > 1 and shownBy[tostring(t:GetTexture())] < count then chosen = true end
+      end
+      if chosen or entry.hover then
+        entry.box:SetBackdropBorderColor(hr, hg, hb, 1)
+      else
+        entry.box:SetBackdropBorderColor(nr, ng, nb, na)
+      end
+    end
+  end
+  local watch = CreateFrame("Frame", nil, ShopFrame)
+  watch:SetScript("OnUpdate", pfScript("OnUpdate", function()
+    if (this.tick or 0) > GetTime() then return end
+    this.tick = GetTime() + .1
+    CategoryButtons()
+    ShowChosen()
+  end))
 
   -- ============================================================
   --  Entry frames
