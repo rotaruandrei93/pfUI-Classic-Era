@@ -133,7 +133,8 @@ pfUI:RegisterModule("eqcompare", function ()
     SetQuestItem = GetQuestItemLink,
     SetHyperlink = function(link) return link end,
     SetBagItem = GetContainerItemLink,
-    SetInboxItem = GetInboxItemLink,
+    -- (1.14 needs the attachment's slot; the inbox list shows a letter's first one without it)
+    SetInboxItem = function(index, attachment) return GetInboxItemLink(index, attachment or 1) end,
     SetInventoryItem = GetInventoryItemLink,
     SetTradeSkillItem = function(skillIndex, reagentIndex)
         if reagentIndex then
