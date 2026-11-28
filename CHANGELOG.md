@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.26
+
+### Fixed
+- **pfQuest's arrow pulsed**: it was drawn as two arrow pictures blended over each other, brighter where they overlapped. It is one picture again, turning in small steps, and it holds its picture while the direction wobbles between two.
+
 ## 1.0.25
 
 ### Fixed
