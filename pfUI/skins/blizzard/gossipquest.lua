@@ -1,23 +1,41 @@
--- Turtle-based servers send the reward page (QUEST_COMPLETE) once more right after the reward was
--- taken and the window closed: the quest window opened again on a page whose quest is gone, Complete
--- Quest and Cancel then did nothing (the server has nothing to answer), only the X closed it. A reward
--- page for the quest just turned in, within a few seconds, is closed again. Not a skin: it runs with
--- the skins off too.
+-- Turtle-based servers don't always close the quest window after the reward was taken: it stayed
+-- on the reward page of a quest that is gone, Complete Quest and Cancel then did nothing (the
+-- server has nothing to answer), only the X closed it. Sometimes they also send the reward page
+-- once more. The window is closed when the game says "<quest> completed." for the quest just turned
+-- in, and when its reward page comes back within a few seconds. Not a skin: it runs with the
+-- skins off too.
 do
   -- (this file's top level runs outside pfUI's environment: its script wrapper comes from compat)
   local pfScript = pfUI_Compat114 and pfUI_Compat114.WrapScript or function(_, fn) return fn end
   local turnedIn, turnedInAt
+  local done = ERR_QUEST_COMPLETE_S and string.gsub(ERR_QUEST_COMPLETE_S, "%%s", "(.+)")
+
+  local function CloseTurnedIn()
+    if not QuestFrame or not QuestFrame:IsShown() then return end
+    if not GetTitleText or GetTitleText() ~= turnedIn then return end
+    turnedIn = nil
+    if pfUI.api and pfUI.api.AfterCombat then
+      pfUI.api.AfterCombat("CloseTurnedInQuest", function()
+        if QuestFrame:IsShown() then HideUIPanel(QuestFrame) end
+      end)
+    else
+      HideUIPanel(QuestFrame)
+    end
+  end
+
   hooksecurefunc("GetQuestReward", function()
     turnedIn, turnedInAt = GetTitleText and GetTitleText(), GetTime()
   end)
   local watch = CreateFrame("Frame")
   watch:RegisterEvent("QUEST_COMPLETE")
+  watch:RegisterEvent("CHAT_MSG_SYSTEM")
   watch:SetScript("OnEvent", pfScript("OnEvent", function()
-    if not turnedIn or GetTime() - turnedInAt > 3 then return end
-    if GetTitleText and GetTitleText() == turnedIn and QuestFrame and QuestFrame:IsShown() then
-      turnedIn = nil
-      HideUIPanel(QuestFrame)
+    if not turnedIn or GetTime() - turnedInAt > 5 then return end
+    if event == "CHAT_MSG_SYSTEM" then
+      local _, _, title = string.find(arg1 or "", "^" .. (done or "\001") .. "$")
+      if title ~= turnedIn then return end
     end
+    CloseTurnedIn()
   end))
 end
 
