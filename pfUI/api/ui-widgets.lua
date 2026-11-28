@@ -1688,6 +1688,50 @@ end
 --   .SetIcon(path)           set selection (nil -> question mark)
 --   .Refresh()               ensure provider, redraw grid + preview
 --   .SetIconAreaShown(shown) show/hide the grid, filter, search, and labels
+-- Names for icons, for the icon pickers' search: 1.14 gives the pickers most icons as file numbers,
+-- with no name to search by (the search found nothing). Every spell has a name and an icon, so
+-- the icons are named by the spells that use them ("FROST" finds what Frost spells show). Built
+-- once, a few thousand spells a frame, the first time a picker searches; 'done' runs when ready.
+local iconNames, iconNamesBuilding
+local iconNamesWaiting = {}
+local function IconNames(done)
+  if iconNames then return iconNames end
+  iconNamesWaiting[done] = true
+  if iconNamesBuilding then return end
+  iconNamesBuilding = { id = 1, names = {} }
+  local builder = CreateFrame("Frame")
+  builder:SetScript("OnUpdate", pfScript("OnUpdate", function()
+    local b = iconNamesBuilding
+    local last = math.min(b.id + 3999, 150000)
+    for id = b.id, last do
+      local spell, _, icon = GetSpellInfo(id)
+      if spell and icon then
+        local known = b.names[icon]
+        if not known then
+          b.names[icon] = strupper(spell)
+        elseif strlen(known) < 200 and not strfind(known, strupper(spell), 1, true) then
+          b.names[icon] = known .. " " .. strupper(spell)
+        end
+      end
+    end
+    b.id = last + 1
+    if b.id > 150000 then
+      this:SetScript("OnUpdate", nil)
+      iconNames = b.names
+      iconNamesBuilding = nil
+      -- every spell icon, offered by the pickers too (sorted for a steady order)
+      if pfUI_Compat114 then
+        local list = {}
+        for icon in pairs(iconNames) do list[#list + 1] = icon end
+        table.sort(list, function(a, b) return tostring(a) < tostring(b) end)
+        pfUI_Compat114.extraIcons = list
+      end
+      for fn in pairs(iconNamesWaiting) do fn() end
+      iconNamesWaiting = {}
+    end
+  end))
+end
+
 function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
   local QUESTION_MARK = "INTERFACE\\ICONS\\INV_MISC_QUESTIONMARK"
 
@@ -1701,11 +1745,13 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
   local currentFilter = "all"
   local searchText = ""
   local filtered = nil  -- provider indices matching the search, or nil when empty
-  local RefreshIconGrid, RebuildFilter
+  local RefreshIconGrid, RebuildFilter, NamesReady
 
   local function EnsureProvider()
     if not provider then
       provider = CreateAndInitFromMixin(IconDataProviderMixin, extraType)
+      -- (the names, and the spell icons with them, start building as soon as a picker opens)
+      IconNames(NamesReady)
     end
   end
 
@@ -1829,6 +1875,15 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
   view:SetElementInitializer("Button", InitIconButton)
   ScrollUtil.InitScrollBoxListWithScrollBar(grid.ScrollBox, grid.ScrollBar, view)
 
+  -- (when the icon names are ready the picker's list is built again: it then holds every
+  -- spell's icon as well)
+  function NamesReady()
+    if not parent:IsShown() then return end
+    if provider then provider.icons = nil end
+    RebuildFilter()
+    RefreshIconGrid()
+  end
+
   -- Rebuild the search-filtered index list (provider indices whose icon
   -- basename contains the search text); nil when the search box is empty.
   function RebuildFilter()
@@ -1838,9 +1893,14 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
       return
     end
     filtered = {}
+    -- (icons given as file numbers are found by the names of the spells that use them; the list
+    -- is refreshed once those names are ready)
+    local names = IconNames(NamesReady) or {}
     for i = 1, provider:GetNumIcons() do
       local path = provider:GetIconByIndex(i)
-      if type(path) == "string" and string.find(IconKey(path), searchText, 1, true) then
+      if type(path) == "string" then
+        if string.find(IconKey(path), searchText, 1, true) then table.insert(filtered, i) end
+      elseif path and names[path] and string.find(names[path], searchText, 1, true) then
         table.insert(filtered, i)
       end
     end

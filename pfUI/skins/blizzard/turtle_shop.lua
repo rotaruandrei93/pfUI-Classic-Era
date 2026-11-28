@@ -139,10 +139,12 @@ pfUI:RegisterSkin("Turtle Shop", function ()
   --  Search editbox
   -- ============================================================
   if _G.ShopFrameSearchBox then
-    StripTextures(ShopFrameSearchBox)
+    -- (only the box's frame art: its left, middle and right pieces. Clearing every picture of the
+    -- box took the blinking cursor with it, and the magnifier; the box's own text insets stay,
+    -- so the text starts after the magnifier)
+    HideButtonArt(ShopFrameSearchBox)
     CreateBackdrop(ShopFrameSearchBox)
     ShopFrameSearchBox:SetHeight(20)
-    ShopFrameSearchBox:SetTextInsets(6, 6, 0, 0)
     -- the field above its box (a box on the field's own level could cover the blinking cursor)
     if ShopFrameSearchBox.backdrop then
       ShopFrameSearchBox:SetFrameLevel(ShopFrameSearchBox.backdrop:GetFrameLevel() + 2)

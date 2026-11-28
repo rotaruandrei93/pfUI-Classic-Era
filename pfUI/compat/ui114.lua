@@ -759,6 +759,24 @@ if not _G.IconDataProviderMixin then
       if _G.GetMacroIcons then pcall(GetMacroIcons, t) end
       add(t)
     end
+    if all or want[1] then
+      -- the player's own spells (the server's spells, as Crusader Strike, are not in the game's
+      -- macro icon list), and every spell's icon once pfUI's icon names are built (extraIcons)
+      local t = {}
+      if _G.GetNumSpellTabs and _G.GetSpellTabInfo and _G.GetSpellBookItemTexture then
+        for tab = 1, GetNumSpellTabs() do
+          local _, _, offset, count = GetSpellTabInfo(tab)
+          for i = (offset or 0) + 1, (offset or 0) + (count or 0) do
+            local tex = GetSpellBookItemTexture(i, BOOKTYPE_SPELL or "spell")
+            if tex then t[#t + 1] = tex end
+          end
+        end
+      end
+      if compat.extraIcons then
+        for _, v in ipairs(compat.extraIcons) do t[#t + 1] = v end
+      end
+      add(t)
+    end
     if all or want[2] then
       local t = {}
       if _G.GetLooseMacroItemIcons then pcall(GetLooseMacroItemIcons, t) end
