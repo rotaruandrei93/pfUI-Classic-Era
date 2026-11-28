@@ -93,7 +93,10 @@ pfUI:RegisterSkin("Profession", function ()
 
           SkinDropDown(subclassdropdown)
           subclassdropdown:ClearAllPoints()
-          subclassdropdown:SetPoint("RIGHT", invslotdropdown, "LEFT", 27, 0)
+          -- (from just after "All" to just before the second drop down: in the game the drop
+          -- downs are wider than their art, and a drop down sized by its own width slid over "All")
+          subclassdropdown:SetPoint("BOTTOMLEFT", scrollframe.backdrop, "TOPLEFT", 46 - 15, 0)
+          subclassdropdown:SetPoint("TOPRIGHT", invslotdropdown, "TOPLEFT", 27, 0)
         end
       end
 
@@ -110,11 +113,14 @@ pfUI:RegisterSkin("Profession", function ()
         detailscroll.backdrop:SetPoint("BOTTOMRIGHT", detailscroll, "BOTTOMRIGHT", 26, -5)
 
         StripTextures(_G[name.."RankFrameBorder"])
-        CreateBackdrop(rankbar, nil, true)
+        -- (the box around the bar, not in it: the bar and the game's blue background behind it
+        -- were drawn over a box inside the bar; the box spans the row, the bar fills its inside)
+        StripTextures(rankbar)
+        CreateBackdrop(rankbar)
         rankbar:SetStatusBarTexture(pfUI.media["img:bar"])
         rankbar:ClearAllPoints()
-        rankbar:SetPoint("TOPLEFT", detailscroll.backdrop, "TOPLEFT", 0, 31)
-        rankbar:SetPoint("BOTTOMRIGHT", detailscroll.backdrop, "TOPRIGHT", 0, 6)
+        rankbar:SetPoint("TOPLEFT", detailscroll.backdrop, "TOPLEFT", border, 31 - border)
+        rankbar:SetPoint("BOTTOMRIGHT", detailscroll.backdrop, "TOPRIGHT", -border, 6 + border)
 
         if decrease and increase then
           SkinArrowButton(decrease, "left", 18)

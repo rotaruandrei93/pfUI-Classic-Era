@@ -353,8 +353,9 @@ function game_tooltip_hooks:SetBagItem(bag, slot)
     end
 end
 
-function game_tooltip_hooks:SetInboxItem(index)
-    local name, _, quantity = GetInboxItem(index)
+function game_tooltip_hooks:SetInboxItem(index, attachment)
+    -- (1.14 needs the attachment's slot; the inbox list shows a letter's first one without it)
+    local name, _, quantity = GetInboxItem(index, attachment or 1)
     local id = name and info.item_id(name)
     if id then
         local _, itemstring, quality = GetItemInfo(id)

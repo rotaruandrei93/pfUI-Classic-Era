@@ -74,9 +74,10 @@ pfUI:RegisterModule("sellvalue", function ()
     SetHyperlink = { id = C_Item.GetItemInfoInstant },
     SetBagItem = { id = C_Container.GetContainerItemID },
     SetInboxItem = {
-      id = GetInboxItemID,
-      count = function(index)
-        local _, _, _, count = GetInboxItem(index)
+      -- (1.14 needs the attachment's slot; the inbox list shows a letter's first one without it)
+      id = function(index, attachment) return GetInboxItemID(index, attachment or 1) end,
+      count = function(index, attachment)
+        local _, _, _, count = GetInboxItem(index, attachment or 1)
         return count
       end,
     },

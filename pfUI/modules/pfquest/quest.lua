@@ -660,9 +660,9 @@ function pfQuest:AddQuestLogIntegration()
   pfQuest.buttonOnline:ClearAllPoints()
   pfQuest.buttonOnline:SetPoint("RIGHT", QuestLogQuestCount, "LEFT", -30, 0)
   pfQuest.buttonOnline:SetScript("OnClick", pfScript("OnClick", function()
-    if pfUI and pfUI.chat then
-      pfUI.chat.urlcopy.text:SetText(pfQuest:GetDatabaseURL() .. (this:GetID() or 0))
-      pfUI.chat.urlcopy:Show()
+    -- (pfUI's shared copy dialog; the chat's link copy box this used is not in pfUI here)
+    if pfUI and pfUI.api and pfUI.api.CopyText then
+      pfUI.api.CopyText(pfQuest:GetDatabaseURL() .. (this:GetID() or 0))
     else
       StaticPopupDialogs["PFQUEST_URLCOPY"].data = pfQuest:GetDatabaseURL() .. (this:GetID() or 0)
       local dialog = StaticPopup_Show("PFQUEST_URLCOPY")

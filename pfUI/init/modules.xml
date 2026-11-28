@@ -69,6 +69,7 @@
   <Include file="..\modules\infight.lua"/>
   <Include file="..\modules\sellvalue.lua"/>
   <Include file="..\modules\itemcount.lua"/>
+  <Include file="..\modules\tradeskill.lua"/>
   <Include file="..\modules\eqcompare.lua"/>
   <Include file="..\modules\map.lua"/>
   <Include file="..\modules\mapcolors.lua"/>
