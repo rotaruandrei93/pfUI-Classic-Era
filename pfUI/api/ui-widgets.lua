@@ -1702,7 +1702,7 @@ local function IconNames(done)
   local builder = CreateFrame("Frame")
   builder:SetScript("OnUpdate", pfScript("OnUpdate", function()
     local b = iconNamesBuilding
-    local last = math.min(b.id + 3999, 70000)
+    local last = math.min(b.id + 3999, 150000)
     for id = b.id, last do
       local spell, _, icon = GetSpellInfo(id)
       if spell and icon then
@@ -1715,10 +1715,17 @@ local function IconNames(done)
       end
     end
     b.id = last + 1
-    if b.id > 70000 then
+    if b.id > 150000 then
       this:SetScript("OnUpdate", nil)
       iconNames = b.names
       iconNamesBuilding = nil
+      -- every spell icon, offered by the pickers too (sorted for a steady order)
+      if pfUI_Compat114 then
+        local list = {}
+        for icon in pairs(iconNames) do list[#list + 1] = icon end
+        table.sort(list, function(a, b) return tostring(a) < tostring(b) end)
+        pfUI_Compat114.extraIcons = list
+      end
       for fn in pairs(iconNamesWaiting) do fn() end
       iconNamesWaiting = {}
     end
@@ -1738,11 +1745,13 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
   local currentFilter = "all"
   local searchText = ""
   local filtered = nil  -- provider indices matching the search, or nil when empty
-  local RefreshIconGrid, RebuildFilter
+  local RefreshIconGrid, RebuildFilter, NamesReady
 
   local function EnsureProvider()
     if not provider then
       provider = CreateAndInitFromMixin(IconDataProviderMixin, extraType)
+      -- (the names, and the spell icons with them, start building as soon as a picker opens)
+      IconNames(NamesReady)
     end
   end
 
@@ -1866,8 +1875,13 @@ function pfUI.api.CreateIconPicker(name, parent, extraType, nameLabelText)
   view:SetElementInitializer("Button", InitIconButton)
   ScrollUtil.InitScrollBoxListWithScrollBar(grid.ScrollBox, grid.ScrollBar, view)
 
-  local function NamesReady()
-    if searchText ~= "" and parent:IsShown() then RebuildFilter(); RefreshIconGrid() end
+  -- (when the icon names are ready the picker's list is built again: it then holds every
+  -- spell's icon as well)
+  function NamesReady()
+    if not parent:IsShown() then return end
+    if provider then provider.icons = nil end
+    RebuildFilter()
+    RefreshIconGrid()
   end
 
   -- Rebuild the search-filtered index list (provider indices whose icon
