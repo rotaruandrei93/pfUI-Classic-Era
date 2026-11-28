@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.30
+
+### Fixed
+- **Trade skill list empty / "Create All" error (SetNumber)**: pfUI's +/- box was kept on the game's list rows under a name the game uses itself; the list update stopped halfway. The boxes are kept by pfUI now, the rows are left alone.
+- **Trade skill window layout**: the list a gap in from the window's edge; "All", the two drop downs and the skill bar on one row.
+- **Shop (RavenCraft)**: only the card's own art (as tall as the card) is hidden; the round item icons and their rings stay.
+
 ## 1.0.29
 
 ### Fixed
