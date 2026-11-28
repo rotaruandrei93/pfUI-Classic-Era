@@ -175,7 +175,7 @@ pfUI:RegisterSkin("Friends", function ()
     local function Row2(name, label, point, x, fn)
       local b = CreateFrame("Button", name, FriendsListFrame)
       b:SetSize(FriendsFrameAddFriendButton:GetWidth(), FriendsFrameAddFriendButton:GetHeight())
-      b:SetPoint(point, FriendsFrame, point, x, 4)
+      b:SetPoint(point, frame.backdrop or FriendsFrame, point, x, 4)
       SkinButton(b)
       b:SetText(label)
       b:SetScript("OnClick", pfScript("OnClick", fn))
@@ -185,15 +185,15 @@ pfUI:RegisterSkin("Friends", function ()
       local i = Selected()
       if i then C_FriendList.RemoveFriendByIndex(i) end
     end)
-    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", -6, function()
+    local invite = Row2("pfFriendsInviteButton", GROUP_INVITE or PARTY_INVITE or "Group Invite", "BOTTOMRIGHT", -4, function()
       local _, info = Selected()
       if info and info.connected then InviteUnit(info.name) end
     end)
     local row = FriendsFrameAddFriendButton:GetHeight() + 4
     FriendsFrameAddFriendButton:ClearAllPoints()
-    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", FriendsFrame, "BOTTOMLEFT", 4, 4 + row)
+    FriendsFrameAddFriendButton:SetPoint("BOTTOMLEFT", frame.backdrop or FriendsFrame, "BOTTOMLEFT", 4, 4 + row)
     FriendsFrameSendMessageButton:ClearAllPoints()
-    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", FriendsFrame, "BOTTOMRIGHT", -6, 4 + row)
+    FriendsFrameSendMessageButton:SetPoint("BOTTOMRIGHT", frame.backdrop or FriendsFrame, "BOTTOMRIGHT", -4, 4 + row)
     if _G.FriendsFrameFriendsScrollFrame then FriendsFrameFriendsScrollFrame:SetHeight(FriendsFrameFriendsScrollFrame:GetHeight() - row) end
     local function UpdateButtons()
       local i, info = Selected()
@@ -235,13 +235,15 @@ pfUI:RegisterSkin("Friends", function ()
   if ginfo and gadd and gcontrol then
     local function GuildRow()
       local gap = 2
-      local width = ((FriendsFrame:GetWidth() or 0) - 10 - 2 * gap) / 3
+      -- (placed from the window's drawn box, the same 4 px in on both sides as the friends page)
+      local box = frame.backdrop or FriendsFrame
+      local width = ((box:GetWidth() or 0) - 8 - 2 * gap) / 3
       if width <= 0 then return end
       ginfo:ClearAllPoints()
-      ginfo:SetPoint("BOTTOMLEFT", FriendsFrame, "BOTTOMLEFT", 4, 4)
+      ginfo:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 4, 4)
       ginfo:SetWidth(width)
       gcontrol:ClearAllPoints()
-      gcontrol:SetPoint("BOTTOMRIGHT", FriendsFrame, "BOTTOMRIGHT", -6, 4)
+      gcontrol:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -4, 4)
       gcontrol:SetWidth(width)
       gadd:ClearAllPoints()
       gadd:SetPoint("LEFT", ginfo, "RIGHT", gap, 0)
