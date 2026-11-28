@@ -72,6 +72,17 @@ pfUI:RegisterModule("tradeskill", function ()
       end
     end
 
+    -- the group drop down offers nothing when the game's only group has no name (the same data):
+    -- hidden then, back for professions with named groups
+    local drop = _G.TradeSkillSubClassDropDown
+    if drop and GetTradeSkillSubClasses then
+      local named
+      for _, group in ipairs({ GetTradeSkillSubClasses() }) do
+        if type(group) == "string" and group ~= "" then named = true break end
+      end
+      if named then drop:Show() else drop:Hide() end
+    end
+
     -- Create All only with the game's count for it
     if TradeSkillCreateAllButton and TradeSkillFrame.numAvailable == nil then
       TradeSkillCreateAllButton:Disable()

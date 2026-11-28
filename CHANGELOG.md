@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.31
+
+### Fixed
+- **Trade skill list empty (First Aid) and "Create All" error**: RavenCraft's data gives the profession a first entry with no name, where the game's list stops (with or without pfUI). pfUI fills in the rest of the list after the game (the nameless entry shows as the profession's name), and turns Create All off while the game has no count for it; the count box and Create still work.
+- **Trade skill group drop down** hidden when the game's only group has no name; "All" no longer under the first drop down; the skill bar's box around the bar, not under it.
+- **Shop (RavenCraft) cards** left out of the window's general control skin, which could wipe their item icons.
+- **Inbox tooltip errors (GetInboxItem / GetInboxItemLink)**: aux, sell value and compare use the letter's first attachment when the game gives no slot.
+- **Quest log "?" button error (urlcopy)**: the quest's database link opens in pfUI's copy dialog.
+
 ## 1.0.30
 
 ### Fixed
