@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.29
+
+### Fixed
+- **Small stutter when completing a quest**: pfQuest's search for new quest givers (after a turn-in or a level up) ran over the whole quest database in one go; it runs a part each frame now.
+- **Shop (RavenCraft)**: the round item icons are back, and the gold hover box no longer covers the card (its border lights up instead). pfUI's box is a frame of its own behind each card; nothing is mixed into the shop's frames.
+- **Trade skill preview** had the game's grey tooltip border.
+- **Player names in chat**: both brackets in the line's colour (only the closing one took the class colour).
+
 ## 1.0.28
 
 ### Fixed
