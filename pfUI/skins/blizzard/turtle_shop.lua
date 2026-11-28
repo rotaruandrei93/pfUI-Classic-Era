@@ -261,16 +261,6 @@ pfUI:RegisterSkin("Turtle Shop", function ()
         local w, h = b:GetWidth() or 0, b:GetHeight() or 0
         if w > 0 and h > 0 then
           local bars = {}
-          for _, region in ipairs({ b:GetRegions() }) do
-            local rw, rh = region:GetWidth() or 0, region:GetHeight() or 0
-            -- the bar (as wide as the button) and its narrow end pieces (as tall as the button,
-            -- much narrower than tall: the red marks on the right); the round icon is neither
-            if region.GetObjectType and region:GetObjectType() == "Texture"
-              and (rw >= w * .7 or (rh >= h * .7 and rw > 0 and rw < rh * .6)) then
-              table.insert(bars, region)
-              region:SetAlpha(0)
-            end
-          end
           local box = CreateFrame("Frame", nil, b)
           boxes[box] = true
           box:SetFrameLevel(math.max(0, b:GetFrameLevel() - 1))
@@ -282,12 +272,35 @@ pfUI:RegisterSkin("Turtle Shop", function ()
           local fr, fg, fb = GetHighlightColor()
           fill:SetColorTexture(fr, fg, fb, .15)
           fill:Hide()
-          local entry = { box = box, bars = bars, fill = fill }
+          local entry = { box = box, bars = bars, fill = fill, known = {} }
           categories[b] = entry
           SkipControls(b)
           b:HookScript("OnEnter", pfScript("OnEnter", function() entry.hover = true end))
           b:HookScript("OnLeave", pfScript("OnLeave", function() entry.hover = nil end))
         end
+      end
+    end
+  end
+  -- each tick, every button's bar-sized pictures are found again and hidden: the shop gives a
+  -- button (Fashion's sub-buttons) its pictures after it is made, and new pictures kept showing.
+  -- The bar is as wide as the button; its narrow end pieces are as tall as the button and much
+  -- narrower than tall (the red marks on the right); the round icon is neither.
+  local function HideBars()
+    for b, entry in pairs(categories) do
+      local w, h = b:GetWidth() or 0, b:GetHeight() or 0
+      for _, region in ipairs({ b:GetRegions() }) do
+        if not entry.known[region] and region.GetObjectType and region:GetObjectType() == "Texture" then
+          local rw, rh = region:GetWidth() or 0, region:GetHeight() or 0
+          if rw > 0 and rh > 0 then
+            entry.known[region] = true
+            if rw >= w * .7 or (rh >= h * .7 and rw < rh * .6) then
+              table.insert(entry.bars, region)
+            end
+          end
+        end
+      end
+      for _, t in ipairs(entry.bars) do
+        if t:GetAlpha() > 0 then t:SetAlpha(0) end
       end
     end
   end
@@ -366,13 +379,16 @@ pfUI:RegisterSkin("Turtle Shop", function ()
 
   local watch = CreateFrame("Frame", nil, ShopFrame)
   watch:SetScript("OnUpdate", pfScript("OnUpdate", function()
+    -- (the cards' pictures every frame: a page's gold card art showed for a moment when the
+    -- shop switched pages between two checks)
+    KeepPictures()
     if (this.tick or 0) > GetTime() then return end
     this.tick = GetTime() + .1
     CategoryButtons()
+    HideBars()
     ShowChosen()
     Layout()
     SkinDressUp()
-    KeepPictures()
   end))
 
   -- ============================================================
