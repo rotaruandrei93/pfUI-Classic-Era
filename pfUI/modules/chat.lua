@@ -1116,7 +1116,9 @@ pfUI:RegisterModule("chat", function ()
   end
 
   -- a line dimmed in its colour, which also comes back after every |r in it
+  -- (a line added without a colour is white)
   local function DimHistoryLine(text, r, g, b)
+    r, g, b = r or 1, g or 1, b or 1
     local color = rgbhex(r*.5+.2, g*.5+.2, b*.5+.2)
     return color .. text:gsub("|r", "|r" .. color)
   end
