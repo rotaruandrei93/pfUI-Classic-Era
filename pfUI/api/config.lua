@@ -1062,16 +1062,6 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("automarker", nil,           "mouseover",         "1")
   pfUI:UpdateConfig("automarker", nil,           "encounters",        "1")
 
-  pfUI:UpdateConfig("threat",     nil,           "turtle",            "1")
-  pfUI:UpdateConfig("threat",     nil,           "solo",              "0")
-  pfUI:UpdateConfig("threat",     nil,           "hideooc",           "1")
-  pfUI:UpdateConfig("threat",     nil,           "bars",              "10")
-  pfUI:UpdateConfig("threat",     nil,           "width",             "200")
-  pfUI:UpdateConfig("threat",     nil,           "height",            "14")
-  pfUI:UpdateConfig("threat",     nil,           "speed",             "0.5")
-  pfUI:UpdateConfig("threat",     nil,           "warn",              "85")
-  pfUI:UpdateConfig("threat",     nil,           "sound",             "1")
-  pfUI:UpdateConfig("threat",     nil,           "dock",              "0")
   pfUI:UpdateConfig("actionsets", nil,           "skipempty",         "0")
   pfUI:UpdateConfig("turtlemail", nil,           "log",               "1")
   pfUI:UpdateConfig("turtlemail", nil,           "delete",            "1")
@@ -1221,6 +1211,10 @@ function pfUI:MigrateConfig()
     if pfUI_config.chat and pfUI_config.chat.bubbles then pfUI_config.chat.bubbles.borders = "0" end
     pfUI_config.global.bubbleborder = "1"
   end
+  -- 1.0.43: the threat meter was taken out; its saved settings and position go with it
+  pfUI_config.threat = nil
+  if pfUI_config.position then pfUI_config.position.pfThreatFrame = nil end
+  if pfUI_config.disabled then pfUI_config.disabled.threat = nil end
 
   -- migrating to new fonts (1.5 -> 1.6)
   if checkversion(1, 6, 0) then

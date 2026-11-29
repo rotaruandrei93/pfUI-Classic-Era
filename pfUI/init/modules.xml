@@ -35,7 +35,6 @@
   <Include file="..\modules\lazypig.lua"/>
   <Include file="..\modules\turtlemail.lua"/>
   <Include file="..\modules\actionsets.lua"/>
-  <Include file="..\modules\threat.lua"/>
   <Include file="..\modules\auxah\auxah.xml"/>
   <Include file="..\modules\pfquest\pfquest.xml"/>
   <Include file="..\modules\dpsmate\dpsmate.xml"/>

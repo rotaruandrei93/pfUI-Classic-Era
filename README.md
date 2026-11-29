@@ -48,7 +48,6 @@ The manager takes the newest release and keeps it updated.
 | 📈 **DPSMate** | Damage, healing, deaths, dispels, interrupts and more, per fight and in total |
 | 🧼 **Rinse** | *Off in 1.0.6 (it froze the loading screen); back in a later version.* Your group's debuffs you can remove — click a line or press Rinse's key to cure |
 | 💀 **Cursive** | Cursive itself, with Turtle WoW's mechanics (Dark Harvest, ticks, combo points): enemies with your DoTs and their timers — click to target, hover to cast with mouseover macros |
-| ⚔️ **Threat meter** | Group threat with the pull-aggro line and a warning sound |
 | 🎯 **Combat helpers** | Proc alerts, auto marker, mark tracking, swing timer with Flurry charges |
 | 🤖 **Automation** | Skip gossip, quest with Alt, accept invites and summons, auto loot rolls, chat filters (from _LazyPig) |
 | ✉️ **Mailbox** | Take-all right click, returned / auction marks, a mail log (from TurtleMail) |
@@ -86,7 +85,6 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | `/trinket` | TrinketMenu options |
 | `/dps` | DPSMate menu |
 | `/cursive` | Cursive settings |
-| `/pfthreat test` · `/pfthreat info` | Threat meter test / diagnostics |
 | `/pfmail log` | Mail log |
 | `/pfcompat` | What the compatibility layer filled in |
 
@@ -111,7 +109,6 @@ See the [changelog](CHANGELOG.md). Versions count up from **1.0.0** (1.0.1, 1.0.
 | [Better Character Stats](https://github.com/USS-Enterprise-Guild/BetterCharacterStats) | moh, Bennylava, Lexie, Spit, Pepopo, MarcelineVQ |
 | [ProcDoc](https://github.com/thezephyrsong/ProcDoc) | Clempton, Clumpton, Fruiter, Poot, Zeph, rexarlet |
 | [AutoMarker](https://github.com/MarcelineVQ/AutoMarker) | MarcelineVQ (Weird Vibes) |
-| [TWThreat](https://github.com/MarcelineVQ/TWThreat) | MarcelineVQ, Xerron |
 | [SP_SwingTimer](https://github.com/MarcelineVQ/SP_SwingTimer) | EinBaum |
 | [_LazyPig](https://github.com/jrc13245/_LazyPig) | Ogrisch, jrc13245 |
 | [TurtleMail](https://github.com/sica42/TurtleMail) | sica42 |

@@ -816,8 +816,55 @@ SlashCmdList["PFCPU"] = function(msg)
     out:AddMessage("|cff33ffccpfUI|r: script timing off - /reload")
     return
   end
+  if msg == "map" then
+    -- the world map opening, step by step: every function of pfQuest's map, route, tracker
+    -- and quest log tables is timed (debugprofilestop; no script timing needed) for 5 seconds
+    -- from the command, then the steps that took longest are printed
+    local mt = compat.mapTiming
+    if not mt then
+      mt = { times = {}, counts = {} }
+      compat.mapTiming = mt
+      local function pack(...) return { n = select("#", ...), ... } end
+      local function wrap(tbl, label)
+        if type(tbl) ~= "table" then return end
+        for key, fn in pairs(tbl) do
+          if type(fn) == "function" and type(key) == "string" then
+            local name = label .. "." .. key
+            tbl[key] = function(...)
+              if not mt.armed then return fn(...) end
+              local t0 = debugprofilestop()
+              local r = pack(fn(...))
+              mt.times[name] = (mt.times[name] or 0) + debugprofilestop() - t0
+              mt.counts[name] = (mt.counts[name] or 0) + 1
+              return unpack(r, 1, r.n)
+            end
+          end
+        end
+      end
+      wrap(_G.pfMap, "pfMap")
+      wrap(_G.pfQuest and pfQuest.route, "route")
+      wrap(_G.pfQuest and pfQuest.tracker, "tracker")
+      wrap(_G.pfQuest, "pfQuest")
+      wrap(_G.pfDatabase, "pfDatabase")
+    end
+    -- (timed from now for 5 seconds: open the map right after the command)
+    mt.armed = true
+    mt.times, mt.counts = {}, {}
+    C_Timer.After(5, function()
+      mt.armed = nil
+      local list = {}
+      for name, ms in pairs(mt.times) do list[#list + 1] = { ms, name } end
+      table.sort(list, function(a, b) return a[1] > b[1] end)
+      out:AddMessage("|cff33ffccpfUI|r: 5 seconds of pfQuest's map work, the slowest steps (time includes the steps they call):")
+      for i = 1, math.min(12, #list) do
+        out:AddMessage(format("  %.1f ms  %s (x%d)", list[i][1], list[i][2], mt.counts[list[i][2]]))
+      end
+    end)
+    out:AddMessage("|cff33ffccpfUI|r: open the world map now - the timings follow in 5 seconds")
+    return
+  end
   if GetCVar("scriptProfile") ~= "1" or not GetFrameCPUUsage then
-    out:AddMessage("|cff33ffccpfUI|r: script timing is off - /pfcpu on, then /reload")
+    out:AddMessage("|cff33ffccpfUI|r: script timing is off - /pfcpu on, then /reload (or /pfcpu map: the map's opening)")
     return
   end
   if msg == "reset" then

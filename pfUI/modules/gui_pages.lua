@@ -1526,21 +1526,6 @@ function pfUI.AddConfigPages(gui, U, CVars, UVars)
     end, { module = "actionsets" })
 
 
-    gui:AddPage("combat.threat", T["Combat"], T["Threat Meter"], function(p)
-      local update = function() if pfUI.threat then pfUI.threat.UpdateConfig() end end
-      p:Checkbox(T["Ask The Server For Threat (Turtle WoW)"], C.threat, "turtle", nop)
-      p:Checkbox(T["Show When Not In A Group"], C.threat, "solo", nop)
-      p:Checkbox(T["Hide Out Of Combat"], C.threat, "hideooc", update)
-      p:Number(T["Bars"], C.threat, "bars", update, { min = 1, max = 40, step = 1 })
-      p:Number(T["Width"], C.threat, "width", update, { min = 100, max = 500, step = 5 })
-      p:Number(T["Bar Height"], C.threat, "height", update, { min = 8, max = 40, step = 1 })
-      p:Number(T["Update Every (Seconds)"], C.threat, "speed", nop, { min = .1, max = 2, step = .1 })
-      p:Number(T["Warn At Threat % (0 = Off)"], C.threat, "warn", nop, { min = 0, max = 130, step = 5 })
-      p:Checkbox(T["Warning Sound"], C.threat, "sound", nop)
-      p:Checkbox(T["Dock Into The Right Chat Panel (Its Button Switches Chat / Meters)"], C.threat, "dock")
-      p:Buttons({ T["Test (15 Seconds)"], function() if pfUI.threat then pfUI.threat.Test() end end },
-        { T["Why Is It Empty? (/pfthreat info)"], function() if pfUI.threat then pfUI.threat.Info() end end })
-    end, { module = "threat" })
   end
 
   gui:AddPage("unitframes.general", T["Unit Frames"], T["General"], function(p)

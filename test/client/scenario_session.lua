@@ -1238,33 +1238,6 @@ do
   end
 end
 
--- ---------------------------------------------------------------- threat meter (TWThreat)
-do
-  local th = G.pfUI.threat
-  check(th and th.ReadPacket and th.Sorted, "threat: module loaded")
-  if th and th.ReadPacket then
-    local me = G.UnitName("player")
-    -- (no step: a step lets time pass, and out of combat the meter clears itself)
-    mock.safecall("threat: a Turtle WoW answer", function() th.ReadPacket("TWTv4=Tanky:1:10000:100:1;" .. me .. ":0:9000:90:1;Mage:0:2000:20:0") end)
-    check(th.source == "server" and th.list.Tanky and th.list.Tanky.tank and th.list[me].perc == 90, "threat: the server's threat lines are read")
-    local rows = th.Sorted()
-    local aggro
-    for _, r in ipairs(rows) do if r.d.aggro then aggro = r end end
-    check(aggro and aggro.d.threat == 11000 and rows[1] == aggro, "threat: the aggro line is 110% of the tank in melee range, on top")
-    th.frame:Show()
-    mock.safecall("threat: bars", function() th.Refresh() end)
-    check(th.frame.bars[1]:IsShown() and th.frame.bars[4]:IsShown() and not th.frame.bars[5]:IsShown(), "threat: one bar per player and the aggro line")
-    check(th.warned, "threat: a warning at 90% (over 85%)")
-    -- an answer with decimals and an extra field (RavenCraft's, as CawDPSMeter reads it) and the tank-mode part
-    mock.safecall("threat: decimals", function()
-      th.ReadPacket("TWTv4=Tanky:1:10000.5:100:1:x;" .. me .. ":0:8550.25:85.5:0#TMv1=whatever")
-    end)
-    check(th.list.Tanky and th.list[me] and th.list[me].perc == 85.5 and th.list[me].threat == 8550.25,
-      "threat: answers with decimals are read (the meter stayed empty on them)")
-    th.list, th.warned = {}, nil
-    th.frame:Hide()
-  end
-end
 
 -- ---------------------------------------------------------------- auction house (aux)
 do
@@ -2401,9 +2374,9 @@ do
 end
 
 -- ---------------------------------------------------------------- settings: a row of buttons
--- (each as wide as its text, side by side: "Why Is It Empty? (/pfthreat info)" ran over "Test")
+-- (each as wide as its text, side by side: a long button's text ran over its neighbour)
 do
-  step("settings: the threat meter page", function() G.pfUI.gui:Show(); G.pfUI.gui:OpenPage("combat.threat") end)
+  step("settings: the auto marker page", function() G.pfUI.gui:Show(); G.pfUI.gui:OpenPage("combat.automarker") end)
   local row
   local function find(o, depth)
     if row or depth > 10 then return end
@@ -2422,7 +2395,7 @@ do
     end
     check(fits and b:GetRight() <= a:GetLeft(), "settings: buttons side by side, each as wide as its text")
   else
-    check(false, "settings: the threat meter page's button row")
+    check(false, "settings: the auto marker page's button row")
   end
   G.pfUI.gui:Hide()
 end
