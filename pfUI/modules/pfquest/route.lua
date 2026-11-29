@@ -676,9 +676,15 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
 
   r, g, b = r + texalpha, g + texalpha, b + texalpha
 
-  -- update arrow
-  this.model:SetTexCoord(xstart, xend, ystart, yend)
-  this.model:SetVertexColor(r, g, b)
+  -- update arrow (only what changed: the picture with its cell, the colour with its value)
+  if this.lastCell ~= cell then
+    this.lastCell = cell
+    this.model:SetTexCoord(xstart, xend, ystart, yend)
+  end
+  if this.lastR ~= r or this.lastG ~= g or this.lastB ~= b then
+    this.lastR, this.lastG, this.lastB = r, g, b
+    this.model:SetVertexColor(r, g, b)
+  end
 
   -- recalculate values on target change
   if target ~= lasttarget then
@@ -720,12 +726,18 @@ pfQuest.route.arrow:SetScript("OnUpdate", pfScript("OnUpdate", function()
     this.distance.number = distance
   end
 
-  -- update transparencies
-  this.texture:SetAlpha(texalpha)
+  -- update transparencies (only when they change)
+  if this.lastTexAlpha ~= texalpha then
+    this.lastTexAlpha = texalpha
+    this.texture:SetAlpha(texalpha)
+  end
   -- pfUI: the arrow fades out over the last stretch to the target (gone at 0.2): standing on it the
   -- direction swings with every step, and the arrow spun and changed colour there
   local near = math.min(1, math.max(0, (target[4] - 0.2) / 0.8))
-  this.model:SetAlpha(alpha * near)
+  if this.lastAlpha ~= alpha * near then
+    this.lastAlpha = alpha * near
+    this.model:SetAlpha(alpha * near)
+  end
 end))
 
 pfQuest.route.arrow.texture = pfQuest.route.arrow:CreateTexture("pfQuestRouteNodeTexture", "OVERLAY")
