@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.42
+
+### Changed
+- **pfQuest arrow** reads the player's map position 20 times a second (the facing still every frame): it was the largest part of pfUI's cost while the world map was open.
+- **/pfcpu** names a frame without a name by its parent, kind and size.
+
+### Fixed
+- **Shop cards**: the top row's top border was cut off; the border is drawn above the card.
+
 ## 1.0.41
 
 ### Added
