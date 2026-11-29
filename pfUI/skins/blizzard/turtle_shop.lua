@@ -84,10 +84,14 @@ pfUI:RegisterSkin("Turtle Shop", function ()
       box:SetBackdropBorderColor(0, 0, 0, 0)
       edge:EnableMouse(false)
       -- hover: the border in the highlight colour, as on pfUI's buttons
+      -- (lifted above the neighbouring cards' borders while lit: the cards touch, and the next
+      -- card's border covered the lit one's edge)
       entry:HookScript("OnEnter", pfScript("OnEnter", function()
+        edge:SetFrameLevel(entry:GetFrameLevel() + 4)
         edge:SetBackdropBorderColor(GetHighlightColor())
       end))
       entry:HookScript("OnLeave", pfScript("OnLeave", function()
+        edge:SetFrameLevel(entry:GetFrameLevel() + 2)
         edge:SetBackdropBorderColor(GetStringColor(pfUI_config.appearance.border.color))
       end))
     end
