@@ -272,7 +272,7 @@ pfUI:RegisterModule("chat", function ()
   function pfUI.chat:UpdateTabs(chat)
     if pfUI.chat.hideLock then return end
 
-    if chat:GetAlpha() == 0 or chat.hover and not chat.hover:IsMouseMotionFocus() then
+    if chat:GetAlpha() == 0 or chat.pfMeterShown or chat.hover and not chat.hover:IsMouseMotionFocus() then
       chat.panelTop:Hide()
     elseif not chat.panelTop:IsShown() then
       -- the dock lays the tabs out again only when their bar comes back

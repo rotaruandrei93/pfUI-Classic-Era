@@ -73,9 +73,18 @@ pfUI:RegisterModule("thirdparty", function()
 
       -- show/hide right chatframe
       if pfUI.chat and C.chat.right.enable == "1" then
-        -- set chat visibility; its tab bar follows
-        pfUI.chat.right:SetAlpha(self.state and 1 or 0)
-        pfUI.chat:UpdateTabs(pfUI.chat.right)
+        -- set chat visibility; its tab bar follows. (What is inside the panel, the chat frames, goes;
+        -- the panel's box and shadow stay, the meter sits in them as on 1.12. The whole panel went
+        -- transparent before, box included.)
+        local right = pfUI.chat.right
+        local visible = self.state and true or false
+        local keep = { [rawget(right, "backdrop") or 0] = true, [rawget(right, "backdrop_shadow") or 0] = true,
+          [right.panelTop or 0] = true }
+        for _, child in ipairs({ right:GetChildren() }) do
+          if not keep[child] then child:SetAlpha(visible and 1 or 0) end
+        end
+        right.pfMeterShown = not visible
+        pfUI.chat:UpdateTabs(right)
       end
 
       -- show/hide damage meters
